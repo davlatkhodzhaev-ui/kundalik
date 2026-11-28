@@ -81,7 +81,20 @@ async function rdToken(t: unknown): Promise<any> {
   } catch { return null; }
 }
 
+// ---------- books and the Quran (same tables as the app) ----------
+const BOOKS: [string, number][] = [['Бароим',48],['Бидоя',21],['Мабдаул қироат 1',52],['Жаноҳ',35],['Мабдаул қироат 2',60],['Мабдаун наҳв',35],['Мабдаул қироат 3',57],['Мабдаул қироат 1 (таркиб)',52],['Тавҳид лин-нашиа',0],['Қуръон',0]];
+const QB = BOOKS.length;
+// lines in each of the 114 suras of the standard Madina mushaf
+const QL: number[] = [7,711,402,439,323,343,388,148,313,200,210,200,90,101,79,217,172,169,107,144,147,148,118,144,107,148,126,163,120,94,57,43,149,95,84,84,103,77,132,146,88,92,99,42,50,66,59,64,37,39,39,35,38,38,45,47,63,49,51,35,22,19,21,28,29,28,33,32,27,24,24,28,20,26,17,25,22,20,20,15,12,9,19,12,12,7,8,11,16,9,7,8,5,3,4,8,3,10,4,5,5,3,2,4,3,3,4,2,3,3,3,2,3,4];
+async function bookMax(m: string, bn: number) {
+  const s = await get(C(m, "settings"), "books"), l = s && s.list && s.list[bn - 1];
+  if (l && l.lessons !== undefined && l.lessons !== null && l.lessons !== "") return Number(l.lessons) || 0;
+  return (BOOKS[bn - 1] || ["", 0])[1];
+}
+
 // ---------- madrasas ----------
+// the newest app version: pages still running an older one reload themselves
+const APPV = 2;
 const C = (m: string, coll: string) => (!m || m === "m0" ? coll : m + ":" + coll);
 const MC: Record<string, { v: any; t: number }> = {};
 async function mad(m: string) {
@@ -223,7 +236,7 @@ async function handle(b: any, ip: string) {
   const c = await ctx(await rdToken(b.t));
   if (a === "state") {
     if (!c || !c.m) return { error: "auth" };
-    return { ...(await state(c.p, c.m, c.md)), role: c.p.r, sids: c.p.s || [] };
+    return { ...(await state(c.p, c.m, c.md)), role: c.p.r, sids: c.p.s || [], appv: APPV };
   }
   if (!c) return { error: "auth" };
   const p = c.p, m: string = c.m;
@@ -307,6 +320,43 @@ async function handle(b: any, ip: string) {
     if (send) await notify(m, b.sid, r);
     return { ok: true, notified: send };
   }
+  // Move a student's book forward or back by the lessons/lines handed in. Done here, from the stored values,
+  // so a phone or tablet that still shows an old copy can never put the lesson number back.
+  if (a === "adv") {
+    if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
+    const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
+    const id = b.sid + "_" + b.date;
+    const r: any = (await get(C(m, "marks"), id)) || { sid: b.sid, date: b.date };
+    const src = b.ar && typeof b.ar === "object" ? b.ar : {};
+    for (const k of Object.keys(src).slice(0, 4)) {
+      const bn = Math.floor(Number(k)), dl = Math.floor(Number(src[k]));
+      if (!(bn >= 1 && bn < QB) || !dl || Math.abs(dl) > 99) continue;
+      const slot = (st.book || 1) === bn ? 1 : st.book2 === bn ? 2 : 0; if (!slot) continue;
+      const lf = slot === 2 ? "lesson2" : "lesson", cur = st[lf] || 1, max = await bookMax(m, bn);
+      const af = { ...(r.af || {}) }, has = r.ab && r.ab[bn];
+      if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
+      if (Object.keys(af).length) r.af = af; else delete r.af;
+      let nx = Math.max(1, cur + dl); if (max) nx = Math.min(max, nx);
+      st[lf] = nx;
+    }
+    const dq = Math.floor(Number(b.qu)) || 0;
+    if (dq && Math.abs(dq) <= 999) {
+      const slot = st.book === QB ? 1 : st.book2 === QB ? 2 : 0;
+      if (slot) {
+        const lf = slot === 2 ? "lesson2" : "lesson";
+        let su = Math.max(1, Math.min(114, st[lf] || 1)), ln = st.qline || 0;
+        if (r.qu === "y" && dq > 0 && !r.qs) { r.qs = su; r.ql = ln; }
+        if (r.qu !== "y") { delete r.qs; delete r.ql; }
+        const dir = st.qdir === "rev" ? -1 : 1; ln += dq;
+        while (ln >= QL[su - 1]) { const nx = su + dir; if (nx < 1 || nx > 114) { ln = QL[su - 1]; break; } ln -= QL[su - 1]; su = nx; }
+        while (ln < 0) { const pv = su - dir; if (pv < 1 || pv > 114) { ln = 0; break; } su = pv; ln += QL[su - 1]; }
+        st[lf] = su; if (ln) st.qline = ln; else delete st.qline;
+      }
+    }
+    await put(C(m, "students"), b.sid, st);
+    await put(C(m, "marks"), id, r);
+    return { ok: true, student: st, mark: r };
+  }
   if (a === "day.put") {
     if (!isId(b.gid) || !isDate(b.date) || !["topic", "hw"].includes(b.f)) return { error: "bad" };
     const id = b.gid + "_" + b.date;
@@ -323,10 +373,13 @@ async function handle(b: any, ip: string) {
     if ("name" in d) st.name = str(d.name, 80);
     if ("gid" in d && isId(d.gid)) st.gid = d.gid;
     if ("parent" in d) st.parent = str(d.parent, 120);
-    for (const f of ["book", "lesson", "book2", "lesson2"]) if (f in d) { const n = Math.floor(Number(d[f])); if (n >= 1 && n <= 999) st[f] = n; else delete st[f]; }
+    // Book and lesson numbers are only taken when the teacher sets them on purpose (or for a new student);
+    // older copies of the app sent the whole student back and could undo lessons handed in on another device.
+    const prog = isNew || b.prog === true;
+    for (const f of ["book", "lesson", "book2", "lesson2"]) if (f in d && prog) { const n = Math.floor(Number(d[f])); if (n >= 1 && n <= 999) st[f] = n; else delete st[f]; }
     // Quran: lines done inside the current sura, and which way the next sura lies
-    if ("qline" in d) { const n = Math.floor(Number(d.qline)); if (n >= 1 && n <= 999) st.qline = n; else delete st.qline; }
-    if ("qdir" in d) { if (d.qdir === "rev") st.qdir = "rev"; else delete st.qdir; }
+    if ("qline" in d && prog) { const n = Math.floor(Number(d.qline)); if (n >= 1 && n <= 999) st.qline = n; else delete st.qline; }
+    if ("qdir" in d && prog) { if (d.qdir === "rev") st.qdir = "rev"; else delete st.qdir; }
     if ("exam" in d) { if (d.exam && ["prep", "pass", "fail", "repass", "refail"].includes(d.exam.s)) st.exam = { s: d.exam.s, b: Math.floor(Number(d.exam.b)) || 1 }; else delete st.exam; }
     if ("photo" in d) { if (typeof d.photo === "string" && d.photo.startsWith("data:image/") && d.photo.length < 60000) st.photo = d.photo; else delete st.photo; }
     const oldCode = st.code;
