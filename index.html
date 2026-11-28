@@ -807,7 +807,7 @@ function setMcode(c){MCODE=c||'';try{localStorage.setItem('kundalik-mc',MCODE);}
 let MADS=null, newMad=null;
 async function call(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:tok},b))});return r.json();}
 function apiErr(e){toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
-let wseq=0;
+let wseq=0; const APPV=2;
 function send(b,after){pendingWrites++; wseq++; sendQ=sendQ.then(()=>call(b)).then(r=>{if(r&&r.error) apiErr(r.error); else if(after) after(r||{});}).catch(()=>{toast('Интернет йўқ. Сақланмади, қайта уриниб кўринг.');}).then(()=>{pendingWrites--; scheduleRefresh();}); return sendQ;}
 function scheduleRefresh(){clearTimeout(refT);refT=setTimeout(refresh,700);}
 async function refresh(){
@@ -825,6 +825,7 @@ async function refresh(){
     if(r&&r.error==='auth'){setTok(null); auth=null; saveAuth(); ui.lrole=null; loading=false; dbError=false; render(true); return;}
     if(!r||r.error) throw new Error('state');
     if(pendingWrites>0||q0!==wseq){scheduleRefresh();return;}
+    if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
     const nS={groups:r.groups||{},students:r.students||{},days:r.days||{},settings:r.settings||{},madrasa:r.madrasa||null}, sig=JSON.stringify(nS)+'|'+r.role+'|'+(r.sids||[]).join();
     const same=!loading&&!dbError&&sig===lastSig; lastSig=sig; S=nS;
     srv.students=Object.assign({},S.students); srv.groups=Object.assign({},S.groups);
@@ -969,14 +970,19 @@ function pcount(sid,ds,k){return (ui.pc&&ui.pc[sid+'|'+ds+'|'+k])||1}
 function advQuran(sid,dl){ const st=S.students[sid], q=qpos(st); if(!q||!dl) return; const dir=st.qdir==='rev'?-1:1; let su=q.sura, ln=q.line+dl;
   while(ln>=QL[su-1]){ const nx=su+dir; if(nx<1||nx>114){ln=QL[su-1];break;} ln-=QL[su-1]; su=nx; }
   while(ln<0){ const pv=su-dir; if(pv<1||pv>114){ln=0;break;} su=pv; ln+=QL[su-1]; }
-  const c=Object.assign({},st,q.slot===2?{lesson2:su}:{lesson:su}); if(ln) c.qline=ln; else delete c.qline; putDoc('students',sid,c); }
-function advBook(sid,k,dl){ if(k==='qu'){advQuran(sid,dl);return;} const st=S.students[sid]; if(!st||k!=='ar'||!dl) return; const slot=(st.book||1)!==QB?1:(st.book2&&st.book2!==QB?2:0); if(!slot) return; setProg(sid,slot,slot===2?st.book2:(st.book||1),(slot===2?(st.lesson2||1):(st.lesson||1))+dl); }
+  const c=Object.assign({},st,q.slot===2?{lesson2:su}:{lesson:su}); if(ln) c.qline=ln; else delete c.qline; S.students[sid]=c; }
+/* lessons handed in: show the new place at once, and let the server move the book by +N/-N from what it has stored,
+   so an old copy on another phone or tablet can never put the lesson number back */
+function advSend(sid,date,ar,qu){ if(!net) return; const b={a:'adv',sid:sid,date:date}; if(ar&&Object.keys(ar).length) b.ar=ar; if(qu) b.qu=qu; if(!b.ar&&!b.qu) return;
+  send(b,r=>{ if(r.student){ S.students[sid]=r.student; srv.students[sid]=Object.assign({},r.student); } }); }
+function setProgLocal(sid,slot,book,lesson){ const st=S.students[sid]; if(!st) return; const max=book===QB?114:books()[book-1].lessons; lesson=Math.max(1,max?Math.min(max,lesson):lesson); S.students[sid]=Object.assign({},st,slot===2?{lesson2:lesson}:{lesson:lesson}); }
+function advBook(sid,k,dl,date){ if(k==='qu'){advQuran(sid,dl); advSend(sid,date||workDate(sid),null,dl); return;} const st=S.students[sid]; if(!st||k!=='ar'||!dl) return; const slot=(st.book||1)!==QB?1:(st.book2&&st.book2!==QB?2:0); if(!slot) return; const bk=slot===2?st.book2:(st.book||1); setProgLocal(sid,slot,bk,(slot===2?(st.lesson2||1):(st.lesson||1))+dl); const o={}; o[bk]=dl; advSend(sid,date||workDate(sid),o,0); }
 function arBooks(st){const o=[]; if(!st) return o; if((st.book||1)!==QB) o.push([1,st.book||1]); if(st.book2&&st.book2!==QB) o.push([2,st.book2]); return o}
 function abOf(r,st){ if(!r||r.ar!=='y') return {}; if(r.ab) return Object.assign({},r.ab); const bl=arBooks(st), o={}; if(bl.length) o[bl[0][1]]=cnt(r,'ar'); return o }
 function lesOf(st,book){book=Number(book); return !st?1:(st.book||1)===book?(st.lesson||1):st.book2===book?(st.lesson2||1):1}
 function absum(ab){let n=0; for(const k in ab) n+=Number(ab[k])||0; return n}
 function pab(sid,ds,book,idx){const v=ui.pc&&ui.pc[sid+'|'+ds+'|ar|'+book]; return v===undefined?(idx===0?1:0):v}
-function advBookNo(sid,book,dl){ const st=S.students[sid]; if(!st||!dl) return; book=Number(book); const slot=(st.book||1)===book?1:st.book2===book?2:0; if(!slot) return; setProg(sid,slot,book,(slot===2?(st.lesson2||1):(st.lesson||1))+dl); }
+function advBookNo(sid,book,dl,date){ const st=S.students[sid]; if(!st||!dl) return; book=Number(book); const slot=(st.book||1)===book?1:st.book2===book?2:0; if(!slot) return; setProgLocal(sid,slot,book,(slot===2?(st.lesson2||1):(st.lesson||1))+dl); const o={}; o[book]=dl; advSend(sid,date||workDate(sid),o,0); }
 function bump(sid,book,dv){ const st=S.students[sid]; if(!st||!dv) return; const k=book===QB?'qu':'ar';
   editDay(st.gid,workDate(sid),'',d=>{const r=Object.assign({},d.rows[sid]);
     if(k==='ar'){ const ab=abOf(r,st); ab[book]=Math.max(0,Math.min(99,(ab[book]||0)+dv)); if(!ab[book]) delete ab[book]; const n=absum(ab); const af=Object.assign({},r.af); if(!ab[book]) delete af[book]; else if(!af[book]) af[book]=Math.max(1,lesOf(st,book)-ab[book]); if(n>0){r.ab=ab;r.af=af;r.arn=n;r.ar='y';delete r.arx;} else {delete r.ab;delete r.af;delete r.arn; if(r.ar==='y') delete r.ar;} }
@@ -1028,7 +1034,7 @@ function editDay(gid,date,t,fn){
     delete pend[id];
     ['topic','hw'].forEach(f=>{if((d[f]||'')!==(prev[f]||'')) send({a:'day.put',gid:gid,date:date,f:f,v:d[f]||''});});
     for(const sid in d.rows){const x=d.rows[sid], y=(prev.rows||{})[sid]||{}, patch={}; let ch=false;
-      ['a','ar','qu','arn','qun','arx','qux','ex','qs','ab','af','ql'].forEach(f=>{if(JSON.stringify(x[f])!==JSON.stringify(y[f])){patch[f]=x[f]===undefined?null:x[f];ch=true;}});
+      ['a','ar','qu','arn','qun','arx','qux','ex','ab'].forEach(f=>{if(JSON.stringify(x[f])!==JSON.stringify(y[f])){patch[f]=x[f]===undefined?null:x[f];ch=true;}});
       if(ch) send({a:'mark',sid:sid,date:date,patch:patch}); else if(x.seen&&!y.seen) send({a:'seen',sid:sid,date:date});}
     return;
   }
@@ -1042,8 +1048,11 @@ function editDay(gid,date,t,fn){
 function putDoc(coll,id,body){
   S[coll][id]=body; render(true);
   if(net){
-    if(coll==='students'){const isNew=!srv.students[id], d={name:body.name,gid:body.gid,parent:body.parent||'',book:body.book||null,lesson:body.lesson||null,book2:body.book2||null,lesson2:body.lesson2||null,exam:body.exam||null,qline:body.qline||null,qdir:body.qdir||null}; if(body.code) d.code=body.code; if((body.photo||'')!==((srv.students[id]||{}).photo||'')) d.photo=body.photo||null;
-      send(Object.assign({a:'student.put',data:d},isNew?{}:{sid:id}),r=>{if(isNew&&r.student) toast(r.student.name+' қўшилди. Ота-она коди: '+r.student.code);});}
+    if(coll==='students'){const old=srv.students[id], isNew=!old, all={name:body.name,gid:body.gid,parent:body.parent||'',book:body.book||null,lesson:body.lesson||null,book2:body.book2||null,lesson2:body.lesson2||null,exam:body.exam||null,qline:body.qline||null,qdir:body.qdir||null}; if(body.code) all.code=body.code;
+      const d={}; let prog=false; for(const f in all){ const ov=isNew?undefined:(old[f]===undefined||old[f]===''?null:old[f]); if(isNew||JSON.stringify(all[f])!==JSON.stringify(ov)){ d[f]=all[f]; if(/^(book|lesson|book2|lesson2|qline|qdir)$/.test(f)) prog=true; } }
+      if((body.photo||'')!==((old||{}).photo||'')) d.photo=body.photo||null;
+      if(!isNew&&!Object.keys(d).length) return;
+      send(Object.assign({a:'student.put',data:d},isNew?{}:{sid:id},prog?{prog:true}:{}),r=>{ if(r.student){ srv.students[r.sid||id]=Object.assign({},r.student); } if(isNew&&r.student) toast(r.student.name+' қўшилди. Ота-она коди: '+r.student.code);});}
     else if(coll==='groups') send(Object.assign({a:'group.put',data:body},srv.groups[id]?{gid:id}:{}));
     else if(coll==='settings') send({a:'books.put',list:body.list||[]});
     return;
@@ -1642,7 +1651,7 @@ document.addEventListener('click',e=>{
         const ks={}; Object.keys(oldAb).concat(Object.keys(nb)).forEach(b=>{ks[b]=1;}); for(const b in ks){const dd=(nb[b]||0)-(oldAb[b]||0); if(dd) moves.push([b,dd]);}
       }else if(f==='qu'){ if(r.qu==='y'){ r.qun=n0; delete r.qux; dl=n0-oldN; if(old!=='y'){const q=qpos(mst); if(q){r.qs=q.sura; r.ql=q.line;} else {delete r.qs; delete r.ql;}} } else if(r.qu==='n'){ delete r.qun; delete r.qs; delete r.ql; r.qux=n0; dl=-oldN; } else { delete r.qun; delete r.qux; delete r.qs; delete r.ql; dl=-oldN; } }
       delete r.seen; d.rows[sid]=r;});
-    if(dl||moves.length){ const rf=refocus; if(dl) advBook(sid,f,dl); moves.forEach(m=>advBookNo(sid,m[0],m[1])); refocus=rf; render(true); }
+    if(dl||moves.length){ const rf=refocus; if(dl) advBook(sid,f,dl,wdm); moves.forEach(m=>advBookNo(sid,m[0],m[1],wdm)); refocus=rf; render(true); }
   }else if(act==='star'){
     const n=Number(b.dataset.v);
     refocus='[data-act="star"][data-sid="'+sid+'"][data-v="'+n+'"]';
@@ -1668,11 +1677,11 @@ document.addEventListener('click',e=>{
   else if(act==='cex'){const st=S.students[sid], ds=b.dataset.date; if(st) editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); delete r.ex; d.rows[sid]=r;});}
   else if(act==='cnum'){const st=S.students[sid], f=b.dataset.f, k=f.slice(0,2), ds=b.dataset.date, dv=Number(b.dataset.v); if(!st||!/^(ar|qu)[nx]$/.test(f)) return; const rf='[data-act="cnum"][data-sid="'+sid+'"][data-f="'+f+'"][data-v="'+b.dataset.v+'"]'; refocus=rf; let dl=0;
     editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(f.slice(2)==='n'){const n=cnt(r,k), nn=Math.max(1,Math.min(99,n+dv)); dl=nn-(r[k]==='y'?n:0); r[k+'n']=nn; delete r[k+'x']; r[k]='y';} else {const x=mis(r,k), nx=Math.max(1,Math.min(99,x+dv)); r[k+'x']=nx; delete r[k+'n']; r[k]='n';} delete r.seen; d.rows[sid]=r;});
-    if(dl){ advBook(sid,k,dl); refocus=rf; render(true); }}
+    if(dl){ advBook(sid,k,dl,ds); refocus=rf; render(true); }}
   else if(act==='pab'){const bk=b.dataset.b, ds=b.dataset.date, key=sid+'|'+ds+'|ar|'+bk; ui.pc=ui.pc||{}; ui.pc[key]=Math.max(0,Math.min(99,pab(sid,ds,bk,Number(b.dataset.i)||0)+Number(b.dataset.v))); refocus='[data-act="pab"][data-sid="'+sid+'"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; render(true);}
   else if(act==='cab'){const st=S.students[sid], bk=b.dataset.b, ds=b.dataset.date, dv=Number(b.dataset.v); if(!st) return; const rf='[data-act="cab"][data-sid="'+sid+'"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; refocus=rf; let dd=0;
     editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.ar!=='y') return; const ab=abOf(r,st), o=ab[bk]||0, nv=Math.max(0,Math.min(99,o+dv)); const t2=Object.assign({},ab); if(nv) t2[bk]=nv; else delete t2[bk]; if(!absum(t2)) return; dd=nv-o; r.ab=t2; r.arn=absum(t2); const af=Object.assign({},r.af); if(!nv) delete af[bk]; else if(!af[bk]) af[bk]=lesOf(st,bk)-o; r.af=af; delete r.seen; d.rows[sid]=r;});
-    if(dd){ advBookNo(sid,bk,dd); refocus=rf; render(true); }}
+    if(dd){ advBookNo(sid,bk,dd,ds); refocus=rf; render(true); }}
   else if(act==='pnum'){const k=b.dataset.k, ds=b.dataset.date, key=sid+'|'+ds+'|'+k; ui.pc=ui.pc||{}; ui.pc[key]=Math.max(1,Math.min(99,pcount(sid,ds,k)+Number(b.dataset.v))); refocus='[data-act="pnum"][data-sid="'+sid+'"][data-k="'+k+'"][data-v="'+b.dataset.v+'"]'; render(true);}
   else if(act==='sqline'){const st=S.students[sid], q=qpos(st); if(q){const ln=Math.max(0,Math.min(q.total,q.line+Number(b.dataset.v))), c=Object.assign({},st); if(ln) c.qline=ln; else delete c.qline; refocus='[data-act="sqline"][data-sid="'+sid+'"][data-v="'+b.dataset.v+'"]'; putDoc('students',sid,c);}}
   else if(act==='goattn'){const x=document.getElementById('attn'); if(x) x.scrollIntoView({behavior:'smooth',block:'start'});}
