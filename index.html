@@ -656,6 +656,7 @@ body.tab #totop{right:18px}
 .btn.gold{background:linear-gradient(90deg,#c9a24f,#e9cd86);color:#151a33;border:0}
 .madcodes{display:flex;gap:12px;margin:12px 0}.madcodes div{flex:1;background:var(--bg);border-radius:14px;padding:12px}.madcodes span{display:block;font-size:12.5px;color:var(--muted);font-weight:600}.madcodes b{font-size:30px;letter-spacing:6px}
 .tsega{margin-bottom:6px}
+.syncbar{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;background:#0b1130;color:#fff;font-weight:700;font-size:14px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .lay{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start}
 .lw{min-width:0;display:flex;flex-direction:column;gap:8px}
 .lw.s3{grid-column:span 3}.lw.s9{grid-column:span 9}.lw.s10{grid-column:span 10}.lw.s11{grid-column:span 11}.lw.s4{grid-column:span 4}.lw.s5{grid-column:span 5}.lw.s6{grid-column:span 6}.lw.s7{grid-column:span 7}.lw.s8{grid-column:span 8}.lw.s12{grid-column:span 12}
@@ -806,8 +807,14 @@ let MCODE=''; try{MCODE=localStorage.getItem('kundalik-mc')||'';}catch(e){}
 function setMcode(c){MCODE=c||'';try{localStorage.setItem('kundalik-mc',MCODE);}catch(e){}}
 let MADS=null, newMad=null;
 async function call(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:tok},b))});return r.json();}
-function apiErr(e){toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
-let wseq=0; const APPV=2;
+function apiErr(e){if(e==='stale'){lastRev=null; toast('Бу белгини бошқа устоз ҳозиргина ўзгартирган экан. Маълумот янгиланди, керак бўлса қайта босинг.'); return;} toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
+let wseq=0; const APPV=3; let lastRev=null, hiddenAt=0;
+/* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
+let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
+function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
+/* lessons handed in that go with the next mark of that student and day: the server moves the book by +N/-N */
+const PENDADV={};
+function queueAdv(sid,date,ar,qu){ const k=sid+'|'+date, o=PENDADV[k]||(PENDADV[k]={ar:{},qu:0}); if(ar) for(const b in ar) o.ar[b]=(o.ar[b]||0)+ar[b]; if(qu) o.qu+=qu; }
 function send(b,after){pendingWrites++; wseq++; sendQ=sendQ.then(()=>call(b)).then(r=>{if(r&&r.error) apiErr(r.error); else if(after) after(r||{});}).catch(()=>{toast('Интернет йўқ. Сақланмади, қайта уриниб кўринг.');}).then(()=>{pendingWrites--; scheduleRefresh();}); return sendQ;}
 function scheduleRefresh(){clearTimeout(refT);refT=setTimeout(refresh,700);}
 async function refresh(){
@@ -821,18 +828,24 @@ async function refresh(){
       const sig='ega|'+JSON.stringify(L.list); const same=sig===lastSig; lastSig=sig; MADS=L.list; loading=false; dbError=false; if(!same) render(); return;
     }
     if(!auth||!tok){ loading=false; dbError=false; if(auth&&auth.role!=='hujra'){auth=null;saveAuth();} if(auth&&auth.role==='hujra'){auth=null;saveAuth();ui.lrole=null;} render(); return; }
-    let r=await call({a:'state'});
+    let r=await call({a:'state',lite:1,rev:lastRev||undefined});
     if(r&&r.error==='auth'){setTok(null); auth=null; saveAuth(); ui.lrole=null; loading=false; dbError=false; render(true); return;}
     if(!r||r.error) throw new Error('state');
     if(pendingWrites>0||q0!==wseq){scheduleRefresh();return;}
+    if(r.nt) setTok(r.nt);
+    if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError; loading=false; ui.syncing=false; dbError=false; if(ws||wl||we) render(); return; }
     if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
-    const nS={groups:r.groups||{},students:r.students||{},days:r.days||{},settings:r.settings||{},madrasa:r.madrasa||null}, sig=JSON.stringify(nS)+'|'+r.role+'|'+(r.sids||[]).join();
+    const need=[]; const stu=r.students||{};
+    for(const id in stu){ const x=stu[id]; if(x.pv){ const c=PH[id]; if(c&&c.pv===x.pv) x.photo=c.photo; else need.push(id); } else if(PH[id]) { delete PH[id]; } }
+    lastRev=r.rev||null; ui.syncing=false;
+    if(need.length){ call({a:'photos',sids:need}).then(pr=>{ if(!pr||!pr.photos) return; for(const id in pr.photos){ const x=S.students[id]; if(x&&x.pv){ PH[id]={pv:x.pv,photo:pr.photos[id]}; x.photo=pr.photos[id]; if(srv.students[id]) srv.students[id].photo=pr.photos[id]; } } phSave(); lastSig=''; render(); }).catch(()=>{}); }
+    const nS={groups:r.groups||{},students:stu,days:r.days||{},settings:r.settings||{},madrasa:r.madrasa||null}, sig=JSON.stringify(nS)+'|'+r.role+'|'+(r.sids||[]).join();
     const same=!loading&&!dbError&&sig===lastSig; lastSig=sig; S=nS;
     srv.students=Object.assign({},S.students); srv.groups=Object.assign({},S.groups);
     if(auth&&r.role!==auth.role){auth=null;setTok(null);saveAuth();ui.lrole=null;}
     if(auth&&auth.role==='ota-ona') auth.sids=r.sids||[];
     loading=false; dbError=false; if(!same) render();
-  }catch(e){ if(!dbError){dbError=true;render();} clearTimeout(refT); refT=setTimeout(refresh,5000); }
+  }catch(e){ ui.syncing=false; if(!dbError){dbError=true;render();} clearTimeout(refT); refT=setTimeout(refresh,5000); }
 }
 function b64key(k){const pad='='.repeat((4-k.length%4)%4), raw=atob((k+pad).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function pushCheck(){
@@ -973,8 +986,7 @@ function advQuran(sid,dl){ const st=S.students[sid], q=qpos(st); if(!q||!dl) ret
   const c=Object.assign({},st,q.slot===2?{lesson2:su}:{lesson:su}); if(ln) c.qline=ln; else delete c.qline; S.students[sid]=c; }
 /* lessons handed in: show the new place at once, and let the server move the book by +N/-N from what it has stored,
    so an old copy on another phone or tablet can never put the lesson number back */
-function advSend(sid,date,ar,qu){ if(!net) return; const b={a:'adv',sid:sid,date:date}; if(ar&&Object.keys(ar).length) b.ar=ar; if(qu) b.qu=qu; if(!b.ar&&!b.qu) return;
-  send(b,r=>{ if(r.student){ S.students[sid]=r.student; srv.students[sid]=Object.assign({},r.student); } }); }
+function advSend(){}
 function setProgLocal(sid,slot,book,lesson){ const st=S.students[sid]; if(!st) return; const max=book===QB?114:books()[book-1].lessons; lesson=Math.max(1,max?Math.min(max,lesson):lesson); S.students[sid]=Object.assign({},st,slot===2?{lesson2:lesson}:{lesson:lesson}); }
 function advBook(sid,k,dl,date){ if(k==='qu'){advQuran(sid,dl); advSend(sid,date||workDate(sid),null,dl); return;} const st=S.students[sid]; if(!st||k!=='ar'||!dl) return; const slot=(st.book||1)!==QB?1:(st.book2&&st.book2!==QB?2:0); if(!slot) return; const bk=slot===2?st.book2:(st.book||1); setProgLocal(sid,slot,bk,(slot===2?(st.lesson2||1):(st.lesson||1))+dl); const o={}; o[bk]=dl; advSend(sid,date||workDate(sid),o,0); }
 function arBooks(st){const o=[]; if(!st) return o; if((st.book||1)!==QB) o.push([1,st.book||1]); if(st.book2&&st.book2!==QB) o.push([2,st.book2]); return o}
@@ -1034,8 +1046,12 @@ function editDay(gid,date,t,fn){
     delete pend[id];
     ['topic','hw'].forEach(f=>{if((d[f]||'')!==(prev[f]||'')) send({a:'day.put',gid:gid,date:date,f:f,v:d[f]||''});});
     for(const sid in d.rows){const x=d.rows[sid], y=(prev.rows||{})[sid]||{}, patch={}; let ch=false;
-      ['a','ar','qu','arn','qun','arx','qux','ex','ab'].forEach(f=>{if(JSON.stringify(x[f])!==JSON.stringify(y[f])){patch[f]=x[f]===undefined?null:x[f];ch=true;}});
-      if(ch) send({a:'mark',sid:sid,date:date,patch:patch}); else if(x.seen&&!y.seen) send({a:'seen',sid:sid,date:date});}
+      const was={}; ['a','ar','qu','arn','qun','arx','qux','ex','ab'].forEach(f=>{if(JSON.stringify(x[f])!==JSON.stringify(y[f])){patch[f]=x[f]===undefined?null:x[f];was[f]=y[f]===undefined?null:y[f];ch=true;}});
+      const ak=sid+'|'+date, av=PENDADV[ak]; delete PENDADV[ak]; let adv=null;
+      if(av){ for(const b in av.ar) if(!av.ar[b]) delete av.ar[b]; if(Object.keys(av.ar).length||av.qu) adv={ar:av.ar,qu:av.qu}; }
+      if(ch) send(Object.assign({a:'mark',sid:sid,date:date,patch:patch,prev:was},adv?{adv:adv}:{}),r=>{ if(r.student){ S.students[sid]=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},S.students[sid]); } });
+      else if(adv) send({a:'adv',sid:sid,date:date,ar:adv.ar,qu:adv.qu},r=>{ if(r.student){ S.students[sid]=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},S.students[sid]); } });
+      else if(x.seen&&!y.seen) send({a:'seen',sid:sid,date:date});}
     return;
   }
   if(!db){delete pend[id];return;}
@@ -1570,6 +1586,7 @@ function render(force){
   if(dbError) h+='<div class="note crit"><b>Интернетга уланиб бўлмади.</b> '+(net?'Ҳозир белгилаб бўлмайди. Интернет қайтиши билан илова ўзи уланади.':'Саҳифани кейинроқ қайта очинг.')+'</div>';
   else if(mode==='db'&&loading) h+='<div class="note">'+(slow?'Маълумотлар ҳали етиб келмади. Интернет секин бўлиши мумкин, кутиб туринг.':'Юкланмоқда…')+'</div>';
   if(busy) h+='<div class="note">Намуна маълумотлар ёзилмоқда, бир оз кутинг…</div>';
+  if(ui.syncing) h+='<div class="syncbar">Янгиланмоқда…</div>';
   if(mode==='db'&&loading&&!gids.length){ $('#app').innerHTML=h; return; }
   if(!auth) h+=viewLogin();
   else if(ui.role==='ustoz'||(ui.role==='hisobot'&&!TAB)) h+=TAB?viewTeacherTab():viewTeacher()+viewAdmin();
@@ -1636,6 +1653,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return;
   const act=b.dataset.act, sid=b.dataset.sid;
+  if(ui.syncing&&/^(mark|cab|cnum|pab|pnum|sles|sqline|star)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
   if(act==='mark'){
     const f=b.dataset.f; let v=b.dataset.v; if(f==='g') v=Number(v);
     refocus='[data-act="mark"][data-sid="'+sid+'"][data-f="'+f+'"][data-v="'+b.dataset.v+'"]';
@@ -1650,7 +1668,8 @@ document.addEventListener('click',e=>{
         else { delete r.arn; delete r.arx; delete r.ab; delete r.af; }
         const ks={}; Object.keys(oldAb).concat(Object.keys(nb)).forEach(b=>{ks[b]=1;}); for(const b in ks){const dd=(nb[b]||0)-(oldAb[b]||0); if(dd) moves.push([b,dd]);}
       }else if(f==='qu'){ if(r.qu==='y'){ r.qun=n0; delete r.qux; dl=n0-oldN; if(old!=='y'){const q=qpos(mst); if(q){r.qs=q.sura; r.ql=q.line;} else {delete r.qs; delete r.ql;}} } else if(r.qu==='n'){ delete r.qun; delete r.qs; delete r.ql; r.qux=n0; dl=-oldN; } else { delete r.qun; delete r.qux; delete r.qs; delete r.ql; dl=-oldN; } }
-      delete r.seen; d.rows[sid]=r;});
+      delete r.seen; d.rows[sid]=r;
+      const ao={}; moves.forEach(m=>{ao[m[0]]=(ao[m[0]]||0)+m[1];}); queueAdv(sid,wdm,ao,f==='qu'?dl:0);});
     if(dl||moves.length){ const rf=refocus; if(dl) advBook(sid,f,dl,wdm); moves.forEach(m=>advBookNo(sid,m[0],m[1],wdm)); refocus=rf; render(true); }
   }else if(act==='star'){
     const n=Number(b.dataset.v);
@@ -1676,11 +1695,12 @@ document.addEventListener('click',e=>{
     editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.a===v) delete r.a; else r.a=v; if(r.a==='a'){ if(!r.ar){r.ar='n';} if(!r.qu){r.qu='n';} } delete r.seen; d.rows[sid]=r;});}
   else if(act==='cex'){const st=S.students[sid], ds=b.dataset.date; if(st) editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); delete r.ex; d.rows[sid]=r;});}
   else if(act==='cnum'){const st=S.students[sid], f=b.dataset.f, k=f.slice(0,2), ds=b.dataset.date, dv=Number(b.dataset.v); if(!st||!/^(ar|qu)[nx]$/.test(f)) return; const rf='[data-act="cnum"][data-sid="'+sid+'"][data-f="'+f+'"][data-v="'+b.dataset.v+'"]'; refocus=rf; let dl=0;
-    editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(f.slice(2)==='n'){const n=cnt(r,k), nn=Math.max(1,Math.min(99,n+dv)); dl=nn-(r[k]==='y'?n:0); r[k+'n']=nn; delete r[k+'x']; r[k]='y';} else {const x=mis(r,k), nx=Math.max(1,Math.min(99,x+dv)); r[k+'x']=nx; delete r[k+'n']; r[k]='n';} delete r.seen; d.rows[sid]=r;});
+    editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(f.slice(2)==='n'){const n=cnt(r,k), nn=Math.max(1,Math.min(99,n+dv)); dl=nn-(r[k]==='y'?n:0); r[k+'n']=nn; delete r[k+'x']; r[k]='y';} else {const x=mis(r,k), nx=Math.max(1,Math.min(99,x+dv)); r[k+'x']=nx; delete r[k+'n']; r[k]='n';} delete r.seen; d.rows[sid]=r;
+      if(dl){ if(k==='qu') queueAdv(sid,ds,null,dl); else { const bl=arBooks(st); if(bl.length){const o={}; o[bl[0][1]]=dl; queueAdv(sid,ds,o,0);} } }});
     if(dl){ advBook(sid,k,dl,ds); refocus=rf; render(true); }}
   else if(act==='pab'){const bk=b.dataset.b, ds=b.dataset.date, key=sid+'|'+ds+'|ar|'+bk; ui.pc=ui.pc||{}; ui.pc[key]=Math.max(0,Math.min(99,pab(sid,ds,bk,Number(b.dataset.i)||0)+Number(b.dataset.v))); refocus='[data-act="pab"][data-sid="'+sid+'"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; render(true);}
   else if(act==='cab'){const st=S.students[sid], bk=b.dataset.b, ds=b.dataset.date, dv=Number(b.dataset.v); if(!st) return; const rf='[data-act="cab"][data-sid="'+sid+'"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; refocus=rf; let dd=0;
-    editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.ar!=='y') return; const ab=abOf(r,st), o=ab[bk]||0, nv=Math.max(0,Math.min(99,o+dv)); const t2=Object.assign({},ab); if(nv) t2[bk]=nv; else delete t2[bk]; if(!absum(t2)) return; dd=nv-o; r.ab=t2; r.arn=absum(t2); const af=Object.assign({},r.af); if(!nv) delete af[bk]; else if(!af[bk]) af[bk]=lesOf(st,bk)-o; r.af=af; delete r.seen; d.rows[sid]=r;});
+    editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.ar!=='y') return; const ab=abOf(r,st), o=ab[bk]||0, nv=Math.max(0,Math.min(99,o+dv)); const t2=Object.assign({},ab); if(nv) t2[bk]=nv; else delete t2[bk]; if(!absum(t2)) return; dd=nv-o; r.ab=t2; r.arn=absum(t2); const af=Object.assign({},r.af); if(!nv) delete af[bk]; else if(!af[bk]) af[bk]=lesOf(st,bk)-o; r.af=af; delete r.seen; d.rows[sid]=r; const o2={}; o2[bk]=dd; queueAdv(sid,ds,o2,0);});
     if(dd){ advBookNo(sid,bk,dd,ds); refocus=rf; render(true); }}
   else if(act==='pnum'){const k=b.dataset.k, ds=b.dataset.date, key=sid+'|'+ds+'|'+k; ui.pc=ui.pc||{}; ui.pc[key]=Math.max(1,Math.min(99,pcount(sid,ds,k)+Number(b.dataset.v))); refocus='[data-act="pnum"][data-sid="'+sid+'"][data-k="'+k+'"][data-v="'+b.dataset.v+'"]'; render(true);}
   else if(act==='sqline'){const st=S.students[sid], q=qpos(st); if(q){const ln=Math.max(0,Math.min(q.total,q.line+Number(b.dataset.v))), c=Object.assign({},st); if(ln) c.qline=ln; else delete c.qline; refocus='[data-act="sqline"][data-sid="'+sid+'"][data-v="'+b.dataset.v+'"]'; putDoc('students',sid,c);}}
@@ -1701,13 +1721,13 @@ document.addEventListener('click',e=>{
   else if(act==='rp'){ui.rp=b.dataset.v;render(true);}
   else if(act==='rg'){ui.rg=b.dataset.v;render(true);}
   else if(act==='rt'){ui.rt=b.dataset.v;render(true);}
-  else if(act==='toega'){ if(egaTok){setTok(egaTok); auth={role:'ega'}; saveAuth(); ui.role='ega'; S={groups:{},students:{},days:{},settings:{}}; lastSig=''; loading=true; location.hash='ega'; render(true); refresh();} }
+  else if(act==='toega'){ if(egaTok){setTok(egaTok); auth={role:'ega'}; saveAuth(); ui.role='ega'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ega'; render(true); refresh();} }
   else if(act==='mopen'){ui.mopen=ui.mopen===b.dataset.mid?null:b.dataset.mid;render(true);}
   else if(act==='mnewx'){newMad=null;render(true);}
   else if(act==='mcopy'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){try{navigator.clipboard.writeText(madMsg(x)).then(()=>toast('Кодлар нусхаланди.'),()=>toast('Нусха олинмади.'));}catch(e){toast('Нусха олинмади.');}}}
   else if(act==='mon'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){x.on=!x.on; render(true); send({a:'madrasa.put',mid:x.id,on:x.on},()=>toast(x.on?'Мадраса ёқилди.':'Мадраса ўчирилди.'));}}
   else if(act==='mregen'){send({a:'madrasa.put',mid:b.dataset.mid,regen:'teacher'},()=>toast('Янги устоз коди берилди.'));}
-  else if(act==='menter'){call({a:'madrasa.enter',mid:b.dataset.mid}).then(r=>{ if(!r||r.error){apiErr(r&&r.error);return;} if(!egaTok) setEgaTok(tok); setTok(r.token); auth={role:'ustoz',sids:[]}; saveAuth(); ui.role='ustoz'; S={groups:{},students:{},days:{},settings:{}}; lastSig=''; loading=true; location.hash='ustoz'; render(true); refresh(); }).catch(()=>toast('Интернет йўқ.'));}
+  else if(act==='menter'){call({a:'madrasa.enter',mid:b.dataset.mid}).then(r=>{ if(!r||r.error){apiErr(r&&r.error);return;} if(!egaTok) setEgaTok(tok); setTok(r.token); auth={role:'ustoz',sids:[]}; saveAuth(); ui.role='ustoz'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ustoz'; render(true); refresh(); }).catch(()=>toast('Интернет йўқ.'));}
   else if(act==='rtile'){ui.rtile=ui.rtile===b.dataset.v?null:b.dataset.v;render(true);}
   else if(act==='rprint'){reportPrint();}
   else if(act==='topen'){ui.topen=ui.topen===sid?null:sid;refocus='[data-act="topen"][data-sid="'+sid+'"]';render(true);}
@@ -1746,7 +1766,7 @@ document.addEventListener('change',e=>{
   else if(act==='note'){const sid=t.dataset.sid,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); if(v) r.n=v; else delete r.n; delete r.seen; d.rows[sid]=r;});}
 });
 function doLogout(){
-  const fin=()=>{auth=null;setTok(null);setEgaTok(null);MADS=null;newMad=null;lastSig='';pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
+  const fin=()=>{auth=null;setTok(null);setEgaTok(null);MADS=null;newMad=null;lastSig='';lastRev=null;pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
   if(net&&auth&&auth.role==='ota-ona'&&swOk){ Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();}})(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
   else fin();
 }
@@ -1776,7 +1796,7 @@ function submitForm(e){
         if(!r||r.error){const m=r&&r.error==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':r&&r.error==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':lr==='ustoz'?'Мадраса коди ёки устоз коди нотўғри. Қайта текшириб ёзинг.':lr==='hujra'?'Мадраса коди нотўғри. Кодни устоздан сўранг.':'Код нотўғри. Қайта текшириб ёзинг ёки кодни устоздан сўранг.'; if(add) toast(m); else ui.lerr=m; render(true); return;}
         if(!add&&lr==='ustoz') setMcode(mcode); if(!add&&lr==='hujra') setMcode(code);
         if(r.role==='ega') setEgaTok(r.token); else if(!add) setEgaTok(null);
-        if(!add){lastSig=''; S={groups:{},students:{},days:{},settings:{}}; loading=true;}
+        if(!add){lastSig=''; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; loading=true;}
         setTok(r.token); auth={role:r.role,sids:r.sids||[]}; saveAuth(); ui.role=r.role; ui.lrole=null; ui.lerr='';
         if(add){ui.sid=(r.sids||[]).slice(-1)[0]; toast('Фарзанд қўшилди.');}
         skipKeep=true; render(true); skipKeep=false; refresh().then(()=>{if(r.role==='ota-ona') pushCheck();});
@@ -1825,7 +1845,7 @@ async function seed(){
 }
 
 /* ---------- storage ---------- */
-let dbReal=null; const DBS={groups:{},students:{},days:{},settings:{}};
+let dbReal=null; const DBS={groups:{},students:{},days:{},settings:{}}; lastRev=null;
 function applyDb(){
   if(!(got.groups&&got.students&&got.days)){S=DBS;return;}
   // a store that was never set up for the madrasa layout (empty, or the first 9-student sample) shows the built-in sample instead
@@ -1852,12 +1872,12 @@ route();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').then(()=>{swOk=true;}).catch(()=>{});swOk=true;}catch(e){}}
 if(!(window.claude&&typeof window.claude.use==='function')){
   /* Outside Claude the app always works with the real database: sample data is never shown here. */
-  net=true; mode='db'; loading=true; S={groups:{},students:{},days:{},settings:{}};
+  net=true; mode='db'; loading=true; S={groups:{},students:{},days:{},settings:{}}; lastRev=null;
   if(auth&&!tok){auth=null;saveAuth();}
   render(true);
   refresh().then(()=>{if(auth&&auth.role==='ota-ona') pushCheck();});
   setInterval(()=>{if(!document.hidden) refresh();},20000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){hiddenAt=Date.now();return;} if(hiddenAt&&Date.now()-hiddenAt>15000&&auth&&auth.role==='ustoz'){ui.syncing=true;render();} refresh(); });
   window.addEventListener('online',()=>refresh());
 }
 if(window.claude&&typeof window.claude.use==='function'){
