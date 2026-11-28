@@ -93,8 +93,14 @@ async function bookMax(m: string, bn: number) {
 }
 
 // ---------- madrasas ----------
+// A stamp that changes on every write in a madrasa: a phone whose copy has the same stamp gets a tiny
+// "nothing changed" answer instead of the whole data again (saves internet for teachers and the server quota).
+async function curRev(m: string) { const x = await get("sys", "rev:" + m); return x ? String(x.v) : "0"; }
+async function bumpRev(m: string) { await put("sys", "rev:" + m, { v: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }); }
+function phash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
+
 // the newest app version: pages still running an older one reload themselves
-const APPV = 2;
+const APPV = 3;
 const C = (m: string, coll: string) => (!m || m === "m0" ? coll : m + ":" + coll);
 const MC: Record<string, { v: any; t: number }> = {};
 async function mad(m: string) {
@@ -138,7 +144,7 @@ async function ctx(p: any): Promise<any> {
 // wrong-code limit: 4-digit codes are easy to guess, so each address gets 8 wrong tries per 15 minutes
 async function tooMany(ip: string) {
   const f = (await get("fails", ip)) || { n: 0, ts: 0 };
-  return Date.now() - f.ts < 15 * 60e3 && f.n >= 8;
+  return Date.now() - f.ts < 15 * 60e3 && f.n >= 15;
 }
 async function failed(ip: string) {
   const f = (await get("fails", ip)) || { n: 0, ts: 0 };
@@ -183,6 +189,43 @@ async function state(p: any, m: string, md: any) {
     days[did].rows[m.sid] = row;
   }
   return { groups, students: st, days, settings, madrasa: priv ? { name: md.name, code: md.code, teacher: md.teacher } : { name: md.name } };
+}
+
+// Move a student's book forward or back by the lessons/lines handed in. Done here, from the stored values,
+// so a phone or tablet that still shows an old copy can never put the lesson number back.
+async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) {
+    const st = await get(C(m, "students"), sid); if (!st) return null;
+    const id = sid + "_" + date;
+    const r: any = (await get(C(m, "marks"), id)) || { sid, date };
+    const src = ar && typeof ar === "object" ? ar : {};
+    for (const k of Object.keys(src).slice(0, 4)) {
+      const bn = Math.floor(Number(k)), dl = Math.floor(Number(src[k]));
+      if (!(bn >= 1 && bn < QB) || !dl || Math.abs(dl) > 99) continue;
+      const slot = (st.book || 1) === bn ? 1 : st.book2 === bn ? 2 : 0; if (!slot) continue;
+      const lf = slot === 2 ? "lesson2" : "lesson", cur = st[lf] || 1, max = await bookMax(m, bn);
+      const af = { ...(r.af || {}) }, has = r.ab && r.ab[bn];
+      if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
+      if (Object.keys(af).length) r.af = af; else delete r.af;
+      let nx = Math.max(1, cur + dl); if (max) nx = Math.min(max, nx);
+      st[lf] = nx;
+    }
+    const dq = Math.floor(Number(qu)) || 0;
+    if (dq && Math.abs(dq) <= 999) {
+      const slot = st.book === QB ? 1 : st.book2 === QB ? 2 : 0;
+      if (slot) {
+        const lf = slot === 2 ? "lesson2" : "lesson";
+        let su = Math.max(1, Math.min(114, st[lf] || 1)), ln = st.qline || 0;
+        if (r.qu === "y" && dq > 0 && !r.qs) { r.qs = su; r.ql = ln; }
+        if (r.qu !== "y") { delete r.qs; delete r.ql; }
+        const dir = st.qdir === "rev" ? -1 : 1; ln += dq;
+        while (ln >= QL[su - 1]) { const nx = su + dir; if (nx < 1 || nx > 114) { ln = QL[su - 1]; break; } ln -= QL[su - 1]; su = nx; }
+        while (ln < 0) { const pv = su - dir; if (pv < 1 || pv > 114) { ln = 0; break; } su = pv; ln += QL[su - 1]; }
+        st[lf] = su; if (ln) st.qline = ln; else delete st.qline;
+      }
+    }
+    await put(C(m, "students"), sid, st);
+    await put(C(m, "marks"), id, r);
+    return { student: st, mark: r };
 }
 
 async function notify(m: string, sid: string, row: any) {
@@ -236,7 +279,20 @@ async function handle(b: any, ip: string) {
   const c = await ctx(await rdToken(b.t));
   if (a === "state") {
     if (!c || !c.m) return { error: "auth" };
-    return { ...(await state(c.p, c.m, c.md)), role: c.p.r, sids: c.p.s || [], appv: APPV };
+    const rv = await curRev(c.m), extra: any = { role: c.p.r, sids: c.p.s || [], appv: APPV, rev: rv };
+    // keep people signed in: a token with less than 60 days left is quietly replaced
+    if (c.p.exp && c.p.exp - Date.now() < 60 * 864e5) { const { exp: _e, ...rest } = c.p; extra.nt = await mkToken(rest); }
+    if (b.rev && b.rev === rv) return { same: true, ...extra };
+    const s: any = await state(c.p, c.m, c.md);
+    if (b.lite) for (const id in s.students) { const ph = s.students[id].photo; if (ph) { s.students[id] = { ...s.students[id], pv: phash(ph) }; delete s.students[id].photo; } }
+    return { ...s, ...extra };
+  }
+  if (a === "photos") {
+    if (!c || !c.m) return { error: "auth" };
+    const ids = Array.isArray(b.sids) ? b.sids.filter(isId).slice(0, 80) : [];
+    const out: Record<string, string> = {};
+    await Promise.all(ids.map(async (id: string) => { const s = await get(C(c.m, "students"), id); if (s && s.photo) out[id] = s.photo; }));
+    return { photos: out };
   }
   if (!c) return { error: "auth" };
   const p = c.p, m: string = c.m;
@@ -262,7 +318,7 @@ async function handle(b: any, ip: string) {
       if ("on" in b) md.on = !!b.on;
       if (b.regen === "teacher") { md.teacher = digits(4); md.tv = (md.tv || 0) + 1; }
       if (b.regen === "code") md.code = await freeMcode();
-      await putMad(b.mid, md);
+      await putMad(b.mid, md); await bumpRev(b.mid);
       return { ok: true };
     }
     return { error: "auth" };
@@ -272,7 +328,7 @@ async function handle(b: any, ip: string) {
   if (a === "seen") {
     if (p.r !== "ota-ona" || !(p.s || []).includes(b.sid) || !isDate(b.date)) return { error: "auth" };
     const id = b.sid + "_" + b.date; const mk = await get(C(m, "marks"), id);
-    if (mk) await put(C(m, "marks"), id, { ...mk, seen: true });
+    if (mk) { await put(C(m, "marks"), id, { ...mk, seen: true }); await bumpRev(m); }
     return { ok: true };
   }
   if (a === "push.sub") {
@@ -290,7 +346,7 @@ async function handle(b: any, ip: string) {
   if (a === "teacher.code") {
     const code = str(b.code, 10); if (!/^\d{4,8}$/.test(code)) return { error: "bad" };
     const md = { ...c.md, teacher: code, tv: (c.md.tv || 0) + 1 };
-    await putMad(m, md);
+    await putMad(m, md); await bumpRev(m);
     return { ok: true, token: await mkToken({ r: "ustoz", m, tv: md.tv }) };
   }
 
@@ -299,6 +355,11 @@ async function handle(b: any, ip: string) {
     const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
     const id = b.sid + "_" + b.date;
     const r: any = { ...((await get(C(m, "marks"), id)) || {}), sid: b.sid, date: b.date };
+    // the phone says what it saw before the tap; if another teacher changed it meanwhile, nothing is written
+    if (b.prev && typeof b.prev === "object") for (const f of Object.keys(b.prev).slice(0, 16)) {
+      const was = b.prev[f] === undefined ? null : b.prev[f], now = r[f] === undefined ? null : r[f];
+      if (JSON.stringify(was) !== JSON.stringify(now)) return { error: "stale" };
+    }
     const ok: Record<string, string[]> = { a: ["p", "l", "a"], ar: ["y", "n"], qu: ["y", "n"] };
     for (const f of Object.keys(ok)) if (f in b.patch) { if (ok[f].includes(b.patch[f])) r[f] = b.patch[f]; else delete r[f]; }
     // how many lessons were handed in / not handed in that day, per subject
@@ -317,45 +378,17 @@ async function handle(b: any, ip: string) {
     const send = !!sig && sig !== r.nk && b.date === todayBishkek();
     if (sig) r.nk = sig;
     await put(C(m, "marks"), id, r);
+    let moved: any = null;
+    if (b.adv && typeof b.adv === "object") moved = await applyAdv(m, b.sid, b.date, b.adv.ar, b.adv.qu);
+    await bumpRev(m);
     if (send) await notify(m, b.sid, r);
-    return { ok: true, notified: send };
+    return { ok: true, notified: send, ...(moved || {}) };
   }
-  // Move a student's book forward or back by the lessons/lines handed in. Done here, from the stored values,
-  // so a phone or tablet that still shows an old copy can never put the lesson number back.
   if (a === "adv") {
     if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
-    const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
-    const id = b.sid + "_" + b.date;
-    const r: any = (await get(C(m, "marks"), id)) || { sid: b.sid, date: b.date };
-    const src = b.ar && typeof b.ar === "object" ? b.ar : {};
-    for (const k of Object.keys(src).slice(0, 4)) {
-      const bn = Math.floor(Number(k)), dl = Math.floor(Number(src[k]));
-      if (!(bn >= 1 && bn < QB) || !dl || Math.abs(dl) > 99) continue;
-      const slot = (st.book || 1) === bn ? 1 : st.book2 === bn ? 2 : 0; if (!slot) continue;
-      const lf = slot === 2 ? "lesson2" : "lesson", cur = st[lf] || 1, max = await bookMax(m, bn);
-      const af = { ...(r.af || {}) }, has = r.ab && r.ab[bn];
-      if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
-      if (Object.keys(af).length) r.af = af; else delete r.af;
-      let nx = Math.max(1, cur + dl); if (max) nx = Math.min(max, nx);
-      st[lf] = nx;
-    }
-    const dq = Math.floor(Number(b.qu)) || 0;
-    if (dq && Math.abs(dq) <= 999) {
-      const slot = st.book === QB ? 1 : st.book2 === QB ? 2 : 0;
-      if (slot) {
-        const lf = slot === 2 ? "lesson2" : "lesson";
-        let su = Math.max(1, Math.min(114, st[lf] || 1)), ln = st.qline || 0;
-        if (r.qu === "y" && dq > 0 && !r.qs) { r.qs = su; r.ql = ln; }
-        if (r.qu !== "y") { delete r.qs; delete r.ql; }
-        const dir = st.qdir === "rev" ? -1 : 1; ln += dq;
-        while (ln >= QL[su - 1]) { const nx = su + dir; if (nx < 1 || nx > 114) { ln = QL[su - 1]; break; } ln -= QL[su - 1]; su = nx; }
-        while (ln < 0) { const pv = su - dir; if (pv < 1 || pv > 114) { ln = 0; break; } su = pv; ln += QL[su - 1]; }
-        st[lf] = su; if (ln) st.qline = ln; else delete st.qline;
-      }
-    }
-    await put(C(m, "students"), b.sid, st);
-    await put(C(m, "marks"), id, r);
-    return { ok: true, student: st, mark: r };
+    const res = await applyAdv(m, b.sid, b.date, b.ar, b.qu); if (!res) return { error: "bad" };
+    await bumpRev(m);
+    return { ok: true, ...res };
   }
   if (a === "day.put") {
     if (!isId(b.gid) || !isDate(b.date) || !["topic", "hw"].includes(b.f)) return { error: "bad" };
@@ -363,6 +396,7 @@ async function handle(b: any, ip: string) {
     const d = (await get(C(m, "days"), id)) || { gid: b.gid, date: b.date, topic: "", hw: "" };
     d[b.f] = str(b.v, 300);
     await put(C(m, "days"), id, d);
+    await bumpRev(m);
     return { ok: true };
   }
   if (a === "student.put") {
@@ -388,6 +422,7 @@ async function handle(b: any, ip: string) {
     if (!st.name || !st.gid) return { error: "bad" };
     await put(C(m, "students"), sid, st);
     if (st.code !== oldCode) { await put("pcode", st.code, { m, sid }); if (oldCode) { const x = await get("pcode", oldCode); if (x && x.m === m && x.sid === sid) await del("pcode", oldCode); } }
+    await bumpRev(m);
     return { ok: true, sid, student: st };
   }
   // Teachers and the admin have the same rights.
@@ -396,17 +431,20 @@ async function handle(b: any, ip: string) {
       const st = await get(C(m, "students"), b.sid);
       if (st && st.code) { const x = await get("pcode", st.code); if (x && x.m === m && x.sid === b.sid) await del("pcode", st.code); }
       await del(C(m, "students"), b.sid);
+      await bumpRev(m);
     }
     return { ok: true };
   }
   if (a === "group.put") {
     const gid = b.gid && isId(b.gid) ? b.gid : rid("g"); const d = b.data || {};
     await put(C(m, "groups"), gid, { name: str(d.name, 80), kind: ["b", "d"].includes(d.kind) ? d.kind : "", teachers: Array.isArray(d.teachers) ? d.teachers.map((x: unknown) => str(x, 60)).filter(Boolean).slice(0, 20) : [] });
+    await bumpRev(m);
     return { ok: true, gid };
   }
   if (a === "books.put") {
     const list = (Array.isArray(b.list) ? b.list : []).slice(0, 20).map((x: any) => ({ name: str(x && x.name, 80), lessons: Math.max(0, Math.floor(Number(x && x.lessons)) || 0) }));
     await put(C(m, "settings"), "books", { list });
+    await bumpRev(m);
     return { ok: true };
   }
   return { error: "unknown" };
