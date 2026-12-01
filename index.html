@@ -807,7 +807,7 @@ let MCODE=''; try{MCODE=localStorage.getItem('kundalik-mc')||'';}catch(e){}
 function setMcode(c){MCODE=c||'';try{localStorage.setItem('kundalik-mc',MCODE);}catch(e){}}
 let MADS=null, newMad=null;
 async function call(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:tok},b))});return r.json();}
-function apiErr(e){if(e==='stale'){lastRev=null; toast('Бу белгини бошқа устоз ҳозиргина ўзгартирган экан. Маълумот янгиланди, керак бўлса қайта босинг.'); return;} toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
+function apiErr(e){if(e==='stale'){lastRev=null; ui.syncing=true; render(); toast('Бу белгини бошқа устоз ҳозиргина ўзгартирган экан. Маълумот янгиланди, керак бўлса қайта босинг.'); return;} toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
 let wseq=0; const APPV=3; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
@@ -815,7 +815,7 @@ function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}ca
 /* lessons handed in that go with the next mark of that student and day: the server moves the book by +N/-N */
 const PENDADV={};
 function queueAdv(sid,date,ar,qu){ const k=sid+'|'+date, o=PENDADV[k]||(PENDADV[k]={ar:{},qu:0}); if(ar) for(const b in ar) o.ar[b]=(o.ar[b]||0)+ar[b]; if(qu) o.qu+=qu; }
-function send(b,after){pendingWrites++; wseq++; sendQ=sendQ.then(()=>call(b)).then(r=>{if(r&&r.error) apiErr(r.error); else if(after) after(r||{});}).catch(()=>{toast('Интернет йўқ. Сақланмади, қайта уриниб кўринг.');}).then(()=>{pendingWrites--; scheduleRefresh();}); return sendQ;}
+function send(b,after){pendingWrites++; wseq++; sendQ=sendQ.then(()=>call(b)).then(r=>{if(r&&r.error) apiErr(r.error); else if(after) after(r||{});}).catch(()=>{lastRev=null; ui.syncing=true; render(); toast('Интернет йўқ. Сақланмади, қайта уриниб кўринг.');}).then(()=>{pendingWrites--; scheduleRefresh();}); return sendQ;}
 function scheduleRefresh(){clearTimeout(refT);refT=setTimeout(refresh,700);}
 async function refresh(){
   if(!net) return;
@@ -1696,7 +1696,7 @@ document.addEventListener('click',e=>{
   else if(act==='reset'){ui.reset=true;render(true);}
   else if(act==='reset-no'){ui.reset=false;render(true);}
   else if(act==='reset-yes'){ui.reset=false;seed();}
-  else if(act==='sles'){const st=S.students[sid], sl=Number(b.dataset.slot)||1; refocus='[data-act="sles"][data-sid="'+sid+'"][data-slot="'+sl+'"][data-v="'+b.dataset.v+'"]'; if(st){const bk=sl===2?st.book2:(st.book||1), old=sl===2?(st.lesson2||1):(st.lesson||1), rf=refocus; setProg(sid,sl,bk,old+Number(b.dataset.v)); const st2=S.students[sid], nw=st2?(sl===2?(st2.lesson2||1):(st2.lesson||1)):old; if(nw!==old){refocus=rf; bump(sid,bk,nw-old);}}}
+  else if(act==='sles'){const st=S.students[sid], sl=Number(b.dataset.slot)||1; refocus='[data-act="sles"][data-sid="'+sid+'"][data-slot="'+sl+'"][data-v="'+b.dataset.v+'"]'; if(st){const bk=sl===2?st.book2:(st.book||1), old=sl===2?(st.lesson2||1):(st.lesson||1), rf=refocus; setProg(sid,sl,bk,old+Number(b.dataset.v)); refocus=rf;}}
   else if(act==='sbook2-add'){const st=S.students[sid]; if(st) putDoc('students',sid,Object.assign({},st,{book2:Math.min(NB,(st.book||1)+1),lesson2:1}));}
   else if(act==='sbook2-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.book2; delete c.lesson2; putDoc('students',sid,c);}}
   else if(act==='cday'){const k=sid+'|'+b.dataset.m+'|'+b.dataset.date; ui.cal=ui.cal===k?null:k; refocus='[data-act="cday"][data-sid="'+sid+'"][data-m="'+b.dataset.m+'"][data-date="'+b.dataset.date+'"]'; render(true);}
