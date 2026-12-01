@@ -1036,6 +1036,13 @@ function stats(list){
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 function groupStats(gid,from){return stats([].concat.apply([],studentsOf(gid).map(s=>entriesOf(s,from))))}
 
+/* taps on one student go to the server one after another. The server's answer to an earlier tap is put on the
+   screen only once the later taps are also through, so the lesson number never jumps back and forth while a teacher
+   is still tapping */
+const PSID={};
+function sendSt(sid,body){ PSID[sid]=(PSID[sid]||0)+1;
+  return send(body,r=>{ if(!r.student) return; const v=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},v); if(PSID[sid]===1){ S.students[sid]=v; render(); } })
+    .then(()=>{ PSID[sid]=Math.max(0,(PSID[sid]||1)-1); }); }
 function editDay(gid,date,t,fn){
   const id=dayId(gid,date,t);
   const d=clone(S.days[id]||{gid:gid,date:date,topic:'',hw:'',rows:{}});
@@ -1047,10 +1054,12 @@ function editDay(gid,date,t,fn){
     ['topic','hw'].forEach(f=>{if((d[f]||'')!==(prev[f]||'')) send({a:'day.put',gid:gid,date:date,f:f,v:d[f]||''});});
     for(const sid in d.rows){const x=d.rows[sid], y=(prev.rows||{})[sid]||{}, patch={}; let ch=false;
       const was={}; ['a','ar','qu','arn','qun','arx','qux','ex','ab'].forEach(f=>{if(JSON.stringify(x[f])!==JSON.stringify(y[f])){patch[f]=x[f]===undefined?null:x[f];was[f]=y[f]===undefined?null:y[f];ch=true;}});
+      /* the lesson / line the day's work started from goes with it, so the yellow day box shows the right numbers */
+      ['af','qs','ql'].forEach(f=>{if(JSON.stringify(x[f])!==JSON.stringify(y[f])){patch[f]=x[f]===undefined?null:x[f];ch=true;}});
       const ak=sid+'|'+date, av=PENDADV[ak]; delete PENDADV[ak]; let adv=null;
       if(av){ for(const b in av.ar) if(!av.ar[b]) delete av.ar[b]; if(Object.keys(av.ar).length||av.qu) adv={ar:av.ar,qu:av.qu}; }
-      if(ch) send(Object.assign({a:'mark',sid:sid,date:date,patch:patch,prev:was},adv?{adv:adv}:{}),r=>{ if(r.student){ S.students[sid]=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},S.students[sid]); } });
-      else if(adv) send({a:'adv',sid:sid,date:date,ar:adv.ar,qu:adv.qu},r=>{ if(r.student){ S.students[sid]=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},S.students[sid]); } });
+      if(ch) sendSt(sid,Object.assign({a:'mark',sid:sid,date:date,patch:patch,prev:was},adv?{adv:adv}:{}));
+      else if(adv) sendSt(sid,{a:'adv',sid:sid,date:date,ar:adv.ar,qu:adv.qu});
       else if(x.seen&&!y.seen) send({a:'seen',sid:sid,date:date});}
     return;
   }
