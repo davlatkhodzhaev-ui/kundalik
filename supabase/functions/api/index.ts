@@ -210,7 +210,10 @@ async function chainDays(m: string, sid: string, date: string, r: any, bn: numbe
   const now = n(r), was = now - dl;
   if (now > 0 && was <= 0) {
     let start = 0;
-    if (before && before.af && before.af[bn]) start = Number(before.af[bn]) + n(before);
+    /* the newest day starts at the student's lesson as it is now (a teacher may have corrected it by hand);
+       days follow the day before only when an earlier day is being filled in */
+    if (!after.length) start = cur;
+    else if (before && before.af && before.af[bn]) start = Number(before.af[bn]) + n(before);
     else if (after[0] && after[0].af && after[0].af[bn]) start = Number(after[0].af[bn]);
     else if (after.length) start = Math.max(1, cur - after.reduce((s: number, d: any) => s + n(d), 0));
     if (start >= 1) r.af = { ...(r.af || {}), [bn]: start };
@@ -258,12 +261,20 @@ async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) 
     return { student: st, mark: r };
 }
 
+/* the subjects a student has: Arabic when one of the books is not the Quran, the Quran when one of them is */
+function subjectsOf(st: any): string[] {
+  const bk = [st.book || 1, st.book2].filter((x) => x), o: string[] = [];
+  if (bk.some((x) => x !== QB)) o.push("ar");
+  if (bk.some((x) => x === QB)) o.push("qu");
+  return o.length ? o : ["ar"];
+}
+
 async function notify(m: string, sid: string, row: any) {
   const st = await get(C(m, "students"), sid); if (!st) return;
   const k = await keys();
   const body = row.a === "a"
     ? `${st.name} бугун дарсга келмади.`
-    : `${st.name} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}. Араб тили: ${row.ar === "y" ? "топширди" : "топширмади"}. Қуръон: ${row.qu === "y" ? "топширди" : "топширмади"}.`;
+    : `${st.name} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
   const subs = await all(C(m, "push"));
   await Promise.all(Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid)).map(async ([id, s]) => {
     try {
@@ -385,6 +396,7 @@ async function handle(b: any, ip: string) {
     const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
     const id = b.sid + "_" + b.date;
     const r: any = { ...((await get(C(m, "marks"), id)) || {}), sid: b.sid, date: b.date };
+    const wasA = r.a;
     // the phone says what it saw before the tap; if another teacher changed it meanwhile, nothing is written
     if (b.prev && typeof b.prev === "object") for (const f of Object.keys(b.prev).slice(0, 16)) {
       const was = b.prev[f] === undefined ? null : b.prev[f], now = r[f] === undefined ? null : r[f];
@@ -402,9 +414,14 @@ async function handle(b: any, ip: string) {
     if ("qs" in b.patch) { const n = Math.floor(Number(b.patch.qs)); if (n >= 1 && n <= 114) r.qs = n; else delete r.qs; }
     // exam step recorded on the day it happened
     if ("ex" in b.patch) { if (["start", "pass", "fail", "repass", "refail", "cancel"].includes(b.patch.ex)) r.ex = b.patch.ex; else delete r.ex; }
-    if (r.a === "a") { r.ar = r.ar || "n"; r.qu = r.qu || "n"; }
+    // an absent day is not stored as "not handed in" (the reports count it so anyway). When the day is changed from
+    // "absent" to "came", the "not handed in" that older pages filled in by themselves is taken away; the ones a
+    // teacher tapped carry a count (arx / qux) and stay
+    if (wasA === "a" && r.a !== "a") for (const k of ["ar", "qu"]) if (r[k] === "n" && !r[k + "x"]) delete r[k];
     delete r.seen;
-    const sig = r.a === "a" ? "a" : (r.a && r.ar && r.qu ? r.a + r.ar + r.qu : "");
+    // the parent is told once the day is complete: attendance plus each subject the student actually has
+    const subj = subjectsOf(st);
+    const sig = r.a === "a" ? "a" : (r.a && subj.every((k) => r[k]) ? r.a + subj.map((k) => r[k]).join("") : "");
     const send = !!sig && sig !== r.nk && b.date === todayBishkek();
     if (sig) r.nk = sig;
     await put(C(m, "marks"), id, r);
