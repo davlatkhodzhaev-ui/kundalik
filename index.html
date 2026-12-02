@@ -921,7 +921,11 @@ function enqueue(key,fn){queues[key]=(queues[key]||Promise.resolve()).then(fn).c
 /* ---------- data helpers ---------- */
 function sortedIds(obj,by){return Object.keys(obj).sort((a,b)=>String(obj[a][by]||'').localeCompare(String(obj[b][by]||''),'uz'))}
 function groupIds(){return Object.keys(S.groups).sort((a,b)=>{const ka=S.groups[a].kind==='b'?0:1,kb=S.groups[b].kind==='b'?0:1;return ka-kb||String(S.groups[a].name).localeCompare(String(S.groups[b].name),'uz')})}
-function studentsOf(gid){return sortedIds(S.students,'name').filter(id=>S.students[id].gid===gid)}
+/* every group is listed by book, the furthest book first (Тавҳид лин-нашиа, then Мабдаул қироат 1 (таркиб),
+   … down to Бароим); inside one book the furthest lesson first, then by name. Quran-only students come last. */
+function studentsOf(gid){ const l=sortedIds(S.students,'name').filter(id=>S.students[id].gid===gid);
+  const rank=st=>{ const b=st.book||1; return b===QB?(st.book2&&st.book2!==QB?st.book2:0):b; }, les=st=>(st.book||1)===QB?(st.lesson2||1):(st.lesson||1);
+  return l.map((id,i)=>[id,i]).sort((x,y)=>{const a=S.students[x[0]], c=S.students[y[0]]; return rank(c)-rank(a)||les(c)-les(a)||x[1]-y[1];}).map(x=>x[0]); }
 function gTeachers(g){if(!g) return [];return Array.isArray(g.teachers)?g.teachers.filter(Boolean):(g.teacher?[String(g.teacher).trim()]:[])}
 function subjectOf(gid,t){const g=S.groups[gid]; return (g&&g.subjects&&g.subjects[t])||t||'Дарс'}
 /* rating: 10 points for each lesson handed in (Quran: each started page of 15 lines), divided by the number of
