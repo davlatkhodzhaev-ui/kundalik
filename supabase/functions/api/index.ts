@@ -193,6 +193,35 @@ async function state(p: any, m: string, md: any) {
 
 // Move a student's book forward or back by the lessons/lines handed in. Done here, from the stored values,
 // so a phone or tablet that still shows an old copy can never put the lesson number back.
+/* the student's other days that have lessons handed in from a book */
+async function marksOf(m: string, sid: string) {
+  const { data, error } = await sb.from("kv").select("id,data").eq("coll", C(m, "marks")).like("id", sid + "_%").order("id").range(0, 1999);
+  if (error) throw error;
+  return (data || []).map((x: any) => x.data).filter((d: any) => d && d.sid === sid && d.date);
+}
+
+/* Days follow each other: when lessons are put on an earlier day, the later days' lesson numbers move on by the same
+   amount, and a new day starts right after the day before it. So days can be filled in any order. */
+async function chainDays(m: string, sid: string, date: string, r: any, bn: number, dl: number, cur: number) {
+  const n = (x: any) => (x && x.ab && Number(x.ab[bn])) || 0;
+  const days = (await marksOf(m, sid)).filter((d: any) => d.date !== date && n(d) > 0);
+  const before = days.filter((d: any) => d.date < date).sort((a: any, b: any) => a.date < b.date ? 1 : -1)[0];
+  const after = days.filter((d: any) => d.date > date).sort((a: any, b: any) => a.date < b.date ? -1 : 1);
+  const now = n(r), was = now - dl;
+  if (now > 0 && was <= 0) {
+    let start = 0;
+    if (before && before.af && before.af[bn]) start = Number(before.af[bn]) + n(before);
+    else if (after[0] && after[0].af && after[0].af[bn]) start = Number(after[0].af[bn]);
+    else if (after.length) start = Math.max(1, cur - after.reduce((s: number, d: any) => s + n(d), 0));
+    if (start >= 1) r.af = { ...(r.af || {}), [bn]: start };
+  }
+  for (const d of after) {
+    if (!d.af || !d.af[bn]) continue;
+    d.af = { ...d.af, [bn]: Math.max(1, Number(d.af[bn]) + dl) };
+    await put(C(m, "marks"), d.sid + "_" + d.date, d);
+  }
+}
+
 async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) {
     const st = await get(C(m, "students"), sid); if (!st) return null;
     const id = sid + "_" + date;
@@ -206,6 +235,7 @@ async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) 
       const af = { ...(r.af || {}) }, has = r.ab && r.ab[bn];
       if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
       if (Object.keys(af).length) r.af = af; else delete r.af;
+      await chainDays(m, sid, date, r, bn, dl, cur);
       let nx = Math.max(1, cur + dl); if (max) nx = Math.min(max, nx);
       st[lf] = nx;
     }
