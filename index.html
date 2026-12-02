@@ -1282,7 +1282,7 @@ function viewTeacherTab(){
   const n=ids.length, ap=pct(came+late,n), warn=attnList(ids);
   if(ids.indexOf(ui.topen)<0) ui.topen=ids[0]||null;
   const sel=ui.topen, wd=parse(ui.date), all=tg.reduce((a,g)=>a+studentsOf(g).length,0);
-  let h='<div class="dtop"><div class="dhi"><h1>Ассалому алайкум, устоз</h1><small>'+(ui.date===TODAY?'Бугун':esc(nice(ui.date))+':')+' '+n+' талабадан '+marked+' таси белгиланди</small></div>'+
+  let h=whoPanel()+saveReminder()+'<div class="dtop"><div class="dhi"><h1>Ассалому алайкум, устоз</h1><small>'+(ui.date===TODAY?'Бугун':esc(nice(ui.date))+':')+' '+n+' талабадан '+marked+' таси белгиланди</small></div>'+
     '<div class="ddate"><button type="button" data-act="day" data-v="-1" aria-label="Олдинги кун">‹</button><label class="dpickd"><span>'+wd.getDate()+'-'+MON[wd.getMonth()]+', '+DOW[wd.getDay()].toLowerCase()+'</span><input type="date" data-act="date" value="'+ui.date+'" aria-label="Санани танлаш"></label><button type="button" data-act="day" data-v="1" aria-label="Кейинги кун">›</button>'+(ui.date!==TODAY?'<button type="button" class="dtoday" data-act="today">Бугун</button>':'')+'</div>'+
     '<div class="dseg" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>{const on=gf===x; return '<button type="button" data-act="tgf" data-v="'+x+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'<span>'+(x==='all'?all:studentsOf(x).length)+'</span></button>';}).join('')+'</div>'+layBtn()+'</div>'+layBanner();
   const K='<div class="dkpis">'+
