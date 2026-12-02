@@ -100,7 +100,7 @@ async function bumpRev(m: string) { await put("sys", "rev:" + m, { v: Date.now()
 function phash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 
 // the newest app version: pages still running an older one reload themselves
-const APPV = 3;
+const APPV = 4;
 const C = (m: string, coll: string) => (!m || m === "m0" ? coll : m + ":" + coll);
 const MC: Record<string, { v: any; t: number }> = {};
 async function mad(m: string) {
@@ -154,6 +154,7 @@ async function failed(ip: string) {
 
 // ---------- helpers ----------
 const todayBishkek = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+const addDaysStr = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const isId = (s: unknown) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 const rid = (p: string) => p + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
@@ -181,11 +182,15 @@ async function state(p: any, m: string, md: any) {
   for (const id in students) st[id] = priv ? students[id] : pubStudent(students[id]);
   const days: Record<string, any> = {};
   for (const id in daymeta) days[id] = { ...daymeta[id], rows: {} };
+  // parents and visitors get the last 60 days; teachers get everything (reports)
+  const from = priv ? "" : addDaysStr(todayBishkek(), -60);
   for (const mid in marks) {
     const m = marks[mid]; const s = students[m.sid]; if (!s) continue;
+    if (from && m.date < from) continue;
     const did = s.gid + "_" + m.date;
     if (!days[did]) days[did] = { gid: s.gid, date: m.date, topic: "", hw: "", rows: {} };
-    const { sid: _s, date: _d, nk: _n, ...row } = m;
+    const { sid: _s, date: _d, nk: _n, pa: _p, ...row } = m;
+    if (!priv) { delete row.by; delete row.at; }
     days[did].rows[m.sid] = row;
   }
   return { groups, students: st, days, settings, madrasa: priv ? { name: md.name, code: md.code, teacher: md.teacher } : { name: md.name } };
@@ -239,7 +244,11 @@ async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) 
       if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
       if (Object.keys(af).length) r.af = af; else delete r.af;
       await chainDays(m, sid, date, r, bn, dl, cur);
-      let nx = Math.max(1, cur + dl); if (max) nx = Math.min(max, nx);
+      // a book with a known number of lessons ends: handing in past the last lesson marks it finished
+      // (fin1 / fin2 = the finished book's number) instead of making up lessons that are not in the book
+      const ff = slot === 2 ? "fin2" : "fin1", pos = cur + (st[ff] === bn ? 1 : 0), np = pos + dl;
+      let nx = Math.max(1, np);
+      if (max) { if (np > max) { st[ff] = bn; nx = max; } else { if (st[ff] === bn) delete st[ff]; nx = Math.max(1, np); } }
       st[lf] = nx;
     }
     const dq = Math.floor(Number(qu)) || 0;
@@ -267,6 +276,44 @@ function subjectsOf(st: any): string[] {
   if (bk.some((x) => x !== QB)) o.push("ar");
   if (bk.some((x) => x === QB)) o.push("qu");
   return o.length ? o : ["ar"];
+}
+
+/* "absent" notices waiting their 2 minutes, kept per madrasa */
+const WAIT_MS = 120000;
+async function addPending(m: string, id: string) {
+  const l: string[] = ((await get("sys", "pend:" + m)) || {}).ids || [];
+  if (!l.includes(id)) l.push(id);
+  await put("sys", "pend:" + m, { ids: l.slice(-500) });
+}
+async function flushPending(m: string) {
+  const rec = await get("sys", "pend:" + m); const l: string[] = (rec && rec.ids) || []; if (!l.length) return;
+  const keep: string[] = [];
+  for (const id of l) {
+    const r = await get(C(m, "marks"), id);
+    if (!r || !r.pa) continue;                       // corrected meanwhile, or already sent
+    if (Date.now() - r.pa < WAIT_MS) { keep.push(id); continue; }
+    delete r.pa;
+    if (r.a === "a" && r.nk !== "a" && r.date === todayBishkek()) { r.nk = "a"; await put(C(m, "marks"), id, r); await notify(m, r.sid, r); }
+    else await put(C(m, "marks"), id, r);
+  }
+  await put("sys", "pend:" + m, { ids: keep });
+}
+/* send the waiting notice once its 2 minutes are up, even if no phone asks the server in the meantime */
+function laterFlush(m: string) {
+  const er = (globalThis as any).EdgeRuntime;
+  if (er && er.waitUntil) er.waitUntil(new Promise((ok) => setTimeout(ok, WAIT_MS + 3000)).then(() => flushPending(m)).catch(() => {}));
+}
+
+/* a copy of the madrasa's data (without photos) once a day, kept 30 days; only the owner can bring one back */
+async function dailyBackup(m: string) {
+  const day = todayBishkek(), mark = await get("sys", "bk:" + m);
+  if (mark && mark.day === day) return;
+  await put("sys", "bk:" + m, { day });
+  const [groups, students, marks, days, settings] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings"))]);
+  const st: Record<string, any> = {}; for (const id in students) { const { photo: _p, ...x } = students[id]; st[id] = x; }
+  await put("backup:" + m, day, { day, groups, students: st, marks, days, settings });
+  const old = await all("backup:" + m), cut = addDaysStr(day, -30);
+  for (const id of Object.keys(old)) if (id < cut) await del("backup:" + m, id);
 }
 
 async function notify(m: string, sid: string, row: any) {
@@ -320,6 +367,9 @@ async function handle(b: any, ip: string) {
   const c = await ctx(await rdToken(b.t));
   if (a === "state") {
     if (!c || !c.m) return { error: "auth" };
+    // waiting "absent" notices go out on the next check after their 2 minutes; teachers' first check of a day
+    // also keeps a copy of the madrasa's data
+    try { await flushPending(c.m); if (c.p.r === "ustoz") await dailyBackup(c.m); } catch (_e) { /* never block reading */ }
     const rv = await curRev(c.m), extra: any = { role: c.p.r, sids: c.p.s || [], appv: APPV, rev: rv };
     // keep people signed in: a token with less than 60 days left is quietly replaced
     if (c.p.exp && c.p.exp - Date.now() < 60 * 864e5) { const { exp: _e, ...rest } = c.p; extra.nt = await mkToken(rest); }
@@ -419,16 +469,23 @@ async function handle(b: any, ip: string) {
     // teacher tapped carry a count (arx / qux) and stay
     if (wasA === "a" && r.a !== "a") for (const k of ["ar", "qu"]) if (r[k] === "n" && !r[k + "x"]) delete r[k];
     delete r.seen;
+    // who marked it and when (the name the phone was given once; the code stays shared)
+    const by = str(b.by, 40); if (by) r.by = by; r.at = new Date().toISOString();
     // the parent is told once the day is complete: attendance plus each subject the student actually has
     const subj = subjectsOf(st);
     const sig = r.a === "a" ? "a" : (r.a && subj.every((k) => r[k]) ? r.a + subj.map((k) => r[k]).join("") : "");
-    const send = !!sig && sig !== r.nk && b.date === todayBishkek();
-    if (sig) r.nk = sig;
+    let send = !!sig && sig !== r.nk && b.date === todayBishkek();
+    // "absent" waits 2 minutes, so a wrong tap that is corrected meanwhile never reaches the parent
+    let later = false;
+    if (send && sig === "a") { send = false; later = true; r.pa = Date.now(); }
+    else { delete r.pa; if (sig) r.nk = sig; }
     await put(C(m, "marks"), id, r);
+    if (later) await addPending(m, id);
     let moved: any = null;
     if (b.adv && typeof b.adv === "object") moved = await applyAdv(m, b.sid, b.date, b.adv.ar, b.adv.qu);
     await bumpRev(m);
     if (send) await notify(m, b.sid, r);
+    if (later) laterFlush(m);
     return { ok: true, notified: send, ...(moved || {}) };
   }
   if (a === "adv") {
@@ -457,7 +514,13 @@ async function handle(b: any, ip: string) {
     // Book and lesson numbers are only taken when the teacher sets them on purpose (or for a new student);
     // older copies of the app sent the whole student back and could undo lessons handed in on another device.
     const prog = isNew || b.prog === true;
+    const ob1 = st.book || 1, ob2 = st.book2;
     for (const f of ["book", "lesson", "book2", "lesson2"]) if (f in d && prog) { const n = Math.floor(Number(d[f])); if (n >= 1 && n <= 999) st[f] = n; else delete st[f]; }
+    // a finished-book mark belongs to that book only
+    if ((st.book || 1) !== ob1) delete st.fin1;
+    if (st.book2 !== ob2) delete st.fin2;
+    // the lesson each book was left at, so switching back continues from there
+    if ("bl" in d && prog) { const o: Record<string, number> = {}; const src = d.bl; if (src && typeof src === "object") for (const k of Object.keys(src).slice(0, 20)) { const bn = Math.floor(Number(k)), n = Math.floor(Number(src[k])); if (bn >= 1 && bn <= 99 && n >= 1 && n <= 999) o[String(bn)] = n; } if (Object.keys(o).length) st.bl = o; else delete st.bl; }
     // Quran: lines done inside the current sura, and which way the next sura lies
     if ("qline" in d && prog) { const n = Math.floor(Number(d.qline)); if (n >= 1 && n <= 999) st.qline = n; else delete st.qline; }
     if ("qdir" in d && prog) { if (d.qdir === "rev") st.qdir = "rev"; else delete st.qdir; }
