@@ -683,11 +683,16 @@ body.tab #totop{right:18px}
 .lban b{color:var(--blue)}.lban span{flex:1;min-width:240px;font-size:13px;color:var(--muted)}
 .ddet .lay.td .dsec{background:none}
 @media (max-width:1000px){.lay.auto.td>.lw,.lay.auto.r>.lw{grid-column:span 12}.lay.auto.t>.lw.s4,.lay.auto.t>.lw.s5{grid-column:span 5}.lay.auto.t>.lw.s7,.lay.auto.t>.lw.s8{grid-column:span 7}}
-.whobar{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--panel,#fff);border:1px solid var(--line,#dde3e8);font-size:.95em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.whobar{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:.95em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .whobar .btn{margin-left:auto}
 .savenote,.bswnote{margin:0 0 10px}
 .bswnote .btn{margin-top:6px}
 .finrow{margin:0 0 6px}
+.pnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.pnav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;opacity:.65;cursor:pointer}
+.pnav button.on{opacity:1;background:rgba(127,140,170,.16)}
+.pnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body:has(.pnav) #app{padding-bottom:84px}
 </style>
 </head>
 <body>
@@ -1391,7 +1396,7 @@ function viewTeacher(){
     h+='</div>';});
   h+='</div></section>';
   });
-  h+=addStudentForm(tg);
+  if(!ui.noAdd) h+=addStudentForm(tg);
   h+='<section class="hero"><div><h1>Бугунги дарсни <em>белгиланг</em></h1><p>Талабанинг исмини босинг ва белгиланг: келдими, араб тили ва Қуръон дарсини топширдими. Ота-она буни дарҳол кўради.</p></div>'+
     '<div class="side"><div class="ringbox">'+ring(p,marked+'/'+ids.length,'gold','Белгиланган ўқувчилар')+'<div><b>Кунлик журнал</b><small>'+esc(nice(ui.date))+'</small></div></div></div></section>';
   h+=whoPanel()+saveReminder();
@@ -1511,7 +1516,16 @@ function dayColumns(){
        '<text x="'+(xx+ww/2).toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle">'+dd.getDate()+'.'+String(dd.getMonth()+1).padStart(2,'0')+'</text>';});
   return s+'</svg>';
 }
-function viewAdmin(){
+/* phone: three sections with buttons at the bottom of the screen */
+function phoneTeacher(){ const t=['mark','report','set'].indexOf(ui.ptab)>=0?ui.ptab:'mark'; let h='';
+  if(t==='mark'){ ui.noAdd=true; h+=viewTeacher(); ui.noAdd=false; }
+  else if(t==='report') h+=viewAdmin('report');
+  else h+=addStudentForm(groupIds())+viewAdmin('set');
+  const B=[['mark','Белгилаш','<path d="M5 12.5l4.5 4.5L19 7.5"/>'],['report','Ҳисобот','<path d="M5 19V11M10 19V6M15 19v-5M20 19H4"/>'],['set','Кодлар ва созлаш','<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5M14 9l2 2"/>']];
+  return h+'<nav class="pnav" aria-label="Бўлимлар">'+B.map(b=>'<button type="button" data-act="ptab" data-v="'+b[0]+'" class="'+(t===b[0]?'on':'')+'"'+(t===b[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+b[2]+'</svg><span>'+b[1]+'</span></button>').join('')+'</nav>'; }
+function viewAdmin(part){
+  /* on a phone the teacher's page is split: part 'report' = the overview, part 'set' = codes, groups, books, saving */
+  if(part==='set') return admCodes()+admGroup()+admBooks()+admExport()+sampleBlock();
   const from=addDays(TODAY,-30), gids=groupIds(), sids=sortedIds(S.students,'name');
   const per={}; sids.forEach(s=>{per[s]=stats(entriesOf(s,from));});
   const total=stats([].concat.apply([],sids.map(s=>entriesOf(s,from))));
@@ -1541,8 +1555,12 @@ function viewAdmin(){
   else{const mx=sc[top[0]]; h+='<div class="bars">'+top.map(s=>barRow(S.students[s].name,sc[s]/mx*100,sc[s]+' балл','gold',avatar(S.students[s].name,'sm',S.students[s]))).join('')+'</div>';}
   h+='</section></div>';
   h+='<div class="two"><section class="panel"><h2>'+ic('chart')+'Кунлик давомат<small>%, барча ўқувчилар</small></h2>'+dayColumns()+'</section>';
+  if(part==='report') return h+'</div>';
   h+=admCodes()+'</div>';
-  h+=admGroup()+admBooks()+admExport();
+  h+=admGroup()+admBooks()+admExport()+sampleBlock();
+  return h;
+}
+function sampleBlock(){ let h='';
   if(!net) h+='<section class="panel"><h2>Намуна маълумотлар</h2><p class="empty" style="margin-bottom:12px">Синов учун 30 та ўйлаб топилган ўқувчи (10 ётоқда, 20 келиб кетади) ва 3 устоз. Тугмани боссангиз, базадаги ҳозирги ҳамма ёзувлар ўчиб, ўрнига шу намуна ёзилади ва ўзгаришлар сақланадиган бўлади.</p>'+
     (ui.reset?'<div class="chips"><button class="btn danger" type="button" data-act="reset-yes">Ҳа, ҳаммасини ўчириб қайта юкла</button><button class="btn" type="button" data-act="reset-no">Йўқ</button></div>':'<button class="btn" type="button" data-act="reset"'+(busy?' disabled':'')+'>Намунани қайта юклаш</button>')+'</section>';
   return h;
@@ -1626,7 +1644,7 @@ function render(force){
   if(ui.syncing) h+='<div class="syncbar">Янгиланмоқда…</div>';
   if(mode==='db'&&loading&&!gids.length){ $('#app').innerHTML=h; return; }
   if(!auth) h+=viewLogin();
-  else if(ui.role==='ustoz'||(ui.role==='hisobot'&&!TAB)) h+=TAB?viewTeacherTab():viewTeacher()+viewAdmin();
+  else if(ui.role==='ustoz'||(ui.role==='hisobot'&&!TAB)) h+=TAB?viewTeacherTab():phoneTeacher();
   else if(ui.role==='hisobot') h+=viewReport();
   else if(ui.role==='ega') h+=viewOwner();
   else if(ui.role==='ota-ona') h+=viewParent();
@@ -1783,6 +1801,7 @@ document.addEventListener('click',e=>{
   else if(act==='out-no'){ui.out=false;render(true);}
   else if(act==='out-yes'){doLogout();}
   else if(act==='whoedit'){ui.whoEdit=true;}
+  else if(act==='ptab'){ui.ptab=b.dataset.v; render(true); window.scrollTo(0,0); return;}
   else if(act==='export'){try{localStorage.setItem('kundalik-exp',String(Date.now()));}catch(e){} try{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})), l=document.createElement('a'); l.href=u; l.download='kundalik-'+TODAY+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Файл сақланди.');}catch(e){toast('Сақлаб бўлмади.');}}
   else if(act==='sphoto-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.photo; putDoc('students',sid,c);}}
   else if(act==='push-on'){pushEnable();}
