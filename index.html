@@ -898,7 +898,10 @@ async function pushEnable(){
     const k=await call({a:'push.key'}); if(!k||!k.key) throw new Error('калит йўқ');
     step='обуна';
     const old=await reg.pushManager.getSubscription(); if(old){try{await old.unsubscribe();}catch(e){}}
-    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(k.key)});
+    /* Android's push service sometimes refuses the first try (busy or just woken up): try three times */
+    let sub=null, lastErr=null;
+    for(let i=0;i<3&&!sub;i++){ try{ sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(k.key)}); }catch(e){ lastErr=e; await new Promise(r=>setTimeout(r,i?3000:1200)); try{const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe();}catch(x){} } }
+    if(!sub){ if(lastErr&&lastErr.name==='AbortError'){ ui.pushHelp=true; render(true); toast('Телефон Google хабар хизматига уланолмади. Пастдаги йўриқномага қаранг.'); return; } throw lastErr||new Error('обуна йўқ'); }
     step='сақлаш';
     const r=await call({a:'push.sub',sub:sub.toJSON()});
     if(r&&r.ok){pushOn=true;toast('Хабарномалар ёқилди.');} else throw new Error((r&&r.error)||'жавоб йўқ');
@@ -910,7 +913,7 @@ async function pushDisable(){
   render(true);
 }
 /* parents are asked to turn notifications on as soon as they sign in (again after 3 days if they skip) */
-function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
+function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false||ui.pushHelp) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
   if(t&&Date.now()-t<3*864e5) return '';
   return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз дарсга келмаса ёки дарсини топширса, шу телефонга дарҳол хабар келади.</p><p class="small">Кейинги ойнада «Рухсат бериш» ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Хабарномаларни ёқиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
 function pushPanel(){
@@ -920,6 +923,7 @@ function pushPanel(){
   else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-on">'+ic('bell')+'Хабарномаларни ёқиш</button>';
   else if(pushOn==='no') body='<p class="empty">Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.</p>';
   else body='<p class="empty">Текширилмоқда…</p>';
+  if(ui.pushHelp&&pushOn!==true) body+='<div class="note" style="margin-top:10px"><b>Хабарнома ёқилмади — телефон Google хабар хизматига уланолмади.</b> Кўпинча Xiaomi / Redmi телефонларида бўлади. Шуни қилинг:<ol style="margin:6px 0 0 18px;padding:0"><li>Созламалар → Иловалар → <b>Chrome</b> → Хабарномалар: <b>ёқилган</b>.</li><li>Ўша жойда: <b>Автозапуск</b> — ёқилган, <b>Батарея (контроль активности)</b> — «Нет ограничений».</li><li>Худди шундай <b>«Электрон кундалик»</b> иловаси учун ҳам.</li><li>VPN бўлса — ўчиринг. Интернет (Wi-Fi ёки мобил) ёқилган бўлсин.</li><li>Play Market\'да <b>Google Play services</b> ва <b>Chrome</b> ни янгиланг.</li><li>Телефонни ўчириб-ёқинг, иловани очиб «Хабарномаларни ёқиш»ни яна босинг.</li></ol></div>';
   return '<section class="panel"><h2>'+ic('bell')+'Хабарномалар</h2>'+body+'</section>';
 }
 
