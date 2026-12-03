@@ -280,6 +280,8 @@ function subjectsOf(st: any): string[] {
 
 /* "absent" notices waiting their 2 minutes, kept per madrasa */
 const WAIT_MS = 120000;
+// for now the owner wants "absent" to reach the parent at once; set to true to bring back the 2-minute wait
+const ABSENT_WAIT = false;
 async function addPending(m: string, id: string) {
   const l: string[] = ((await get("sys", "pend:" + m)) || {}).ids || [];
   if (!l.includes(id)) l.push(id);
@@ -477,7 +479,7 @@ async function handle(b: any, ip: string) {
     let send = !!sig && sig !== r.nk && b.date === todayBishkek();
     // "absent" waits 2 minutes, so a wrong tap that is corrected meanwhile never reaches the parent
     let later = false;
-    if (send && sig === "a") { send = false; later = true; r.pa = Date.now(); }
+    if (send && sig === "a" && ABSENT_WAIT) { send = false; later = true; r.pa = Date.now(); }
     else { delete r.pa; if (sig) r.nk = sig; }
     await put(C(m, "marks"), id, r);
     if (later) await addPending(m, id);
