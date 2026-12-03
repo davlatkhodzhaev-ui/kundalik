@@ -699,6 +699,11 @@ body:has(.pnav) #app{padding-bottom:84px}
 .pclist li::before{content:counter(pc)'.';min-width:1.8em;color:var(--muted);font-variant-numeric:tabular-nums}
 .pclist li span{flex:1;min-width:0}
 .pclist li b{flex:none;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.pbell{flex:none;font-style:normal;font-size:16px}.pbell.off{opacity:.55}
+.pushask{position:fixed;inset:0;z-index:80;background:rgba(10,15,30,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+.pabox{background:var(--surface);color:var(--ink);border-radius:22px;padding:24px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.pabox h2{margin:6px 0 8px;font-size:22px}.pabox p{margin:0 0 8px}.pabox .small{opacity:.7;font-size:14px}
+.pabell{font-size:44px}.pabox .btn{width:100%;margin-top:10px;min-height:48px}.pabox .btn.big{font-size:17px}
 </style>
 </head>
 <body>
@@ -829,6 +834,8 @@ function apiErr(e){if(e==='stale'){lastRev=null; ui.syncing=true; render(); toas
   toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
 /* the teacher's name on this phone, asked once; every mark records who put it and when */
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
+/* students whose parent has notifications turned on (teachers only) */
+let PUSHON=new Set();
 let wseq=0; const APPV=4; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
@@ -855,6 +862,7 @@ async function refresh(){
     if(pendingWrites>0||q0!==wseq){scheduleRefresh();return;}
     if(r.nt) setTok(r.nt);
     if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError; loading=false; ui.syncing=false; dbError=false; if(ws||wl||we) render(); return; }
+    if(Array.isArray(r.pushOn)) PUSHON=new Set(r.pushOn);
     if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
     const need=[]; const stu=r.students||{};
     for(const id in stu){ const x=stu[id]; if(x.pv){ const c=PH[id]; if(c&&c.pv===x.pv) x.photo=c.photo; else need.push(id); } else if(PH[id]) { delete PH[id]; } }
@@ -901,6 +909,10 @@ async function pushDisable(){
   try{const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();} pushOn=false; toast('Хабарномалар ўчирилди.');}catch(e){}
   render(true);
 }
+/* parents are asked to turn notifications on as soon as they sign in (again after 3 days if they skip) */
+function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
+  if(t&&Date.now()-t<3*864e5) return '';
+  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз дарсга келмаса ёки дарсини топширса, шу телефонга дарҳол хабар келади.</p><p class="small">Кейинги ойнада «Рухсат бериш» ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Хабарномаларни ёқиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
 function pushPanel(){
   if(!net||!auth||auth.role!=='ota-ona') return '';
   let body;
@@ -1171,6 +1183,11 @@ function opts(sid,f,list,cur){
 }
 /* an absent day is not marked "not handed in" by itself (reports count it so anyway). When "absent" is changed to
    "came", a "not handed in" that was filled in by itself earlier is taken away; one a teacher tapped has a count */
+/* under a day: whether the parent got the message */
+function pushLine(s,rw){ if(rw.nt){ const ok=rw.nt.s>0; return '<div class="dl sub">'+(ok?'📱 Ота-онага хабар кетди, '+esc(hhmm(rw.nt.t)):'📵 Хабар кетмади: '+(rw.nt.f?'ота-она телефони қабул қилмади':'ота-она хабарномани ёқмаган'))+'</div>'; }
+  if(rw.a&&!PUSHON.has(s)) return '<div class="dl sub">📵 Ота-она хабарномани ёқмаган — хабар бормайди</div>';
+  if(rw.a&&rw.a!=='a') return '<div class="dl sub">📱 Хабар кун тўлиқ белгилангач кетади (давомат ва ҳар фан)</div>';
+  return ''; }
 function hhmm(iso){ const d=new Date(iso); return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function clearAutoMiss(r,oldA){ if(oldA==='a'&&r.a!=='a') ['ar','qu'].forEach(k=>{ if(r[k]==='n'&&!r[k+'x']) delete r[k]; }); }
 /* the subjects a student has: Arabic when a book is not the Quran, the Quran when one is */
@@ -1209,7 +1226,7 @@ function tParts(s){
       return stp(k==='qu'?(q?SURAS[q.sura-1]+': нечта қатор':'Нечта қатор'):(v==='n'?'Нечта дарс топширмади':'Нечта дарс'), val, set?'data-act="cnum" data-f="'+f+'"':'data-act="pnum" data-k="'+k+'"');};
   const P={st:st,wdt:wdt,rw:rw};
   P.cal=calBlock(s,3,'t');
-  P.note='<div class="note" style="margin:0"><b>Белгиланаётган кун: '+wdd.getDate()+'-'+MON[wdd.getMonth()]+', '+DOW[wdd.getDay()].toLowerCase()+(wdt===TODAY?' (бугун)':'')+'</b>'+dayLines(s,rw).map(x=>'<div class="dl">'+esc(x)+'</div>').join('')+(rw.by||rw.at?'<div class="dl sub">Белгилади: '+esc(rw.by||'номаълум')+(rw.at?', '+esc(hhmm(rw.at)):'')+'</div>':'')+(rw.ex?' <button type="button" class="cexb" style="margin-left:6px" data-act="cex" data-sid="'+s+'" data-date="'+wdt+'">× Имтиҳон белгисини ўчириш</button>':'')+'</div>';
+  P.note='<div class="note" style="margin:0"><b>Белгиланаётган кун: '+wdd.getDate()+'-'+MON[wdd.getMonth()]+', '+DOW[wdd.getDay()].toLowerCase()+(wdt===TODAY?' (бугун)':'')+'</b>'+dayLines(s,rw).map(x=>'<div class="dl">'+esc(x)+'</div>').join('')+(rw.by||rw.at?'<div class="dl sub">Белгилади: '+esc(rw.by||'номаълум')+(rw.at?', '+esc(hhmm(rw.at)):'')+'</div>':'')+pushLine(s,rw)+(rw.ex?' <button type="button" class="cexb" style="margin-left:6px" data-act="cex" data-sid="'+s+'" data-date="'+wdt+'">× Имтиҳон белгисини ўчириш</button>':'')+'</div>';
   P.att=opts(s,'a',[['p','Келди','g',ic('check')],['l','Кечикди','w',ic('clock')],['a','Келмади','c',ic('x')]],rw.a);
   P.ar=cst('ar')+opts(s,'ar',[['y','Топширди','g',ic('check')],['n','Топширмади','c',ic('x')]],rw.ar);
   P.qu=cst('qu')+opts(s,'qu',[['y','Топширди','g',ic('check')],['n','Топширмади','c',ic('x')]],rw.qu);
@@ -1485,7 +1502,7 @@ function viewParent(){
       '<div class="chips">'+''+'</div></div>';}
   h+='</section>';
   h+='<section class="panel">'+booksBlock(st)+'</section>';
-  h+=pushPanel();
+  h+=pushAsk()+pushPanel();
   if(auth&&auth.role==='ota-ona') h+='<section class="panel"><h2>'+ic('plus')+'Яна бир фарзандни қўшиш<small>бир аккаунтда ҳамма фарзандларингиз</small></h2><form data-form="addchild" class="controls"><div class="field grow"><label for="ac-c">Фарзанд коди</label><input type="text" id="ac-c" name="code" inputmode="numeric" maxlength="4" placeholder="4 та рақам" required></div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></form></section>';
   if(days.length>=2&&days[0].agg.state==='a'&&days[1].agg.state==='a') h+='<div class="note crit"><b>Эътибор беринг.</b> '+esc(st.name)+' кетма-кет 2 кун дарсга келмади.</div>';
   else if(days.length>=2&&days[0].agg.state==='n'&&days[1].agg.state==='n') h+='<div class="note crit"><b>Эътибор беринг.</b> '+esc(st.name)+' кетма-кет 2 кун бирорта дарсини топширмади.</div>';
@@ -1528,9 +1545,11 @@ function dayColumns(){
 }
 /* phone: three sections with buttons at the bottom of the screen */
 /* every student with the parent's sign-in code, by group, to hand codes to parents */
-function parentCodes(){ let h='<section class="panel"><h2>'+ic('users')+'Ота-оналар кодлари<small>талабанинг исми ва унинг ота-онаси кирадиган код</small></h2>';
+function parentCodes(){ const all=Object.keys(S.students), on=all.filter(x=>PUSHON.has(x)).length;
+  let h='<section class="panel"><h2>'+ic('users')+'Ота-оналар кодлари<small>талабанинг исми ва унинг ота-онаси кирадиган код</small></h2>'+
+    '<div class="note" style="margin:0 0 6px">🔔 Хабарнома ёққан ота-оналар: <b>'+on+' / '+all.length+'</b>. 🔕 белгилиларга хабар бормайди — улардан иловага кириб «Хабарномаларни ёқиш»ни босишни сўранг.</div>';
   groupIds().forEach(g=>{ const ids=studentsOf(g); if(!ids.length) return;
-    h+='<h3 class="pch">'+esc(S.groups[g].name)+' ('+ids.length+')</h3><ol class="pclist">'+ids.map(s=>{const st=S.students[s]; return '<li><span>'+esc(st.name)+'</span><b class="chip code">'+esc(st.code||'—')+'</b></li>';}).join('')+'</ol>'; });
+    h+='<h3 class="pch">'+esc(S.groups[g].name)+' ('+ids.length+')</h3><ol class="pclist">'+ids.map(s=>{const st=S.students[s], on=PUSHON.has(s); return '<li><span>'+esc(st.name)+'</span><i class="pbell '+(on?'on':'off')+'" title="'+(on?'Ота-она хабарномани ёққан':'Ота-она хабарномани ёқмаган')+'">'+(on?'🔔':'🔕')+'</i><b class="chip code">'+esc(st.code||'—')+'</b></li>';}).join('')+'</ol>'; });
   return h+'<p class="hint" style="margin-top:8px">Кодни ўзгартириш учун: «Белгилаш»да талабани очинг → «Қўшимча».</p></section>'; }
 function phoneTeacher(){ const t=['mark','report','codes','set'].indexOf(ui.ptab)>=0?ui.ptab:'mark'; let h='';
   if(t==='mark'){ ui.noAdd=true; h+=viewTeacher(); ui.noAdd=false; }
@@ -1759,7 +1778,7 @@ document.addEventListener('click',e=>{
   else if(act==='reset'){ui.reset=true;render(true);}
   else if(act==='reset-no'){ui.reset=false;render(true);}
   else if(act==='reset-yes'){ui.reset=false;seed();}
-  else if(act==='bsw-no'){ui.bsw=null;}
+  else if(act==='bsw-no'){ui.bsw=null;render(true);}
   else if(act==='bsw-yes'){ const w=ui.bsw; ui.bsw=null; const st=w&&S.students[w.sid]; if(st){ const ob=w.slot===2?st.book2:(st.book||1), ol=w.slot===2?(st.lesson2||1):(st.lesson||1), bl=Object.assign({},st.bl||{}); if(ob&&ob!==QB) bl[ob]=ol; S.students[w.sid]=Object.assign({},st,{bl:bl}); setProg(w.sid,w.slot,w.book,w.book===QB?1:(bl[w.book]||1)); } }
   else if(act==='sles'){const st=S.students[sid], sl=Number(b.dataset.slot)||1; refocus='[data-act="sles"][data-sid="'+sid+'"][data-slot="'+sl+'"][data-v="'+b.dataset.v+'"]'; if(st){const bk=sl===2?st.book2:(st.book||1), old=sl===2?(st.lesson2||1):(st.lesson||1), rf=refocus; setProg(sid,sl,bk,old+Number(b.dataset.v)); refocus=rf;}}
   else if(act==='sbook2-add'){const st=S.students[sid]; if(st) putDoc('students',sid,Object.assign({},st,{book2:Math.min(NB,(st.book||1)+1),lesson2:1}));}
@@ -1816,11 +1835,12 @@ document.addEventListener('click',e=>{
   else if(act==='logout'){ if(auth&&auth.role==='hujra') doLogout(); else {ui.out=true;render(true);} }
   else if(act==='out-no'){ui.out=false;render(true);}
   else if(act==='out-yes'){doLogout();}
-  else if(act==='whoedit'){ui.whoEdit=true;}
+  else if(act==='whoedit'){ui.whoEdit=true;render(true);}
   else if(act==='ptab'){ui.ptab=b.dataset.v; render(true); window.scrollTo(0,0); return;}
   else if(act==='export'){try{localStorage.setItem('kundalik-exp',String(Date.now()));}catch(e){} try{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})), l=document.createElement('a'); l.href=u; l.download='kundalik-'+TODAY+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Файл сақланди.');}catch(e){toast('Сақлаб бўлмади.');}}
   else if(act==='sphoto-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.photo; putDoc('students',sid,c);}}
   else if(act==='push-on'){pushEnable();}
+  else if(act==='push-later'){try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(e){} render(true);}
   else if(act==='push-off'){pushDisable();}
 });
 document.addEventListener('change',e=>{

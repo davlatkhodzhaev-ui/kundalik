@@ -190,7 +190,7 @@ async function state(p: any, m: string, md: any) {
     const did = s.gid + "_" + m.date;
     if (!days[did]) days[did] = { gid: s.gid, date: m.date, topic: "", hw: "", rows: {} };
     const { sid: _s, date: _d, nk: _n, pa: _p, ...row } = m;
-    if (!priv) { delete row.by; delete row.at; }
+    if (!priv) { delete row.by; delete row.at; delete row.nt; }
     days[did].rows[m.sid] = row;
   }
   return { groups, students: st, days, settings, madrasa: priv ? { name: md.name, code: md.code, teacher: md.teacher } : { name: md.name } };
@@ -325,15 +325,25 @@ async function notify(m: string, sid: string, row: any) {
     ? `${st.name} бугун дарсга келмади.`
     : `${st.name} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
   const subs = await all(C(m, "push"));
-  await Promise.all(Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid)).map(async ([id, s]) => {
+  let sent = 0, failed = 0;
+  const mine = Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid));
+  await Promise.all(mine.map(async ([id, s]) => {
     try {
       await webpush.sendNotification(s.sub, JSON.stringify({ title: "Кундалик", body, url: SITE }), {
         vapidDetails: { subject: SITE, publicKey: k.pub, privateKey: k.priv }, TTL: 6 * 3600,
+        urgency: row.a === "a" ? "high" : "normal",
       });
+      sent++;
     } catch (e: any) {
+      failed++;
+      console.log("push failed", e && e.statusCode, String((e && e.body) || (e && e.message) || "").slice(0, 120));
       if (e && (e.statusCode === 404 || e.statusCode === 410)) await del(C(m, "push"), id);
     }
   }));
+  // what happened is kept on the day, so teachers can see whether the parent was reached
+  const r2 = await get(C(m, "marks"), sid + "_" + row.date);
+  if (r2) { r2.nt = { t: new Date().toISOString(), s: sent, f: failed }; await put(C(m, "marks"), sid + "_" + row.date, r2); }
+  return { sent, failed };
 }
 
 // ---------- actions ----------
@@ -376,6 +386,7 @@ async function handle(b: any, ip: string) {
     // keep people signed in: a token with less than 60 days left is quietly replaced
     if (c.p.exp && c.p.exp - Date.now() < 60 * 864e5) { const { exp: _e, ...rest } = c.p; extra.nt = await mkToken(rest); }
     if (b.rev && b.rev === rv) return { same: true, ...extra };
+    if (c.p.r === "ustoz") { try { const ps = await all(C(c.m, "push")); const on = new Set<string>(); for (const id in ps) for (const x of (ps[id].sids || [])) on.add(x); extra.pushOn = [...on]; } catch (_e) { /* optional */ } }
     const s: any = await state(c.p, c.m, c.md);
     if (b.lite) for (const id in s.students) { const ph = s.students[id].photo; if (ph) { s.students[id] = { ...s.students[id], pv: phash(ph) }; delete s.students[id].photo; } }
     return { ...s, ...extra };
@@ -427,11 +438,13 @@ async function handle(b: any, ip: string) {
   if (a === "push.sub") {
     if (p.r !== "ota-ona" || !b.sub || typeof b.sub.endpoint !== "string") return { error: "auth" };
     const id = (await hmac("push", b.sub.endpoint)).slice(0, 40);
+    const had = await get(C(m, "push"), id);
     await put(C(m, "push"), id, { sids: p.s, sub: b.sub });
+    if (!had) await bumpRev(m);   // teachers' screens show who has notifications on
     return { ok: true };
   }
   if (a === "push.unsub") {
-    if (b.endpoint) await del(C(m, "push"), (await hmac("push", String(b.endpoint))).slice(0, 40));
+    if (b.endpoint) { await del(C(m, "push"), (await hmac("push", String(b.endpoint))).slice(0, 40)); await bumpRev(m); }
     return { ok: true };
   }
   if (!staff) return { error: "auth" };
