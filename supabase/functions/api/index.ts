@@ -1,7 +1,7 @@
 // Server for the Kundalik app: checks sign-in codes, stores marks, sends push notifications to parents.
 // Several madrasas share one server: each madrasa's data lives in its own collections ("<id>:students" ...);
 // the first madrasa (m0) keeps the original collection names.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import webpush from "npm:web-push@3.6.7";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -32,8 +32,32 @@ async function count(coll: string) {
   if (error) throw error;
   return n || 0;
 }
+/* read a row with its version (the time it was last written) */
+async function getV(coll: string, id: string): Promise<{ d: any; v: string | null }> {
+  const { data, error } = await sb.from("kv").select("data,updated_at").eq("coll", coll).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? { d: data.data, v: data.updated_at as string } : { d: null, v: null };
+}
+/* write only if nobody else wrote the row since it was read (v = the version that was read; null = must not exist yet) */
+async function cas(coll: string, id: string, data: unknown, v: string | null) {
+  const row = { coll, id, data, updated_at: new Date().toISOString() };
+  if (v === null) { const { error } = await sb.from("kv").insert(row); if (error && error.code === "23505") return false; if (error) throw error; return true; }
+  const { data: d, error } = await sb.from("kv").update(row).eq("coll", coll).eq("id", id).eq("updated_at", v).select("id");
+  if (error) throw error;
+  return (d || []).length === 1;
+}
+/* read-change-write with up to 4 tries when another phone writes the same row at the same moment;
+   fn returns the new value, or undefined to write nothing */
+async function upd(coll: string, id: string, fn: (cur: any) => any) {
+  for (let i = 0; i < 4; i++) {
+    const cur = await getV(coll, id); const nx = fn(cur.d === null ? null : JSON.parse(JSON.stringify(cur.d)));
+    if (nx === undefined) return cur.d;
+    if (await cas(coll, id, nx, cur.v)) return nx;
+  }
+  throw new Error("busy " + coll);
+}
 async function all(coll: string): Promise<Record<string, any>> {
-  const out: Record<string, any> = {};
+  const out: Record<string, any> = Object.create(null);
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from("kv").select("id,data").eq("coll", coll).order("id").range(from, from + 999);
     if (error) throw error;
@@ -42,20 +66,39 @@ async function all(coll: string): Promise<Record<string, any>> {
   }
   return out;
 }
+/* parents and visitors need only recent days: the date filter runs in the database, not here */
+async function marksSince(coll: string, from: string): Promise<Record<string, any>> {
+  const out: Record<string, any> = Object.create(null);
+  for (let o = 0; ; o += 1000) {
+    const { data, error } = await sb.from("kv").select("id,data").eq("coll", coll).gte("data->>date", from).order("id").range(o, o + 999);
+    if (error) throw error;
+    for (const r of data || []) out[r.id] = r.data;
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
 
 // ---------- keys, tokens ----------
-let KEYS: any = null;
+// read again every minute, so an owner code change made on one server copy reaches the others
+let KEYS: any = null, KEYS_T = 0;
 async function keys() {
-  if (KEYS) return KEYS;
+  if (KEYS && Date.now() - KEYS_T < 60e3) return KEYS;
   let k = await get("sys", "keys");
   if (!k) {
     const v = webpush.generateVAPIDKeys();
-    k = { pub: v.publicKey, priv: v.privateKey, hmac: crypto.randomUUID() + crypto.randomUUID(), admin: "2026", teacher: "1111" };
+    // no fixed codes: the first madrasa's teacher code is random (see migrate) and the owner code is made there too
+    k = { pub: v.publicKey, priv: v.privateKey, hmac: crypto.randomUUID() + crypto.randomUUID() };
     await put("sys", "keys", k);
     k = (await get("sys", "keys")) || k;
   }
-  KEYS = k;
+  KEYS = k; KEYS_T = Date.now();
   return k;
+}
+/* compares two strings in the same time whatever they contain */
+function same(a: string, b: string) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
 }
 const enc = new TextEncoder();
 const b64u = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -65,7 +108,8 @@ async function hmac(secret: string, msg: string) {
 }
 async function mkToken(p: Record<string, unknown>) {
   const k = await keys();
-  const body = b64u(enc.encode(JSON.stringify({ ...p, exp: Date.now() + 180 * 864e5 })).buffer);
+  // iat = when the person first signed in; a token is renewed for at most a year from then (see "state")
+  const body = b64u(enc.encode(JSON.stringify({ iat: Date.now(), ...p, exp: Date.now() + 180 * 864e5 })).buffer);
   return body + "." + (await hmac(k.hmac, body));
 }
 async function rdToken(t: unknown): Promise<any> {
@@ -73,7 +117,7 @@ async function rdToken(t: unknown): Promise<any> {
   const [body, sig] = t.split(".");
   if (!body || !sig) return null;
   const k = await keys();
-  if ((await hmac(k.hmac, body)) !== sig) return null;
+  if (!same(await hmac(k.hmac, body), sig)) return null;
   try {
     const bin = atob(body.replace(/-/g, "+").replace(/_/g, "/"));
     const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
@@ -100,7 +144,7 @@ async function bumpRev(m: string) { await put("sys", "rev:" + m, { v: Date.now()
 function phash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 
 // the newest app version: pages still running an older one reload themselves
-const APPV = 4;
+const APPV = 5;
 const C = (m: string, coll: string) => (!m || m === "m0" ? coll : m + ":" + coll);
 const MC: Record<string, { v: any; t: number }> = {};
 async function mad(m: string) {
@@ -111,7 +155,8 @@ async function mad(m: string) {
   return v;
 }
 async function putMad(m: string, v: any) { await put("madrasa", m, v); MC[m] = { v, t: Date.now() }; }
-const digits = (n: number) => String(Math.floor(10 ** (n - 1) + Math.random() * 9 * 10 ** (n - 1)));
+// random codes from the system's cryptographic source (Math.random can be predicted); the first digit is never 0
+const digits = (n: number) => { const a = new Uint32Array(n); crypto.getRandomValues(a); return Array.from(a, (x, i) => String(i ? x % 10 : 1 + (x % 9))).join(""); };
 async function freeMcode() {
   const used = new Set(Object.values(await all("madrasa")).map((x: any) => x.code));
   for (let i = 0; i < 500; i++) { const c = digits(4); if (!used.has(c)) return c; }
@@ -123,10 +168,10 @@ async function migrate() {
   if (MIG) return;
   if (!(await get("sys", "mig1"))) {
     const k = await keys();
-    if (!(await get("madrasa", "m0"))) await putMad("m0", { name: "Асосий мадраса", code: await freeMcode(), teacher: k.teacher || "1111", on: true, tv: 0, created: Date.now() });
+    if (!(await get("madrasa", "m0"))) await putMad("m0", { name: "Асосий мадраса", code: await freeMcode(), teacher: k.teacher || digits(4), on: true, tv: 0, created: Date.now() });
     const students = await all("students");
     for (const sid in students) if (students[sid].code) await put("pcode", students[sid].code, { m: "m0", sid });
-    if (!k.owner) { k.owner = digits(8); await put("sys", "keys", k); KEYS = k; }
+    if (!k.owner) { k.owner = digits(8); await put("sys", "keys", k); KEYS = k; KEYS_T = Date.now(); }
     await put("sys", "mig1", { at: Date.now() });
   }
   MIG = true;
@@ -134,31 +179,60 @@ async function migrate() {
 // who is calling and for which madrasa; null when the token is missing, expired, or the madrasa is switched off
 async function ctx(p: any): Promise<any> {
   if (!p) return null;
-  if (p.r === "ega") return { p, m: null, md: null };
+  if (p.r === "ega") { const k = await keys(); return (p.ov || 0) === (k.otv || 0) ? { p, m: null, md: null } : null; }
   const m = p.m || "m0", md = await mad(m);
   if (!md || md.on === false) return null;
   if ((p.r === "ustoz" || p.r === "rahbar") && (p.tv || 0) !== (md.tv || 0)) return null;
+  // a visitor's sign-in ends when the owner gives the madrasa a new code
+  if (p.r === "hujra" && (p.cv || 0) !== (md.cv || 0)) return null;
+  // a parent keeps only the children whose code is still the one he signed in with (code changed or child removed:
+  // that child drops out; none left: signed out)
+  if (p.r === "ota-ona") {
+    const ok: string[] = [];
+    for (const sid of (Array.isArray(p.s) ? p.s : []).slice(0, 10)) {
+      if (!isId(sid)) continue;
+      const st = await get(C(m, "students"), sid);
+      if (st && st.code && p.c && typeof p.c[sid] === "string" && same(p.c[sid], await pcv(st.code))) ok.push(sid);
+    }
+    if (!ok.length) return null;
+    p = { ...p, s: ok };
+  }
   return { p, m, md };
 }
+/* a short fingerprint of a parent code, kept in the parent's token: when the code changes, the fingerprint no longer matches */
+async function pcv(code: string) { return (await hmac((await keys()).hmac, "pc:" + code)).slice(0, 10); }
 
-// wrong-code limit: 4-digit codes are easy to guess, so each address gets 8 wrong tries per 15 minutes
-async function tooMany(ip: string) {
-  const f = (await get("fails", ip)) || { n: 0, ts: 0 };
-  return Date.now() - f.ts < 15 * 60e3 && f.n >= 15;
-}
-async function failed(ip: string) {
-  const f = (await get("fails", ip)) || { n: 0, ts: 0 };
-  const fresh = Date.now() - f.ts < 15 * 60e3;
-  await put("fails", ip, { n: fresh ? f.n + 1 : 1, ts: fresh ? f.ts : Date.now() });
+// Wrong-code limit. Short codes are easy to guess, so sign-in tries are counted in the database in one atomic step
+// (SQL function fail_hit, migration 0002) and counted BEFORE the code is checked, so many tries sent at once cannot
+// slip through together:
+//   - per address: 15 tries per 15 minutes (a right code clears the address's count);
+//   - all addresses together, per role: more than BRAKE wrong codes in 15 minutes slow new sign-ins for everyone
+//     (phones already signed in keep working);
+//   - teacher sign-in, per madrasa code: 20 tries per 15 minutes (an address can be faked, the madrasa code cannot).
+const WIN = 900, PER_IP = 15, BRAKE = 100, PER_MC = 20;
+async function hit(k: string, win = WIN) { const { data, error } = await sb.rpc("fail_hit", { k, win_s: win }); if (error) throw error; return Number(data) || 0; }
+async function peek(k: string, win = WIN) { const x = await getV("fails", k); return x.d && x.v && Date.parse(x.v) > Date.now() - win * 1000 ? Number(x.d.n) || 0 : 0; }
+/* hourly counts of wrong codes, for the owner's "wrong codes in the last 24 hours" warning */
+const hourKey = () => "h:" + new Date().toISOString().slice(0, 13);
+async function fails24() {
+  const { data, error } = await sb.from("kv").select("id,data").eq("coll", "fails").like("id", "h:%");
+  if (error) throw error;
+  const cut = "h:" + new Date(Date.now() - 24 * 3600e3).toISOString().slice(0, 13);
+  return (data || []).filter((r: any) => r.id > cut).reduce((s: number, r: any) => s + (Number(r.data && r.data.n) || 0), 0);
 }
 
 // ---------- helpers ----------
 const todayBishkek = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
 const addDaysStr = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
-const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const isId = (s: unknown) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
+// a real calendar day, not before 2024 and not after tomorrow
+const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z")) && new Date(Date.parse(s + "T00:00:00Z")).toISOString().slice(0, 10) === s && s >= "2024-01-01" && s <= addDaysStr(todayBishkek(), 1);
+// starts with a letter or digit, so "__proto__" and the like can never be an id
+const isId = (s: unknown) => typeof s === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(s) && s !== "constructor";
 const rid = (p: string) => p + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
 const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
+// text shown on other people's screens: the app escapes it anyway, this keeps markup characters out of storage too
+const clean = (v: unknown, max = 200) => str(String(v ?? "").replace(/[<>"`\u0000-\u001f]/g, ""), max);
+const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 function pubStudent(st: any) { const { code: _c, parent: _p, ...r } = st; return r; }
 async function freeCode(m: string, want?: string, except?: string) {
   if (want) {
@@ -171,26 +245,30 @@ async function freeCode(m: string, want?: string, except?: string) {
 }
 
 async function state(p: any, m: string, md: any) {
-  const [groups, students, marks, daymeta, settings] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings"))]);
+  const priv = p && (p.r === "rahbar" || p.r === "ustoz");
+  // parents and visitors get the last 60 days, filtered in the database; teachers get everything (reports)
+  const from = priv ? "" : addDaysStr(todayBishkek(), -60);
+  const [groups, students, marks, daymeta, settings] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), priv ? all(C(m, "marks")) : marksSince(C(m, "marks"), from), all(C(m, "days")), all(C(m, "settings"))]);
   if (!Object.keys(groups).length) {
     groups.gb = { name: "Ётоқда қоладиганлар", kind: "b", teachers: [] };
     groups.gd = { name: "Келиб кетадиганлар", kind: "d", teachers: [] };
     await put(C(m, "groups"), "gb", groups.gb); await put(C(m, "groups"), "gd", groups.gd);
   }
-  const priv = p && (p.r === "rahbar" || p.r === "ustoz");
   const st: Record<string, any> = {};
   for (const id in students) st[id] = priv ? students[id] : pubStudent(students[id]);
+  // the owner chose (2026-12-10) that the standing screen keeps showing every child as before; only what no screen
+  // shows is held back: other children's "seen" ticks, and the topic / homework of groups that are not the parent's
+  const own = new Set<string>(p && p.r === "ota-ona" ? (p.s || []) : []);
+  const ownG = new Set<string>([...own].map((x) => students[x] && students[x].gid).filter(Boolean));
   const days: Record<string, any> = {};
-  for (const id in daymeta) days[id] = { ...daymeta[id], rows: {} };
-  // parents and visitors get the last 60 days; teachers get everything (reports)
-  const from = priv ? "" : addDaysStr(todayBishkek(), -60);
+  for (const id in daymeta) { const d = daymeta[id]; if (from && d.date < from) continue; days[id] = priv || ownG.has(d.gid) ? { ...d, rows: {} } : { gid: d.gid, date: d.date, topic: "", hw: "", rows: {} }; }
   for (const mid in marks) {
     const m = marks[mid]; const s = students[m.sid]; if (!s) continue;
     if (from && m.date < from) continue;
     const did = s.gid + "_" + m.date;
     if (!days[did]) days[did] = { gid: s.gid, date: m.date, topic: "", hw: "", rows: {} };
-    const { sid: _s, date: _d, nk: _n, pa: _p, ...row } = m;
-    if (!priv) { delete row.by; delete row.at; delete row.nt; }
+    const { sid: _s, date: _d, nk: _n, pa: _p, ops: _o, ...row } = m;
+    if (!priv) { delete row.by; delete row.at; delete row.nt; if (!own.has(m.sid)) delete row.seen; }
     days[did].rows[m.sid] = row;
   }
   return { groups, students: st, days, settings, madrasa: priv ? { name: md.name, code: md.code, teacher: md.teacher } : { name: md.name } };
@@ -223,17 +301,24 @@ async function chainDays(m: string, sid: string, date: string, r: any, bn: numbe
     else if (after.length) start = Math.max(1, cur - after.reduce((s: number, d: any) => s + n(d), 0));
     if (start >= 1) r.af = { ...(r.af || {}), [bn]: start };
   }
+  // the later days are moved only once the student's new place is stored (see applyAdv), so a retry never moves them twice
+  const later: Array<() => Promise<void>> = [];
   for (const d of after) {
     if (!d.af || !d.af[bn]) continue;
-    d.af = { ...d.af, [bn]: Math.max(1, Number(d.af[bn]) + dl) };
-    await put(C(m, "marks"), d.sid + "_" + d.date, d);
+    later.push(() => upd(C(m, "marks"), d.sid + "_" + d.date, (x) => x && x.af && x.af[bn] ? { ...x, af: { ...x.af, [bn]: Math.max(1, Number(x.af[bn]) + dl) } } : undefined).then(() => {}));
   }
+  return later;
 }
 
-async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) {
-    const st = await get(C(m, "students"), sid); if (!st) return null;
-    const id = sid + "_" + date;
-    const r: any = (await get(C(m, "marks"), id)) || { sid, date };
+/* op = a one-time number the phone gives each move: the same move sent twice (network trouble) is applied once */
+async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any, op?: unknown) {
+  const id = sid + "_" + date, opId = typeof op === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(op) ? op : "";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const sv = await getV(C(m, "students"), sid), st = sv.d; if (!st) return null;
+    const rv = await getV(C(m, "marks"), id);
+    const r: any = rv.d || { sid, date };
+    if (opId && Array.isArray(r.ops) && r.ops.includes(opId)) return { student: st, mark: r };
+    const later: Array<() => Promise<void>> = [];
     const src = ar && typeof ar === "object" ? ar : {};
     for (const k of Object.keys(src).slice(0, 4)) {
       const bn = Math.floor(Number(k)), dl = Math.floor(Number(src[k]));
@@ -243,7 +328,7 @@ async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) 
       const af = { ...(r.af || {}) }, has = r.ab && r.ab[bn];
       if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
       if (Object.keys(af).length) r.af = af; else delete r.af;
-      await chainDays(m, sid, date, r, bn, dl, cur);
+      later.push(...(await chainDays(m, sid, date, r, bn, dl, cur)));
       // a book with a known number of lessons ends: handing in past the last lesson marks it finished
       // (fin1 / fin2 = the finished book's number) instead of making up lessons that are not in the book
       const ff = slot === 2 ? "fin2" : "fin1", pos = cur + (st[ff] === bn ? 1 : 0), np = pos + dl;
@@ -265,9 +350,15 @@ async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any) 
         st[lf] = su; if (ln) st.qline = ln; else delete st.qline;
       }
     }
-    await put(C(m, "students"), sid, st);
-    await put(C(m, "marks"), id, r);
-    return { student: st, mark: r };
+    if (opId) r.ops = [...(Array.isArray(r.ops) ? r.ops : []), opId].slice(-20);
+    if (!(await cas(C(m, "students"), sid, st, sv.v))) continue;     // another phone moved this student meanwhile: start again
+    // the day row: written on top of whatever another phone stored meanwhile, keeping that phone's fields
+    const mine = { af: r.af, qs: r.qs, ql: r.ql, ops: r.ops };
+    const saved = await upd(C(m, "marks"), id, (x) => { const o: any = x || { sid, date }; for (const [k, v] of Object.entries(mine)) { if (v === undefined) delete o[k]; else o[k] = v; } return o; });
+    for (const f of later) await f();
+    return { student: st, mark: saved };
+  }
+  throw new Error("busy adv");
 }
 
 /* the subjects a student has: Arabic when one of the books is not the Quran, the Quran when one of them is */
@@ -295,8 +386,8 @@ async function flushPending(m: string) {
     if (!r || !r.pa) continue;                       // corrected meanwhile, or already sent
     if (Date.now() - r.pa < WAIT_MS) { keep.push(id); continue; }
     delete r.pa;
-    if (r.a === "a" && r.nk !== "a" && r.date === todayBishkek()) { r.nk = "a"; await put(C(m, "marks"), id, r); await notify(m, r.sid, r); }
-    else await put(C(m, "marks"), id, r);
+    await put(C(m, "marks"), id, r);
+    if (r.a === "a" && r.nk !== "a" && r.date === todayBishkek()) { try { await notify(m, r.sid, r, "a"); } catch (e) { console.error("notify", e); } }
   }
   await put("sys", "pend:" + m, { ids: keep });
 }
@@ -310,15 +401,20 @@ function laterFlush(m: string) {
 async function dailyBackup(m: string) {
   const day = todayBishkek(), mark = await get("sys", "bk:" + m);
   if (mark && mark.day === day) return;
-  await put("sys", "bk:" + m, { day });
-  const [groups, students, marks, days, settings] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings"))]);
+  const [groups, students, marks, days, settings, madrasa] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings")), get("madrasa", m)]);
   const st: Record<string, any> = {}; for (const id in students) { const { photo: _p, ...x } = students[id]; st[id] = x; }
-  await put("backup:" + m, day, { day, groups, students: st, marks, days, settings });
+  await put("backup:" + m, day, { day, madrasa, groups, students: st, marks, days, settings });
+  // "done today" is written only after the copy is stored, so a failed day is tried again on the next check
+  await put("sys", "bk:" + m, { day });
   const old = await all("backup:" + m), cut = addDaysStr(day, -30);
   for (const id of Object.keys(old)) if (id < cut) await del("backup:" + m, id);
+  // wrong-code counters older than a day are not needed any more
+  const { error } = await sb.from("kv").delete().eq("coll", "fails").lt("updated_at", new Date(Date.now() - 864e5).toISOString());
+  if (error) throw error;
 }
 
-async function notify(m: string, sid: string, row: any) {
+/* nk = the "already told" mark: stored only after the notices went out, so a failure is retried by the next mark */
+async function notify(m: string, sid: string, row: any, nk?: string) {
   const st = await get(C(m, "students"), sid); if (!st) return;
   const k = await keys();
   const body = row.a === "a"
@@ -331,7 +427,7 @@ async function notify(m: string, sid: string, row: any) {
     try {
       await webpush.sendNotification(s.sub, JSON.stringify({ title: "Кундалик", body, url: SITE }), {
         vapidDetails: { subject: SITE, publicKey: k.pub, privateKey: k.priv }, TTL: 6 * 3600,
-        urgency: row.a === "a" ? "high" : "normal",
+        urgency: row.a === "a" ? "high" : "normal", timeout: 8000,
       });
       sent++;
     } catch (e: any) {
@@ -341,39 +437,60 @@ async function notify(m: string, sid: string, row: any) {
     }
   }));
   // what happened is kept on the day, so teachers can see whether the parent was reached
-  const r2 = await get(C(m, "marks"), sid + "_" + row.date);
-  if (r2) { r2.nt = { t: new Date().toISOString(), s: sent, f: failed }; await put(C(m, "marks"), sid + "_" + row.date, r2); }
+  await upd(C(m, "marks"), sid + "_" + row.date, (r2) => { if (!r2) return undefined; r2.nt = { t: new Date().toISOString(), s: sent, f: failed }; if (nk) r2.nk = nk; return r2; });
   return { sent, failed };
 }
+
+/* take a student off every notification subscription of the madrasa (code changed or student removed) */
+async function dropPush(m: string, sid: string) {
+  const subs = await all(C(m, "push"));
+  for (const id in subs) {
+    const s = subs[id], l = (s.sids || []) as string[];
+    if (!l.includes(sid)) continue;
+    const rest = l.filter((x) => x !== sid);
+    if (rest.length) await put(C(m, "push"), id, { ...s, sids: rest }); else await del(C(m, "push"), id);
+  }
+}
+// only the browsers' own push services; anything else is refused (the server must not send requests to any address)
+const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com)$/;
+const MAX_PUSH = 6;
 
 // ---------- actions ----------
 async function handle(b: any, ip: string) {
   const a = b.a;
-  if (a === "ping") return { ok: true };
   if (a === "push.key") return { key: (await keys()).pub };
   if (a === "login" || a === "addchild") {
-    if (await tooMany(ip)) return { error: "wait" };
+    const role = a === "login" && ["ega", "ustoz", "hujra"].includes(b.role) ? b.role : "p";
+    const mc = str(b.mcode, 10);
+    if ((await hit("ip:" + ip)) > PER_IP) return { error: "wait" };
+    if ((await peek("all:" + role)) > BRAKE) return { error: "wait" };
+    if (role === "ustoz" && (await hit("mc:" + mc)) > PER_MC) return { error: "wait" };
+    const ok = async (res: any) => { await del("fails", "ip:" + ip); if (role === "ustoz") await del("fails", "mc:" + mc); return res; };
     const k = await keys(); const code = str(b.code, 12);
-    const findMad = async (mc: string) => { const ms = await all("madrasa"); return Object.keys(ms).find((x) => ms[x].code === mc && ms[x].on !== false); };
-    if (a === "login" && b.role === "ega") { if (k.owner && code === k.owner) return { token: await mkToken({ r: "ega" }), role: "ega" }; }
-    else if (a === "login" && b.role === "ustoz") {
-      const m = await findMad(str(b.mcode, 10));
-      if (m) { const md = await mad(m); if (md.teacher === code) return { token: await mkToken({ r: "ustoz", m, tv: md.tv || 0 }), role: "ustoz" }; }
+    const findMad = async (c: string) => { const ms = await all("madrasa"); return Object.keys(ms).find((x) => same(String(ms[x].code), c) && ms[x].on !== false); };
+    if (role === "ega") { if (k.owner && same(code, String(k.owner))) return ok({ token: await mkToken({ r: "ega", ov: k.otv || 0 }), role: "ega" }); }
+    else if (role === "ustoz") {
+      const m = await findMad(mc);
+      if (m) { const md = await mad(m); if (same(String(md.teacher), code)) return ok({ token: await mkToken({ r: "ustoz", m, tv: md.tv || 0 }), role: "ustoz" }); }
     }
-    else if (a === "login" && b.role === "hujra") {
+    else if (role === "hujra") {
       const m = /^\d{4,6}$/.test(code) ? await findMad(code) : undefined;
-      if (m) return { token: await mkToken({ r: "hujra", m }), role: "hujra" };
+      if (m) { const md = await mad(m); return ok({ token: await mkToken({ r: "hujra", m, cv: md.cv || 0 }), role: "hujra" }); }
     }
     else if (/^\d{4,6}$/.test(code)) {
       const x = await get("pcode", code), md = x ? await mad(x.m) : null;
-      if (x && md && md.on !== false && (await get(C(x.m, "students"), x.sid))) {
+      const stx = x && md && md.on !== false ? await get(C(x.m, "students"), x.sid) : null;
+      if (x && stx && stx.code === code) {
         const prev = a === "addchild" ? await rdToken(b.t) : null;
         if (prev && prev.r === "ota-ona" && (prev.m || "m0") !== x.m) return { error: "otherMadrasa" };
-        const sids = Array.from(new Set([...(prev && prev.r === "ota-ona" ? prev.s : []), x.sid]));
-        return { token: await mkToken({ r: "ota-ona", m: x.m, s: sids }), role: "ota-ona", sids };
+        const keep = prev && prev.r === "ota-ona" ? prev : null;
+        const sids = Array.from(new Set([...(keep ? keep.s || [] : []), x.sid])).slice(0, 10);
+        // each child's code fingerprint goes into the token: changing that code later signs this phone out of that child
+        const cmap = { ...(keep && keep.c ? keep.c : {}), [x.sid]: await pcv(code) };
+        return ok({ token: await mkToken({ r: "ota-ona", m: x.m, s: sids, c: cmap, ...(keep && keep.iat ? { iat: keep.iat } : {}) }), role: "ota-ona", sids });
       }
     }
-    await failed(ip);
+    await hit("all:" + role); await hit(hourKey(), 2 * 86400);
     return { error: "code" };
   }
   const c = await ctx(await rdToken(b.t));
@@ -381,12 +498,13 @@ async function handle(b: any, ip: string) {
     if (!c || !c.m) return { error: "auth" };
     // waiting "absent" notices go out on the next check after their 2 minutes; teachers' first check of a day
     // also keeps a copy of the madrasa's data
-    try { await flushPending(c.m); if (c.p.r === "ustoz") await dailyBackup(c.m); } catch (_e) { /* never block reading */ }
+    try { await flushPending(c.m); if (c.p.r === "ustoz") await dailyBackup(c.m); } catch (e) { console.error("daily", e); /* never block reading */ }
     const rv = await curRev(c.m), extra: any = { role: c.p.r, sids: c.p.s || [], appv: APPV, rev: rv };
     // keep people signed in: a token with less than 60 days left is quietly replaced
-    if (c.p.exp && c.p.exp - Date.now() < 60 * 864e5) { const { exp: _e, ...rest } = c.p; extra.nt = await mkToken(rest); }
+    // … but never past a year after the first sign-in: then the person signs in again with the code
+    if (c.p.exp && c.p.exp - Date.now() < 60 * 864e5 && (!c.p.iat || Date.now() - c.p.iat < 365 * 864e5)) { const { exp: _e, ...rest } = c.p; extra.nt = await mkToken(rest); }
     if (b.rev && b.rev === rv) return { same: true, ...extra };
-    if (c.p.r === "ustoz") { try { const ps = await all(C(c.m, "push")); const on = new Set<string>(); for (const id in ps) for (const x of (ps[id].sids || [])) on.add(x); extra.pushOn = [...on]; } catch (_e) { /* optional */ } }
+    if (c.p.r === "ustoz") { try { const ps = await all(C(c.m, "push")); const n: Record<string, number> = {}; for (const id in ps) for (const x of (ps[id].sids || [])) n[x] = (n[x] || 0) + 1; extra.pushOn = Object.keys(n); extra.pushN = n; } catch (_e) { /* optional */ } }
     const s: any = await state(c.p, c.m, c.md);
     if (b.lite) for (const id in s.students) { const ph = s.students[id].photo; if (ph) { s.students[id] = { ...s.students[id], pv: phash(ph) }; delete s.students[id].photo; } }
     return { ...s, ...extra };
@@ -406,10 +524,17 @@ async function handle(b: any, ip: string) {
     if (a === "madrasa.list") {
       const ms = await all("madrasa");
       const list = await Promise.all(Object.entries(ms).map(async ([id, x]: [string, any]) => ({ id, name: x.name, code: x.code, teacher: x.teacher, on: x.on !== false, created: x.created || 0, n: await count(C(id, "students")) })));
-      return { list: list.sort((x, y) => x.created - y.created) };
+      return { list: list.sort((x, y) => x.created - y.created), fails24: await fails24() };
+    }
+    if (a === "owner.code") {
+      // a new owner code: the old one stops working and every owner phone signs in again. Length stays the owner's rule (8+).
+      const code = str(b.code, 12); if (!/^\d{8,12}$/.test(code) || /^(\d)\1+$/.test(code)) return { error: "bad" };
+      const k = { ...(await get("sys", "keys")) }; k.owner = code; k.otv = (k.otv || 0) + 1;
+      await put("sys", "keys", k); KEYS = k; KEYS_T = Date.now();
+      return { ok: true, token: await mkToken({ r: "ega", ov: k.otv }) };
     }
     if (a === "madrasa.add") {
-      const name = str(b.name, 80); if (!name) return { error: "bad" };
+      const name = clean(b.name, 80); if (!name) return { error: "bad" };
       const id = rid("m");
       await putMad(id, { name, code: await freeMcode(), teacher: digits(4), on: true, tv: 0, created: Date.now() });
       return { ok: true, id };
@@ -418,10 +543,10 @@ async function handle(b: any, ip: string) {
       if (!isId(b.mid)) return { error: "bad" };
       const md = await get("madrasa", b.mid); if (!md) return { error: "bad" };
       if (a === "madrasa.enter") return { token: await mkToken({ r: "ustoz", m: b.mid, tv: md.tv || 0 }), role: "ustoz" };
-      if ("name" in b && str(b.name, 80)) md.name = str(b.name, 80);
+      if ("name" in b && clean(b.name, 80)) md.name = clean(b.name, 80);
       if ("on" in b) md.on = !!b.on;
       if (b.regen === "teacher") { md.teacher = digits(4); md.tv = (md.tv || 0) + 1; }
-      if (b.regen === "code") md.code = await freeMcode();
+      if (b.regen === "code") { md.code = await freeMcode(); md.cv = (md.cv || 0) + 1; }   // visitors sign in again
       await putMad(b.mid, md); await bumpRev(b.mid);
       return { ok: true };
     }
@@ -431,19 +556,26 @@ async function handle(b: any, ip: string) {
 
   if (a === "seen") {
     if (p.r !== "ota-ona" || !(p.s || []).includes(b.sid) || !isDate(b.date)) return { error: "auth" };
-    const id = b.sid + "_" + b.date; const mk = await get(C(m, "marks"), id);
-    if (mk) { await put(C(m, "marks"), id, { ...mk, seen: true }); await bumpRev(m); }
+    const id = b.sid + "_" + b.date; let ch = false;
+    await upd(C(m, "marks"), id, (mk) => { if (!mk || mk.seen) return undefined; ch = true; return { ...mk, seen: true }; });
+    if (ch) await bumpRev(m);
     return { ok: true };
   }
   if (a === "push.sub") {
     if (p.r !== "ota-ona" || !b.sub || typeof b.sub.endpoint !== "string") return { error: "auth" };
-    const id = (await hmac("push", b.sub.endpoint)).slice(0, 40);
+    const e: string = b.sub.endpoint, kk = b.sub.keys;
+    let u: URL | null = null; try { u = new URL(e); } catch { /* not an address */ }
+    if (!u || u.protocol !== "https:" || u.port || u.username || u.password || !PUSH_HOST.test(u.hostname) || e.length > 600
+      || !kk || typeof kk.p256dh !== "string" || !/^[A-Za-z0-9_-]{20,120}$/.test(kk.p256dh) || typeof kk.auth !== "string" || !/^[A-Za-z0-9_-]{8,60}$/.test(kk.auth)) return { error: "bad" };
+    const id = (await hmac("push", e)).slice(0, 40);
     const had = await get(C(m, "push"), id);
-    await put(C(m, "push"), id, { sids: p.s, sub: b.sub });
+    if (!had) { const subs = await all(C(m, "push")); const mineN = Object.values(subs).filter((s: any) => (s.sids || []).some((x: string) => p.s.includes(x))).length; if (mineN >= MAX_PUSH) return { error: "pushMax" }; }
+    await put(C(m, "push"), id, { sids: p.s, sub: { endpoint: e, keys: { p256dh: kk.p256dh, auth: kk.auth } } });
     if (!had) await bumpRev(m);   // teachers' screens show who has notifications on
     return { ok: true };
   }
   if (a === "push.unsub") {
+    if (p.r !== "ota-ona") return { error: "auth" };
     if (b.endpoint) { await del(C(m, "push"), (await hmac("push", String(b.endpoint))).slice(0, 40)); await bumpRev(m); }
     return { ok: true };
   }
@@ -451,16 +583,25 @@ async function handle(b: any, ip: string) {
 
   if (a === "teacher.code") {
     const code = str(b.code, 10); if (!/^\d{4,8}$/.test(code)) return { error: "bad" };
-    const md = { ...c.md, teacher: code, tv: (c.md.tv || 0) + 1 };
+    const cur = await get("madrasa", m); if (!cur) return { error: "auth" };    // fresh, not the 15-second copy
+    const md = { ...cur, teacher: code, tv: (cur.tv || 0) + 1 };
     await putMad(m, md); await bumpRev(m);
     return { ok: true, token: await mkToken({ r: "ustoz", m, tv: md.tv }) };
   }
 
+  if (a === "push.clear") {      // a teacher removes every phone that gets this student's notifications
+    if (!isId(b.sid)) return { error: "bad" };
+    await dropPush(m, b.sid); await bumpRev(m);
+    return { ok: true };
+  }
   if (a === "mark") {
     if (!isId(b.sid) || !isDate(b.date) || !b.patch) return { error: "bad" };
     const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
     const id = b.sid + "_" + b.date;
-    const r: any = { ...((await get(C(m, "marks"), id)) || {}), sid: b.sid, date: b.date };
+    let r: any = null, send = false, later = false, sig = "";
+    for (let attempt = 0; ; attempt++) {
+    const cur = await getV(C(m, "marks"), id);
+    r = { ...(cur.d || {}), sid: b.sid, date: b.date };
     const wasA = r.a;
     // the phone says what it saw before the tap; if another teacher changed it meanwhile, nothing is written
     if (b.prev && typeof b.prev === "object") for (const f of Object.keys(b.prev).slice(0, 16)) {
@@ -485,52 +626,61 @@ async function handle(b: any, ip: string) {
     if (wasA === "a" && r.a !== "a") for (const k of ["ar", "qu"]) if (r[k] === "n" && !r[k + "x"]) delete r[k];
     delete r.seen;
     // who marked it and when (the name the phone was given once; the code stays shared)
-    const by = str(b.by, 40); if (by) r.by = by; r.at = new Date().toISOString();
+    const by = clean(b.by, 40); if (by) r.by = by; r.at = new Date().toISOString();
     // the parent is told once the day is complete: attendance plus each subject the student actually has
     const subj = subjectsOf(st);
-    const sig = r.a === "a" ? "a" : (r.a && subj.every((k) => r[k]) ? r.a + subj.map((k) => r[k]).join("") : "");
-    let send = !!sig && sig !== r.nk && b.date === todayBishkek();
+    sig = r.a === "a" ? "a" : (r.a && subj.every((k) => r[k]) ? r.a + subj.map((k) => r[k]).join("") : "");
+    send = !!sig && sig !== r.nk && b.date === todayBishkek();
     // "absent" waits 2 minutes, so a wrong tap that is corrected meanwhile never reaches the parent
-    let later = false;
+    later = false;
     if (send && sig === "a" && ABSENT_WAIT) { send = false; later = true; r.pa = Date.now(); }
-    else { delete r.pa; if (sig) r.nk = sig; }
-    await put(C(m, "marks"), id, r);
+    else { delete r.pa; if (sig && !send) r.nk = sig; }      // when a notice goes out, nk is stored after it was sent
+    // stored only if no other phone wrote this day meanwhile; otherwise read again and redo (the "prev" check above
+    // then tells whether the other phone changed what this phone saw)
+    if (await cas(C(m, "marks"), id, r, cur.v)) break;
+    if (attempt >= 3) return { error: "stale" };
+    }
     if (later) await addPending(m, id);
     let moved: any = null;
-    if (b.adv && typeof b.adv === "object") moved = await applyAdv(m, b.sid, b.date, b.adv.ar, b.adv.qu);
+    if (b.adv && typeof b.adv === "object") moved = await applyAdv(m, b.sid, b.date, b.adv.ar, b.adv.qu, b.op);
     await bumpRev(m);
-    if (send) await notify(m, b.sid, r);
+    // a notification problem must never make the mark itself fail
+    if (send) { try { await notify(m, b.sid, r, sig); } catch (e) { console.error("notify", e); } }
     if (later) laterFlush(m);
     return { ok: true, notified: send, ...(moved || {}) };
   }
   if (a === "adv") {
     if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
-    const res = await applyAdv(m, b.sid, b.date, b.ar, b.qu); if (!res) return { error: "bad" };
+    const res = await applyAdv(m, b.sid, b.date, b.ar, b.qu, b.op); if (!res) return { error: "bad" };
     await bumpRev(m);
     return { ok: true, ...res };
   }
   if (a === "day.put") {
     if (!isId(b.gid) || !isDate(b.date) || !["topic", "hw"].includes(b.f)) return { error: "bad" };
+    if (!(await get(C(m, "groups"), b.gid))) return { error: "bad" };
     const id = b.gid + "_" + b.date;
     const d = (await get(C(m, "days"), id)) || { gid: b.gid, date: b.date, topic: "", hw: "" };
-    d[b.f] = str(b.v, 300);
+    d[b.f] = clean(b.v, 300);
     await put(C(m, "days"), id, d);
     await bumpRev(m);
     return { ok: true };
   }
   if (a === "student.put") {
-    const students = await all(C(m, "students")); const d = b.data || {};
+    const d = b.data && typeof b.data === "object" ? b.data : {};
     const isNew = !b.sid; const sid = isNew ? rid("s") : b.sid;
-    if (!isId(sid) || (!isNew && !students[sid])) return { error: "bad" };
-    const st: any = { ...(students[sid] || {}) };
-    if ("name" in d) st.name = str(d.name, 80);
-    if ("gid" in d && isId(d.gid)) st.gid = d.gid;
-    if ("parent" in d) st.parent = str(d.parent, 120);
+    if (!isId(sid)) return { error: "bad" };
+    const old = isNew ? null : await get(C(m, "students"), sid);
+    if (!isNew && !old) return { error: "bad" };
+    const st: any = { ...(old || {}) };
+    if ("name" in d) st.name = clean(d.name, 80);
+    if ("gid" in d && isId(d.gid) && (await get(C(m, "groups"), d.gid))) st.gid = d.gid;
+    if ("parent" in d) st.parent = clean(d.parent, 120);
     // Book and lesson numbers are only taken when the teacher sets them on purpose (or for a new student);
     // older copies of the app sent the whole student back and could undo lessons handed in on another device.
     const prog = isNew || b.prog === true;
     const ob1 = st.book || 1, ob2 = st.book2;
-    for (const f of ["book", "lesson", "book2", "lesson2"]) if (f in d && prog) { const n = Math.floor(Number(d[f])); if (n >= 1 && n <= 999) st[f] = n; else delete st[f]; }
+    // book numbers are kept inside the real list of books (the app crashed on a number past its list)
+    for (const f of ["book", "lesson", "book2", "lesson2"]) if (f in d && prog) { const n = Math.floor(Number(d[f])); if (n >= 1 && n <= (f.startsWith("book") ? QB : 999)) st[f] = n; else delete st[f]; }
     // a finished-book mark belongs to that book only
     if ((st.book || 1) !== ob1) delete st.fin1;
     if (st.book2 !== ob2) delete st.fin2;
@@ -540,13 +690,23 @@ async function handle(b: any, ip: string) {
     if ("qline" in d && prog) { const n = Math.floor(Number(d.qline)); if (n >= 1 && n <= 999) st.qline = n; else delete st.qline; }
     if ("qdir" in d && prog) { if (d.qdir === "rev") st.qdir = "rev"; else delete st.qdir; }
     if ("exam" in d) { if (d.exam && ["prep", "pass", "fail", "repass", "refail"].includes(d.exam.s)) st.exam = { s: d.exam.s, b: Math.floor(Number(d.exam.b)) || 1 }; else delete st.exam; }
-    if ("photo" in d) { if (typeof d.photo === "string" && d.photo.startsWith("data:image/") && d.photo.length < 60000) st.photo = d.photo; else delete st.photo; }
+    // only a real picture (JPEG, PNG or WebP as base64), nothing else
+    if ("photo" in d) { if (typeof d.photo === "string" && d.photo.length < 60000 && PHOTO.test(d.photo)) st.photo = d.photo; else delete st.photo; }
     const oldCode = st.code;
     if ("code" in d && str(d.code)) { const pc = await freeCode(m, str(d.code, 6), sid); if (!pc) return { error: "codeTaken" }; st.code = pc; }
     if (!st.code) { const pc = await freeCode(m, undefined, sid); if (!pc) return { error: "bad" }; st.code = pc; }
     if (!st.name || !st.gid) return { error: "bad" };
+    if (st.code !== oldCode) {
+      // the code is taken with "insert": if another save took the same code a moment earlier, this one is refused
+      const { error } = await sb.from("kv").insert({ coll: "pcode", id: st.code, data: { m, sid }, updated_at: new Date().toISOString() });
+      if (error && error.code === "23505") { const x = await get("pcode", st.code); if (!x || x.m !== m || x.sid !== sid) return { error: "codeTaken" }; }
+      else if (error) throw error;
+    }
     await put(C(m, "students"), sid, st);
-    if (st.code !== oldCode) { await put("pcode", st.code, { m, sid }); if (oldCode) { const x = await get("pcode", oldCode); if (x && x.m === m && x.sid === sid) await del("pcode", oldCode); } }
+    if (st.code !== oldCode && oldCode) {
+      const x = await get("pcode", oldCode); if (x && x.m === m && x.sid === sid) await del("pcode", oldCode);
+      await dropPush(m, sid);    // phones signed in with the old code stop getting this child's notifications
+    }
     await bumpRev(m);
     return { ok: true, sid, student: st };
   }
@@ -556,18 +716,22 @@ async function handle(b: any, ip: string) {
       const st = await get(C(m, "students"), b.sid);
       if (st && st.code) { const x = await get("pcode", st.code); if (x && x.m === m && x.sid === b.sid) await del("pcode", st.code); }
       await del(C(m, "students"), b.sid);
+      // the child's day marks and notification subscriptions go too (daily copies keep them 30 days)
+      const { error } = await sb.from("kv").delete().eq("coll", C(m, "marks")).like("id", b.sid.replace(/_/g, "\\_") + "\\_%");
+      if (error) throw error;
+      await dropPush(m, b.sid);
       await bumpRev(m);
     }
     return { ok: true };
   }
   if (a === "group.put") {
-    const gid = b.gid && isId(b.gid) ? b.gid : rid("g"); const d = b.data || {};
-    await put(C(m, "groups"), gid, { name: str(d.name, 80), kind: ["b", "d"].includes(d.kind) ? d.kind : "", teachers: Array.isArray(d.teachers) ? d.teachers.map((x: unknown) => str(x, 60)).filter(Boolean).slice(0, 20) : [] });
+    const gid = b.gid && isId(b.gid) ? b.gid : rid("g"); const d = b.data && typeof b.data === "object" ? b.data : {};
+    await put(C(m, "groups"), gid, { name: clean(d.name, 80), kind: ["b", "d"].includes(d.kind) ? d.kind : "", teachers: Array.isArray(d.teachers) ? d.teachers.map((x: unknown) => clean(x, 60)).filter(Boolean).slice(0, 20) : [] });
     await bumpRev(m);
     return { ok: true, gid };
   }
   if (a === "books.put") {
-    const list = (Array.isArray(b.list) ? b.list : []).slice(0, 20).map((x: any) => ({ name: str(x && x.name, 80), lessons: Math.max(0, Math.floor(Number(x && x.lessons)) || 0) }));
+    const list = (Array.isArray(b.list) ? b.list : []).slice(0, QB).map((x: any) => ({ name: clean(x && x.name, 80), lessons: Math.min(999, Math.max(0, Math.floor(Number(x && x.lessons)) || 0)) }));
     await put(C(m, "settings"), "books", { list });
     await bumpRev(m);
     return { ok: true };
@@ -575,12 +739,25 @@ async function handle(b: any, ip: string) {
   return { error: "unknown" };
 }
 
+/* The caller's address, for the wrong-code limit only (never for deciding who someone is). cf-connecting-ip is set by
+   the network in front of the function; without it the first x-forwarded-for value is used, which a caller can fake -
+   so the limit also counts per role and per madrasa code (see hit/peek). Which header holds the real address must be
+   checked once on a separate test function: set IP_LOG=1 there and read the log (see kundalik-audit-natija.md). */
+function clientIp(req: Request) {
+  const cf = req.headers.get("cf-connecting-ip"), xf = (req.headers.get("x-forwarded-for") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (Deno.env.get("IP_LOG") === "1") console.log("ip headers", JSON.stringify({ cf, xf, real: req.headers.get("x-real-ip") }));
+  return String(cf || xf[0] || "x").replace(/[^0-9a-fA-F.:]/g, "").slice(0, 45) || "x";
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   try {
-    const b = await req.json();
-    const ip = (req.headers.get("x-forwarded-for") || "x").split(",")[0].trim().replace(/[^0-9a-fA-F.:]/g, "").slice(0, 45) || "x";
+    // no request is bigger than one photo plus a little: refuse anything larger before reading it as data
+    const raw = await req.text();
+    if (raw.length > 200_000) return json({ error: "big" }, 413);
+    let b: any = null; try { b = JSON.parse(raw); } catch { /* not JSON */ }
+    if (!b || typeof b !== "object" || Array.isArray(b) || typeof b.a !== "string") return json({ error: "bad" }, 400);
+    const ip = clientIp(req);
     await migrate();
     return json(await handle(b, ip));
   } catch (e) {
