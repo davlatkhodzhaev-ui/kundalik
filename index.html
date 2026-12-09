@@ -1527,7 +1527,7 @@ function viewParent(){
   h+='</section>';
   h+='<section class="panel">'+booksBlock(st)+'</section>';
   h+=pushAsk()+pushPanel();
-  if(auth&&auth.role==='ota-ona') h+='<section class="panel"><h2>'+ic('plus')+'Яна бир фарзандни қўшиш<small>бир аккаунтда ҳамма фарзандларингиз</small></h2><form data-form="addchild" class="controls"><div class="field grow"><label for="ac-c">Фарзанд коди</label><input type="text" id="ac-c" name="code" inputmode="numeric" maxlength="4" placeholder="4 та рақам" required></div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></form></section>';
+  if(auth&&auth.role==='ota-ona') h+='<section class="panel"><h2>'+ic('plus')+'Яна бир фарзандни қўшиш<small>бир аккаунтда ҳамма фарзандларингиз</small></h2><form data-form="addchild" class="controls"><div class="field grow"><label for="ac-c">Фарзанд коди</label><input type="text" id="ac-c" name="code" inputmode="numeric" maxlength="6" placeholder="4–6 та рақам" required></div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></form></section>';
   if(days.length>=2&&days[0].agg.state==='a'&&days[1].agg.state==='a') h+='<div class="note crit"><b>Эътибор беринг.</b> '+esc(st.name)+' кетма-кет 2 кун дарсга келмади.</div>';
   else if(days.length>=2&&days[0].agg.state==='n'&&days[1].agg.state==='n') h+='<div class="note crit"><b>Эътибор беринг.</b> '+esc(st.name)+' кетма-кет 2 кун бирорта дарсини топширмади.</div>';
   h+='<div class="stats">'+
@@ -1880,7 +1880,7 @@ document.addEventListener('change',e=>{
   else if(act==='newphoto'){const fl=t.files&&t.files[0]; if(!fl) return; shrink(fl).then(d=>{ui.newPhoto=d; document.querySelectorAll('[data-phprev]').forEach(x=>{x.innerHTML='<img class="av" src="'+d+'" alt="">';});}).catch(()=>toast('Расмни ўқиб бўлмади. Бошқа расм танланг.'));}
   else if(act==='sphoto'){const fl=t.files&&t.files[0], sid=t.dataset.sid; if(!fl||!S.students[sid]) return; shrink(fl).then(d=>{const st=S.students[sid]; if(!st) return; putDoc('students',sid,Object.assign({},st,{photo:d}),()=>toast('Расм сақланди.'));}).catch(()=>toast('Расмни ўқиб бўлмади. Бошқа расм танланг.'));}
   else if(act==='scode'){const sid=t.dataset.sid, st=S.students[sid], v=t.value.trim(); if(!st) return;
-    if(!/^\d{4}$/.test(v)){toast('Код 4 та рақамдан иборат бўлиши керак.');t.value=codeOf(sid);return;}
+    if(!/^\d{4,6}$/.test(v)){toast('Код 4–6 та рақамдан иборат бўлиши керак.');t.value=codeOf(sid);return;}
     if(codeTaken(v,sid)){toast('Бу код бошқа талабада бор. Бошқа код танланг.');t.value=codeOf(sid);return;}
     if(v!==codeOf(sid)){putDoc('students',sid,Object.assign({},st,{code:v}),()=>toast(st.name+': янги код '+v));}}
   else if(act==='sbook'){ const sl=Number(t.dataset.slot)||1, st=S.students[t.dataset.sid], cur=st?(sl===2?st.book2:(st.book||1)):0, nb=Number(t.value); ui.bsw=st&&nb!==cur?{sid:t.dataset.sid,slot:sl,book:nb}:null; render(); }
