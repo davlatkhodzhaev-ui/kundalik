@@ -1950,7 +1950,7 @@ function submitForm(e){
   if(f.dataset.form==='books'){const list=[];for(let i=0;i<NB;i++) list.push({name:String(fd.get('bn'+i)||'').trim(),lessons:Math.max(0,Number(fd.get('bl'+i))||0)}); if(!S.settings) S.settings={}; putDoc('settings','books',{list:list},()=>toast('Китоблар сақланди.')); return;}
   const name=String(fd.get('name')||'').trim(); if(!name) return;
   if(f.dataset.form==='student'){const nid=newId('s'), cd=String(fd.get('code')||'').trim();
-    if(cd&&!/^\d{4}$/.test(cd)){toast('Код 4 та рақамдан иборат бўлиши керак.');return;}
+    if(cd&&!/^\d{4,6}$/.test(cd)){toast('Код 4–6 та рақамдан иборат бўлиши керак.');return;}
     if(cd&&codeTaken(cd,nid)){toast('Бу код бошқа талабада бор. Бошқа код танланг.');return;}putDoc('students',nid,Object.assign({name:name,gid:String(fd.get('gid')),parent:String(fd.get('parent')||'').trim(),book:Math.max(1,Math.min(NB,Number(fd.get('book'))||1)),lesson:Math.max(1,Number(fd.get(Number(fd.get('book'))===QB?'sura':'lesson'))||1)},Number(fd.get('book2'))?{book2:Math.max(1,Math.min(NB,Number(fd.get('book2')))),lesson2:Math.max(1,Number(fd.get(Number(fd.get('book2'))===QB?'sura2':'lesson2'))||1)}:{},cd?{code:cd}:{},ui.newPhoto?{photo:ui.newPhoto}:{}));ui.newPhoto=null;if(!net) toast(name+' қўшилди. Ота-она коди: '+codeOf(nid));}
   else{const ts=[],sub={};String(fd.get('teachers')||'').split(',').forEach(x=>{const a=x.split(':'),n=(a[0]||'').trim(); if(!n) return; ts.push(n); const sb=(a[1]||'').trim(); if(sb) sub[n]=sb;});putDoc('groups',newId('g'),{name:name,kind:String(fd.get('kind')||''),teachers:ts,subjects:sub},()=>toast('«'+name+'» гуруҳи қўшилди.'));}
 }
