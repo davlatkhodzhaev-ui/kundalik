@@ -1,13 +1,14 @@
 // Network first, so the newest version always shows when online; the last copy is kept for opening without internet.
-const CACHE = 'kundalik-v2';
+const CACHE = 'kundalik-v3';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// older copies are removed, so an old page can never come back from the cache
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
   e.respondWith(
     fetch(e.request).then(r => {
-      const copy = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      // only good answers are kept: an error page during a site update must not be shown later without internet
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
