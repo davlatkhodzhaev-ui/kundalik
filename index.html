@@ -768,6 +768,27 @@ body{overflow-wrap:anywhere}
   body:has(.pnav) #app{padding-bottom:58px}
   body:has(.pnav) .toast,body:has(.pnav) #totop{bottom:calc(58px + env(safe-area-inset-bottom))}
 }
+
+/* Ж7 (owner chose B): upright tablet: the student list takes the full width, the chosen student's card sits under it */
+@media (max-width:1000px){body.tab .lay.t>.lw{grid-column:span 12!important} body.tab .dscroll{max-height:46dvh} body.tab .qb{width:44px;height:44px}}
+/* the tablet side logo shows the same book mark as the phone header */
+.tslogo{position:relative;background:linear-gradient(135deg,#0b1130,#24337f)}
+.tslogo::after{content:"";position:absolute;left:13px;top:10px;width:14px;height:19px;border:2.5px solid #ecd08a;border-left-width:5px;border-radius:3px}
+/* Д2 (owner approved): gold only for the parent's «Кўрдим», the growth lines and the logo */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cta:#E3E7FF;--cta-ink:#0E1433;--accent:#C7CFFC;--accent-ink:#0E1433}}
+:root[data-theme="dark"]{--cta:#E3E7FF;--cta-ink:#0E1433;--accent:#C7CFFC;--accent-ink:#0E1433}
+.hero h1 em{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#C9D2FF}
+.panel>h2 .ic{color:var(--muted)}
+.tside a.on{background:rgba(255,255,255,.14);color:#fff}
+.dbg.gold{background:rgba(255,255,255,.22);color:#fff}
+.dgold,.btn.gold{background:var(--cta);color:var(--cta-ink)}
+.cell.today,.wd.today{outline-color:var(--blue)}
+.hint{background:var(--accent-soft)}.chip.code{background:var(--track)}
+.pb,.pg{color:var(--ink)}
+.pcard.p1{background:var(--surface)}.pcard.p1 .av{box-shadow:0 0 0 4px var(--surface),0 0 0 8px var(--blue)}
+.mine{outline-color:var(--blue);background:var(--blue-soft)}
+.starbtn.on,.bigstar{background:var(--track)}
+.entry .f .btn.primary{background:linear-gradient(135deg,#f0d48c,#c79a3e);color:#1a1405;border-color:transparent}
 </style>
 </head>
 <body>
@@ -1956,7 +1977,9 @@ document.addEventListener('click',e=>{
     else if(act==='lsz'){const k=SIZES.indexOf(Ls[i].s); Ls[i].s=SIZES[(k+1)%SIZES.length];}
     else Ls[i].h=!Ls[i].h;
     LAY[pg]=Ls; laySave(); refocus='[data-act="'+act+'"][data-p="'+pg+'"][data-w="'+w+'"]'+(act==='lmv'?'[data-v="'+b.dataset.v+'"]':''); render(true);}
-  else if(act==='tpick'){ui.topen=sid;ui.more=null;ui.taddst=false;ui.del=null;refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]';render(true);}
+  else if(act==='tpick'){ui.topen=sid;ui.more=null;ui.taddst=false;ui.del=null;refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]';render(true);
+    /* upright tablet: the card is under the list, so the screen moves to it */
+    if(TAB&&window.matchMedia('(max-width:1000px)').matches) setTimeout(()=>{const c=$('#app').querySelector('.ddet'); if(c) c.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});},60);}
   else if(act==='tgf'){ui.tgf=b.dataset.v;render(true);}
   else if(act==='tlf'){ui.tlf=b.dataset.v;render(true);}
   else if(act==='taddst'){ui.taddst=!ui.taddst;render(true);}
