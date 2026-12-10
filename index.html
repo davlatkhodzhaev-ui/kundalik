@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz-Cyrl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -812,6 +812,29 @@ textarea[data-act="dayfield"]{width:100%;resize:vertical;min-height:56px;font:in
 /* К9: our own photo button instead of the phone's Russian file button */
 .fhide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .fhide:focus-visible+label{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---------- stage 6 ---------- */
+/* Ў27: with very large text the bottom menu stays inside the screen */
+.pnav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pnav button{min-width:0}
+@media (max-width:300px){.pnav{gap:2px;padding-left:4px;padding-right:4px}.pnav button{font-size:9px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.1}.pnav svg{width:20px;height:20px}
+  .modal .row{flex-direction:column}.modal .row .btn{width:100%}}
+/* screen-reader-only text */
+.srh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Ў25: each status dot carries a sign, not only a colour */
+.dot i,.legend i.lgd{width:15px;height:15px;display:inline-grid;place-items:center}
+.dot i::after,.legend i.lgd::after{font-size:10px;font-weight:800;line-height:1;color:var(--bg)}
+.dot.good i::after,.legend i.lgd[data-s="✓"]::after{content:"✓"}
+.dot.warn i::after,.legend i.lgd[data-s="–"]::after{content:"–"}
+.dot.crit i::after,.legend i.lgd[data-s="✕"]::after{content:"✕"}
+.dd{width:10px;height:10px;display:grid;place-items:center}
+.dd.g::after{content:"✓"}.dd.c::after{content:"✕"}
+.dd::after{font-size:7px;font-weight:800;line-height:1;color:var(--bg);font-style:normal}
+/* Ў26: a missed lesson in the calendar carries ✕ */
+.wm .wx{font-size:.95em;margin-right:1px}
+/* К37: a focused field is never hidden under the bottom menu or the header */
+html{scroll-padding-top:72px}
+html:has(.pnav){scroll-padding-bottom:96px}
 </style>
 </head>
 <body>
@@ -839,7 +862,7 @@ textarea[data-act="dayfield"]{width:100%;resize:vertical;min-height:56px;font:in
 <linearGradient id="a-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7dff" stop-opacity=".38"/><stop offset="1" stop-color="#6f7dff" stop-opacity="0"/></linearGradient>
 </defs></svg>
 <button type="button" id="totop" data-act="totop" aria-label="Саҳифа тепасига" hidden>↑</button>
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="toast" id="toast" hidden></div><div id="srlive" class="srh" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 /*SAMPLE-START*/
@@ -1075,7 +1098,7 @@ async function pushDisable(){
 /* parents are asked to turn notifications on as soon as they sign in (again after 3 days if they skip) */
 function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false||ui.pushHelp||notifDenied()) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
   if(!ui.pushExplain&&t&&Date.now()-t<3*864e5) return '';
-  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз келмаса ёки дарс топширмаса, дарҳол хабар оласиз.</p><p class="small">Кейинги ойнада «Рухсат бериш»ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Давом этиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
+  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell" aria-hidden="true">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз келмаса ёки дарс топширмаса, дарҳол хабар оласиз.</p><p class="small">Кейинги ойнада «Рухсат бериш»ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Давом этиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
 /* three steps for turning notifications back on by hand: the Play app, an iPhone, or a browser */
 function pushGuide(){
   const st=IN_APP?[['Телефон «Созламалар»ини очинг','«Иловалар» бўлимига киринг.'],['«Электрон кундалик»ни танланг','Ичида «Хабарномалар»ни босинг.'],['«Хабарномалар»ни ёқинг','Кейин шу ерга қайтиб, «Хабарномаларни ёқиш»ни босинг.']]
@@ -1094,7 +1117,7 @@ function pushPanel(){
   return '<section class="panel"><h2>'+ic('bell')+'Хабарномалар</h2>'+body+'</section>';
 }
 
-function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},Math.max(3800,String(msg).length*110))}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false; const lv=$('#srlive'); if(lv){ lv.textContent=''; setTimeout(()=>{lv.textContent=msg;},60); }clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},Math.max(3800,String(msg).length*110))}
 function writeErr(e){
   const c=e&&e.code;
   toast(c==='invalid_argument'?'Сизда ўзгартириш ҳуқуқи йўқ: бу саҳифа сиз учун фақат кўришга очилган.':c==='quota_exceeded'?'Хотира тўлди. Эски ёзувларни ўчириш керак.':'Сақлаб бўлмади. Интернетни текшириб, қайта уриниб кўринг.');
@@ -1184,8 +1207,8 @@ function calBlock(sid,weeks,mode){ const stC=S.students[sid], xl=exList(sid), n=
     if(ex) inner='<span class="wm tall '+EXD[ex][1]+'">'+EXD[ex][0]+'</span>';
     else if(!r||!(r.a||r.ar||r.qu)) inner='<span class="wm none">—</span>';
     else if(r.a==='a') inner='<span class="wm bad">йўқ</span>';
-    else inner=SUBJ.map(sb=>{const v=r[sb[0]], c=cnt(r,sb[0]); return '<span class="wm '+(v==='y'?'ok':v==='n'?'bad':'none')+'">'+sb[1]+(v==='y'&&c>1?'<b class="wn">'+c+'</b>':'')+'</span>';}).join('');
-    h+='<button type="button" class="wd'+(ds===TODAY?' today':'')+(on?' sel':'')+'" aria-pressed="'+on+'" aria-label="'+dd.getDate()+'-'+MON[dd.getMonth()]+'" data-act="cday" data-sid="'+esc(sid)+'" data-date="'+esc(ds)+'" data-m="'+mode+'"><b>'+dd.getDate()+'</b><small>'+DOW3[dd.getDay()]+'</small>'+inner+'</button>';}
+    else inner=SUBJ.map(sb=>{const v=r[sb[0]], c=cnt(r,sb[0]); return '<span class="wm '+(v==='y'?'ok':v==='n'?'bad':'none')+'">'+(v==='n'?'<span class="wx" aria-hidden="true">✕</span>':'')+sb[1]+(v==='y'&&c>1?'<b class="wn">'+c+'</b>':'')+'</span>';}).join('');
+    h+='<button type="button" class="wd'+(ds===TODAY?' today':'')+(on?' sel':'')+'" aria-pressed="'+on+'" aria-label="'+dd.getDate()+'-'+MON[dd.getMonth()]+': '+(ex?EXD[ex][0]:!r||!(r.a||r.ar||r.qu)?'белги йўқ':r.a==='a'?'келмаган':SUBJ.map(sb=>sb[1]+' '+(r[sb[0]]==='y'?'топширди':r[sb[0]]==='n'?'топширмади':'белги йўқ')).join(', '))+'" data-act="cday" data-sid="'+esc(sid)+'" data-date="'+esc(ds)+'" data-m="'+mode+'"><b>'+dd.getDate()+'</b><small>'+DOW3[dd.getDay()]+'</small>'+inner+'</button>';}
   h+='</div>'+(mode==='t'?'<p class="wkhint">Олдинги кунлар учун календарни ўнгга суринг. Кунни боссангиз, пастдаги белгилар ўша кунга ёзилади.</p>':sel?calDetail(sid,sel,mode):'<p class="wkhint">'+(mode==='t'?'':(weeks>1?'Олдинги кунларни кўриш учун календарни ўнгга суринг. ':'')+'Кунни босинг: ўша куни нечта дарс топширгани чиқади.')+'</p>');
   return h+'</div>'; }
 function workDate(sid){const k=sid+'|t|'; return ui.cal&&ui.cal.indexOf(k)===0?ui.cal.slice(k.length):(ui.date||TODAY)}
@@ -1495,7 +1518,7 @@ function viewTeacherTab(){
     if(gl.length>1) Lh+='<div class="dgrp">'+esc(S.groups[g].name)+'</div>';
     if(!gi.length) Lh+='<p class="empty" style="padding:4px 8px 8px">'+(lf==='un'?'Ҳаммаси белгиланган.':'Талаба йўқ.')+'</p>';
     gi.forEach(s=>{const st=S.students[s], r=R(s), on=s===sel;
-      const dot=k=>'<i class="dd '+(r[k]==='y'?'g':r[k]==='n'?'c':'n')+'" title="'+(k==='ar'?'Араб тили':'Қуръон')+'"></i>';
+      const dot=k=>{const t=(k==='ar'?'Араб тили':'Қуръон')+': '+(r[k]==='y'?'топширди':r[k]==='n'?'топширмади':'белги йўқ'); return '<i class="dd '+(r[k]==='y'?'g':r[k]==='n'?'c':'n')+'" title="'+t+'" role="img" aria-label="'+t+'"></i>';};
       Lh+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'">'+avatar(st.name,'sm',st)+'<span class="sn"><b>'+esc(st.name)+'</b><small>'+esc(progShort(st))+(st.exam&&st.exam.s==='prep'?' · имтиҳон':'')+'</small></span></button><span class="sd">'+dot('ar')+dot('qu')+'</span><span class="qq">'+[['p','✓','келди'],['l','◷','кечикди'],['a','✕','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>';});});
   Lh+='</div><button type="button" class="dadd" data-act="taddst" aria-expanded="'+!!ui.taddst+'">'+ic('plus')+'Янги талаба қўшиш</button></div>';
   let D;
@@ -1572,7 +1595,7 @@ function viewReport(){
 function reportPrint(){ const el=document.querySelector('.rpt'); if(!el) return; let w=null; try{w=window.open('','_blank');}catch(e){}
   if(!w){toast('Янги ойна очилмади. Браузерда қалқиб чиқувчи ойналарга рухсат беринг.');return;}
   const css=[].map.call(document.querySelectorAll('style'),x=>x.outerHTML).join('');
-  w.document.write('<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>Ҳисобот · '+esc(nice(TODAY))+'</title>'+css+'<style>body{background:#fff!important}.rnoprint{display:none!important}.rpt{padding:16px}@page{margin:12mm}</style></head><body class="tab print">'+el.outerHTML+'</body></html>');
+  w.document.write('<!DOCTYPE html><html lang="uz-Cyrl"><head><meta charset="utf-8"><title>Ҳисобот · '+esc(nice(TODAY))+'</title>'+css+'<style>body{background:#fff!important}.rnoprint{display:none!important}.rpt{padding:16px}@page{margin:12mm}</style></head><body class="tab print">'+el.outerHTML+'</body></html>');
   w.document.close(); setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500); }
 function whoPanel(){ if(!auth||auth.role!=='ustoz') return '';
   if(WHO&&!ui.whoEdit) return '<div class="whobar">Белгиларни қўйяпти: <b>'+esc(WHO)+'</b> <button type="button" class="btn small" data-act="whoedit">Ўзгартириш</button></div>';
@@ -1797,7 +1820,8 @@ function studentDots(sid){
   let tv=null; if(days.length){let x=0;days.forEach(d=>{const a=d.list[0].r.a; x+=a==='p'?1:a==='l'?0.5:0;});tv=x/days.length;}
   const out=[['Тартиб',dotTone(tv)]];
   SUBJ.forEach(sb=>{const l=all.filter(e=>e.subj===sb[0]&&e.r.l).slice(0,5); let v=null; if(l.length){let x=0;l.forEach(e=>{x+=e.r.a==='a'?0:e.r.l==='y'?1:0;});v=x/l.length;} out.push([sb[1],dotTone(v)]);});
-  return '<div class="dots">'+out.map(o=>'<span class="dot '+o[1]+'" title="'+esc(o[0])+'"><i></i>'+esc(o[0])+'</span>').join('')+'</div>';
+  const TW={good:'яхши',warn:'ўртача',crit:'суст',none:'маълумот йўқ'};
+  return '<div class="dots">'+out.map(o=>'<span class="dot '+o[1]+'" title="'+esc(o[0])+': '+TW[o[1]]+'"><i aria-hidden="true"></i>'+esc(o[0])+'<span class="srh">: '+TW[o[1]]+'</span></span>').join('')+'</div>';
 }
 function viewRoom(){
   const from=addDays(TODAY,-30);
@@ -1809,7 +1833,7 @@ function viewRoom(){
   const mine=auth&&auth.role==='ota-ona'?(auth.sids||[]):[];
   let h='<section class="hero"><div><h1>Умумий ҳолат: <em>ким қандай ўқияпти</em></h1><p>Охирги 30 кунлик балл бўйича рейтинг. Энг яхши ўқиётган ўқувчи биринчи ўринда.</p></div></section>';
   h+='<section class="panel"><div class="roomtop"><div class="seg2" role="group" aria-label="Гуруҳ">'+[['all','Ҳаммаси'],['b','Ётоқда қоладиганлар'],['d','Келиб кетадиганлар']].concat(hasOther?[['o','Бошқа']]:[]).map(o=>'<button type="button" class="'+(ui.rf===o[0]?'on':'')+'" aria-pressed="'+(ui.rf===o[0])+'" data-act="rf" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
-    '<div class="legend" style="margin:0"><span><i style="background:var(--good);border-radius:50%"></i>яхши</span><span><i style="background:var(--warn);border-radius:50%"></i>ўртача</span><span><i style="background:var(--crit);border-radius:50%"></i>суст</span><span><i style="background:var(--track);border-radius:50%"></i>маълумот йўқ</span></div></div>'+
+    '<div class="legend" style="margin:0"><span><i class="lgd" data-s="✓" aria-hidden="true" style="background:var(--good);border-radius:50%"></i>яхши</span><span><i class="lgd" data-s="–" aria-hidden="true" style="background:var(--warn);border-radius:50%"></i>ўртача</span><span><i class="lgd" data-s="✕" aria-hidden="true" style="background:var(--crit);border-radius:50%"></i>суст</span><span><i class="lgd" data-s="" aria-hidden="true" style="background:var(--track);border-radius:50%"></i>маълумот йўқ</span></div></div>'+
     '<p class="rules"><b>Рейтинг қандай ҳисобланади:</b> ҳар бир топширилган дарс учун 10 балл (Қуръонда ҳар 15 қатор — 10 балл); икки фанли талабада балл иккига бўлинади, шунда бир фанли ва икки фанли талабалар тенг беллашади. Топширилмаган ёки қолдирилган дарсга балл берилмайди. Баллар тенг бўлса, давомати яхши ўқувчи олдинда туради. Шарикчалар охирги 5 дарс кунини кўрсатади. Батафсил кўрсаткичларни кўриш учун исмни босинг.</p></section>';
   if(!rows.length) return h+'<section class="panel"><p class="empty">Бу гуруҳда ҳали ўқувчи йўқ.</p></section>';
   h+='<section class="panel"><div class="rlist">'; let zprev=-9;
@@ -1870,7 +1894,7 @@ function render(force){
   let h='';
   if(mode==='local') h+='<div class="note"><b>Намуна маълумотлар.</b> Исмлар ва белгилар ўйлаб топилган. Бу кўринишда ўзгаришлар сақланмайди.</div>';
   if(net&&offNow&&!dbError&&auth) h+='<div class="note crit" role="status"><b>Интернет узилди.</b> Интернет қайтгунча белгилар сақланмайди.</div>';
-  if(dbError) h+='<div class="note crit"><b>Интернетга уланиб бўлмади.</b> '+(net?'Ҳозир белгилаб бўлмайди. Интернет қайтиши билан илова ўзи уланади.':'Саҳифани кейинроқ қайта очинг.')+'</div>';
+  if(dbError) h+='<div class="note crit" role="alert"><b>Интернетга уланиб бўлмади.</b> '+(net?'Ҳозир белгилаб бўлмайди. Интернет қайтиши билан илова ўзи уланади.':'Саҳифани кейинроқ қайта очинг.')+'</div>';
   else if(mode==='db'&&loading) h+='<div class="note">'+(slow?'Маълумотлар ҳали етиб келмади. Интернет секин бўлиши мумкин, кутиб туринг.':'Юкланмоқда…')+'</div>';
   if(busy) h+='<div class="note">Намуна маълумотлар ёзилмоқда, бир оз кутинг…</div>';
   if(ui.syncing) h+='<div class="syncbar">Янгиланмоқда…</div>';
@@ -1890,6 +1914,8 @@ function render(force){
   const keep={}; let foc=null;
   if(!skipKeep) $('#app').querySelectorAll('form[data-form] input[id],form[data-form] select[id],form[data-form] textarea[id]').forEach(x=>{if(x.type!=='file'&&x.type!=='hidden') keep[x.id]=x.value;});
   const ae=document.activeElement; if(ae&&ae.id&&keep[ae.id]!==undefined) foc=ae.id;
+  /* Ў28: a button that had the focus keeps it after the screen is redrawn (marks redraw twice: at once and when the server answers) */
+  if(!refocus&&!foc&&ae&&ae!==document.body&&ae.dataset&&ae.dataset.act&&$('#app').contains(ae)){ const q=['act','sid','f','v','date','m'].filter(k=>ae.dataset[k]!==undefined).map(k=>'[data-'+k+'="'+String(ae.dataset[k]).replace(/["\\]/g,'\\$&')+'"]').join(''); refocus=ae.tagName.toLowerCase()+q; }
   $('#app').innerHTML=h;
   if(dst){const x=$('#app').querySelector('.dscroll'); if(x) x.scrollTop=dst;}
   $('#app').querySelectorAll('.wkgrid.row').forEach(x=>{x.scrollLeft=cs[x.dataset.ck]!==undefined?cs[x.dataset.ck]:x.scrollWidth;});
