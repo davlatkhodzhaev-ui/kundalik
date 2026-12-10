@@ -235,7 +235,7 @@ input[type=text],input[type=date],select{height:44px;padding:0 12px;border:1.5px
 .person .nm b{display:block}
 .person .nm span{font-size:13px;color:var(--muted)}
 .empty{color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);z-index:9}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);z-index:60}
 .toast[hidden]{display:none}
 @media (max-width:760px){
   .two{grid-template-columns:1fr}
@@ -520,7 +520,7 @@ button.wd{border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlig
 .attnbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1.5px solid var(--crit);background:transparent;color:var(--crit);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .attnbtn .ic{width:15px;height:15px;color:inherit!important}
 #attn{scroll-margin-top:150px}
-#totop{position:fixed;right:14px;bottom:18px;z-index:20;width:44px;height:44px;border-radius:50%;border:0;background:var(--ink,#141a3c);color:#fff;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);display:grid;place-items:center}
+#totop{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;width:44px;height:44px;border-radius:50%;border:0;background:var(--ink,#141a3c);color:var(--surface,#fff);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);display:grid;place-items:center}
 #totop[hidden]{display:none}
 .rk.t1,.rk.t2,.rk.t3{background:var(--grad-blue);color:#fff}
 .wm.bkn{display:flex;flex-direction:column;justify-content:center;gap:1px;padding-left:2px;padding-right:2px}
@@ -692,6 +692,10 @@ body.tab #totop{right:18px}
 .pnav button.on{opacity:1;background:rgba(127,140,170,.16)}
 .pnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 body:has(.pnav) #app{padding-bottom:84px}
+/* messages and the to-top button sit above the teacher's bottom menu, not behind it */
+body:has(.pnav) .toast,body:has(.pnav) #totop{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* room at the end of the page so the to-top button never covers the last button */
+body:not(:has(.pnav)) #app{padding-bottom:72px}
 .pch{font-size:15px;margin:14px 0 6px}
 .pclist{list-style:none;margin:0;padding:0;counter-reset:pc}
 .pclist li{counter-increment:pc;display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
