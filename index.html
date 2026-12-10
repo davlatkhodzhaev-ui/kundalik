@@ -696,6 +696,12 @@ body:has(.pnav) #app{padding-bottom:84px}
 body:has(.pnav) .toast,body:has(.pnav) #totop{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* room at the end of the page so the to-top button never covers the last button */
 body:not(:has(.pnav)) #app{padding-bottom:72px}
+.failbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:55;width:min(560px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:#b3261e;color:#fff;font-weight:700;font-size:15px;box-shadow:0 10px 24px -8px rgba(0,0,0,.45)}
+.failbar .btn{background:#fff;color:#b3261e;border-color:#fff;min-height:44px;white-space:nowrap}
+body:has(.pnav) .failbar{bottom:calc(80px + env(safe-area-inset-bottom))}
+body:has(.failbar) .toast,body:has(.failbar) #totop{bottom:calc(84px + env(safe-area-inset-bottom))}
+body:has(.pnav):has(.failbar) .toast,body:has(.pnav):has(.failbar) #totop{bottom:calc(150px + env(safe-area-inset-bottom))}
+body:has(.failbar) #app{padding-bottom:150px}
 .pch{font-size:15px;margin:14px 0 6px}
 .pclist{list-style:none;margin:0;padding:0;counter-reset:pc}
 .pclist li{counter-increment:pc;display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
@@ -706,6 +712,10 @@ body:not(:has(.pnav)) #app{padding-bottom:72px}
 .pushask{position:fixed;inset:0;z-index:80;background:rgba(10,15,30,.55);display:flex;align-items:center;justify-content:center;padding:18px}
 .pabox{background:var(--surface);color:var(--ink);border-radius:22px;padding:24px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .pabox h2{margin:6px 0 8px;font-size:22px}.pabox p{margin:0 0 8px}.pabox .small{opacity:.7;font-size:14px}
+.pguide{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.pguide li{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.pguide .pgn{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--ink);color:var(--surface)}
+.pguide div{display:flex;flex-direction:column;gap:2px}.pguide span{font-size:14px;color:var(--muted)}
 .pabell{font-size:44px}.pabox .btn{width:100%;margin-top:10px;min-height:48px}.pabox .btn.big{font-size:17px}
 </style>
 </head>
@@ -821,6 +831,14 @@ let dirty=false, refocus=null, toastTimer=null;
 /* ---------- server ---------- */
 const API='https://zgpicquoidqomtoygfuz.supabase.co/functions/v1/api';
 let net=false, tok=null, refT=null, sendQ=Promise.resolve(), pendingWrites=0, pushOn=null, swOk=false;
+/* the Play app opens the page with the referrer android-app://uz.madrasa.kundalik; the mark is kept for this tab only
+   (sessionStorage), so the same phone's Chrome, which shares the site's storage, is not taken for the app */
+let IN_APP=false; try{ if(String(document.referrer).indexOf('android-app://uz.madrasa.kundalik')===0) sessionStorage.setItem('kundalik-app','1'); IN_APP=sessionStorage.getItem('kundalik-app')==='1'; }catch(e){}
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* opens this app's own notification settings through the small screen added to the Android app (1.0.x and newer);
+   an older app cannot open it: then the page stays and the three-step guide is shown instead */
+const NOTIF_SETTINGS='intent://notif#Intent;scheme=uzmadrasakundalik;package=uz.madrasa.kundalik;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#ota-ona')+';end';
+const notifDenied=()=>{ try{ return 'Notification' in window&&Notification.permission==='denied'; }catch(e){ return false; } };
 const srv={students:{},groups:{}}; let lastSig='';
 try{tok=localStorage.getItem('kundalik-tok')||null;}catch(e){}
 function setTok(t){tok=t||null;try{if(tok) localStorage.setItem('kundalik-tok',tok); else localStorage.removeItem('kundalik-tok');}catch(e){}}
@@ -835,16 +853,36 @@ async function call(b){const c=new AbortController(), tm=setTimeout(()=>c.abort(
   finally{clearTimeout(tm);}}
 /* true after a save the server did not take: the tablet footer then says «Сақланмади!» until the next save goes through */
 let saveFail=false;
+/* changes the server did not take. Marks, lessons, topics and «seen» can be sent again safely (the server checks what
+   the phone saw before, and a lesson move carries a one-time number), so they wait here for the «Қайта юбориш» button.
+   GOODJ is the last state the server confirmed: after a failed save the screen goes back to it, so nothing looks saved
+   that was not. FORMCTX/REFILL keep what was typed in a form when its save fails. */
+let FAILQ=[], GOODJ=null, FORMCTX=null, REFILL=null;
+const RETRY=/^(mark|adv|day\.put|seen)$/;
+function restoreGood(){ if(!GOODJ) return; try{S=JSON.parse(GOODJ);}catch(e){return;}
+  for(const id in S.students){ const x=S.students[id], c=PH[id]; if(x&&x.pv&&c&&c.pv===x.pv) x.photo=c.photo; }
+  srv.students=Object.assign({},S.students); srv.groups=Object.assign({},S.groups); keepText(); lastSig=''; }
+function keepText(){ for(const b of FAILQ) if(b.a==='day.put'){ const id=dayId(b.gid,b.date), d=S.days[id]||(S.days[id]={gid:b.gid,date:b.date,topic:'',hw:'',rows:{}}); d[b.f]=b.v; } }
+function rowAt(sid,date){ for(const id in S.days){ const d=S.days[id]; if(d&&d.date===date&&d.rows&&d.rows[sid]) return d.rows[sid]; } return {}; }
+const jn=v=>JSON.stringify(v===undefined?null:v);
+function applied(b){
+  if(b.a==='mark'){ const r=rowAt(b.sid,b.date); return Object.keys(b.patch||{}).filter(f=>/^(a|ar|qu|arn|qun|arx|qux|ex)$/.test(f)).every(f=>jn(r[f])===jn(b.patch[f])); }
+  if(b.a==='day.put'){ for(const id in S.days){ const d=S.days[id]; if(d&&d.gid===b.gid&&d.date===b.date) return (d[b.f]||'')===(b.v||''); } return !(b.v||''); }
+  if(b.a==='seen') return !!rowAt(b.sid,b.date).seen;
+  return false; }
+/* after each fresh copy from the server: changes that did get through (a slow answer that came too late) leave the list */
+function reconcile(){ if(!FAILQ.length) return false; const n=FAILQ.length; FAILQ=FAILQ.filter(b=>!applied(b)); if(FAILQ.length===n) return false; if(!FAILQ.length){ saveFail=false; toast('Текширилди: серверда сақланган экан.'); } return true; }
+function formVals(f){ const o={}; if(f&&f.querySelectorAll) f.querySelectorAll('input[id],select[id],textarea[id]').forEach(x=>{ if(x.type!=='file'&&x.type!=='hidden') o[x.id]=x.value; }); o.__photo=ui.newPhoto||null; return o; }
 const opId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true; render(); toast('Бу белгини бошқа устоз ҳозиргина ўзгартирган экан. Маълумот янгиланди, керак бўлса қайта босинг.'); return;}
   /* any other refusal: the screen goes back to what the server really has, so nothing looks saved that was not */
   if(S&&S.students&&e!=='wait'){ lastRev=null; ui.syncing=true; render(); }
-  toast(e==='auth'?'Бу амалга рухсатингиз йўқ. Чиқиб, қайта кириб кўринг.':e==='pushMax'?'Бу фарзанд учун хабарнома 6 та телефонда ёқилган. Устоздан ортиқчасини ўчиришни сўранг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
+  toast(e==='auth'?'Кириш муддати тугаган ёки мадраса вақтинча ёпилган. Қайта киринг. Кира олмасангиз, мадраса эгасига айтинг.':e==='big'?'Расм жуда катта. Кичикроқ расм танланг.':e==='pushMax'?'Бу фарзанд учун хабарнома 6 та телефонда ёқилган. Устоздан ортиқчасини ўчиришни сўранг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':e==='server'?'Сервер ҳозир жавоб бермади. Сақланмади.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
 /* the teacher's name on this phone, asked once; every mark records who put it and when */
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=6; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=7; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -853,7 +891,18 @@ const PENDADV={};
 function queueAdv(sid,date,ar,qu){ const k=sid+'|'+date, o=PENDADV[k]||(PENDADV[k]={ar:{},qu:0}); if(ar) for(const b in ar) o.ar[b]=(o.ar[b]||0)+ar[b]; if(qu) o.qu+=qu; }
 /* a request that moves a book carries a one-time number (op): if the network drops, it is sent once more and the
    server applies it only once. Success messages are shown only after the server said yes (the "after" step). */
-function send(b,after){pendingWrites++; wseq++; render(); sendQ=sendQ.then(()=>call(b).catch(e=>b.op?call(b):Promise.reject(e))).then(r=>{if(r&&r.error) apiErr(r.error); else { saveFail=false; if(after) after(r||{}); }}).catch(()=>{saveFail=true; lastRev=null; ui.syncing=true; render(); toast('Интернет йўқ. Сақланмади, қайта уриниб кўринг.');}).then(()=>{pendingWrites--; render(); scheduleRefresh();}); return sendQ;}
+function send(b,after,fail){const fm=FORMCTX; pendingWrites++; wseq++; render();
+  sendQ=sendQ.then(()=>call(b).catch(e=>b.op?call(b):Promise.reject(e))).then(r=>{
+    if(r&&r.error){ if(fail) fail(r.error);
+      if(r.error==='server'&&RETRY.test(b.a)){ FAILQ.push(b); restoreGood(); }
+      else if(fm&&r.error!=='stale'&&r.error!=='auth'){ REFILL=fm; if(fm.__photo) ui.newPhoto=fm.__photo; }
+      apiErr(r.error); }
+    else { saveFail=FAILQ.length>0; if(after) after(r||{}); }
+  }).catch(e=>{ const slow=e&&e.name==='AbortError', rt=RETRY.test(b.a); if(fail) fail('net');
+    if(rt) FAILQ.push(b); else if(fm){ REFILL=fm; if(fm.__photo) ui.newPhoto=fm.__photo; }
+    saveFail=true; restoreGood(); lastRev=null; ui.syncing=true; render(true);
+    toast(slow?'Сервер жавоб бермади. Сақланган-сақланмаганини текширяпмиз…':rt?'Интернет йўқ — сақланмади. Пастдаги «Қайта юбориш»ни босинг.':'Интернет йўқ — сақланмади. Ёзганингиз жойида қолди, интернет қайтгач яна босинг.');
+  }).then(()=>{pendingWrites--; render(); scheduleRefresh();}); return sendQ;}
 function scheduleRefresh(){clearTimeout(refT);refT=setTimeout(refresh,700);}
 async function refresh(){
   if(!net) return;
@@ -863,15 +912,15 @@ async function refresh(){
       const L=await call({a:'madrasa.list'});
       if(L&&L.error==='auth'){auth=null;setTok(null);setEgaTok(null);saveAuth();ui.lrole=null;loading=false;render(true);return;}
       if(!L||L.error) throw new Error('list');
-      const sig='ega|'+JSON.stringify(L.list)+'|'+L.fails24; const same=sig===lastSig; lastSig=sig; MADS=L.list; FAILS24=Number(L.fails24)||0; loading=false; dbError=false; if(!same) render(); return;
+      const sig='ega|'+JSON.stringify(L.list)+'|'+L.fails24; const same=sig===lastSig, we=dbError; lastSig=sig; MADS=L.list; FAILS24=Number(L.fails24)||0; loading=false; dbError=false; if(!same||we) render(); return;
     }
     if(!auth||!tok){ loading=false; dbError=false; if(auth&&auth.role!=='hujra'){auth=null;saveAuth();} if(auth&&auth.role==='hujra'){auth=null;saveAuth();ui.lrole=null;} render(); return; }
     let r=await call({a:'state',lite:1,rev:lastRev||undefined});
-    if(r&&r.error==='auth'){setTok(null); auth=null; saveAuth(); ui.lrole=null; loading=false; dbError=false; render(true); return;}
+    if(r&&r.error==='auth'){setTok(null); auth=null; saveAuth(); ui.lrole=null; loading=false; dbError=false; ui.syncing=false; FAILQ=[]; GOODJ=null; render(true); return;}
     if(!r||r.error) throw new Error('state');
     if(pendingWrites>0||q0!==wseq){scheduleRefresh();return;}
     if(r.nt) setTok(r.nt);
-    if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError; loading=false; ui.syncing=false; dbError=false; if(ws||wl||we) render(); return; }
+    if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError, rc=reconcile(); keepText(); loading=false; ui.syncing=false; dbError=false; if(ws||wl||we||rc) render(); return; }
     if(Array.isArray(r.pushOn)) PUSHON=new Set(r.pushOn);
     if(r.pushN&&typeof r.pushN==='object') PUSHN=r.pushN;
     if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
@@ -880,12 +929,12 @@ async function refresh(){
     { let gone=false; for(const id in PH) if(!stu[id]){ delete PH[id]; gone=true; } if(gone) phSave(); }   // removed students' photos leave this phone
     const wsy=ui.syncing; lastRev=r.rev||null; ui.syncing=false;
     if(need.length){ call({a:'photos',sids:need}).then(pr=>{ if(!pr||!pr.photos) return; for(const id in pr.photos){ const x=S.students[id]; if(x&&x.pv){ PH[id]={pv:x.pv,photo:pr.photos[id]}; x.photo=pr.photos[id]; if(srv.students[id]) srv.students[id].photo=pr.photos[id]; } } phSave(); lastSig=''; render(); }).catch(()=>{}); }
-    const nS={groups:r.groups||{},students:stu,days:r.days||{},settings:r.settings||{},madrasa:r.madrasa||null}, sig=JSON.stringify(nS)+'|'+r.role+'|'+(r.sids||[]).join();
-    const same=!loading&&!dbError&&sig===lastSig; lastSig=sig; S=nS;
+    const nS={groups:r.groups||{},students:stu,days:r.days||{},settings:r.settings||{},madrasa:r.madrasa||null}, nJ=JSON.stringify(nS), sig=nJ+'|'+r.role+'|'+(r.sids||[]).join();
+    const same=!loading&&!dbError&&sig===lastSig; lastSig=sig; S=nS; GOODJ=nJ; const rc=reconcile(); keepText();
     srv.students=Object.assign({},S.students); srv.groups=Object.assign({},S.groups);
     if(auth&&r.role!==auth.role){auth=null;setTok(null);saveAuth();ui.lrole=null;}
     if(auth&&auth.role==='ota-ona') auth.sids=r.sids||[];
-    loading=false; dbError=false; if(!same||wsy) render();
+    loading=false; dbError=false; if(!same||wsy||rc) render();
   }catch(e){ ui.syncing=false; if(!dbError){dbError=true;render();} clearTimeout(refT); refT=setTimeout(refresh,5000); }
 }
 function b64key(k){const pad='='.repeat((4-k.length%4)%4), raw=atob((k+pad).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(raw,c=>c.charCodeAt(0));}
@@ -902,7 +951,7 @@ async function pushEnable(){
   try{
     if(!('Notification' in window)||!('PushManager' in window)){toast('Бу браузерда хабарнома йўқ. Иловани экранга ўрнатиб, ўша белгидан очинг.');return;}
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('Рухсат берилмади (ҳолат: '+perm+'). Телефон созламаларида «Кундалик» учун хабарномаларни ёқинг.');return;}
+    if(perm!=='granted'){ try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(x){} render(true); toast('Хабарномага рухсат берилмади. Ёқиш учун телефон «Созламалар» → «Иловалар» → «Кундалик» (ёки браузерингиз) → «Хабарномалар» ни ёқинг, кейин шу тугмани яна босинг.'); return;}
     step='илова хизмати';
     let reg=await navigator.serviceWorker.getRegistration(); if(!reg) reg=await navigator.serviceWorker.register('sw.js');
     reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,rej)=>setTimeout(()=>rej(new Error('тайёр эмас')),10000))]);
@@ -917,7 +966,7 @@ async function pushEnable(){
     step='сақлаш';
     const r=await call({a:'push.sub',sub:sub.toJSON()});
     if(r&&r.ok){pushOn=true;toast('Хабарномалар ёқилди.');} else throw new Error((r&&r.error)||'жавоб йўқ');
-  }catch(e){toast('Хабарномани ёқиб бўлмади. Босқич: '+step+'. Сабаб: '+((e&&(e.name+' '+e.message))||'номаълум'));}
+  }catch(e){toast('Хабарномани ёқиб бўлмади ('+step+' босқичи). Интернетни текшириб, бир оздан кейин қайта уриниб кўринг.');}
   render(true);
 }
 async function pushDisable(){
@@ -925,14 +974,21 @@ async function pushDisable(){
   render(true);
 }
 /* parents are asked to turn notifications on as soon as they sign in (again after 3 days if they skip) */
-function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false||ui.pushHelp) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
-  if(t&&Date.now()-t<3*864e5) return '';
-  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз дарсга келмаса ёки дарсини топширса, шу телефонга дарҳол хабар келади.</p><p class="small">Кейинги ойнада «Рухсат бериш» ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Хабарномаларни ёқиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
+function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false||ui.pushHelp||notifDenied()) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
+  if(!ui.pushExplain&&t&&Date.now()-t<3*864e5) return '';
+  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз келмаса ёки дарс топширмаса, дарҳол хабар оласиз.</p><p class="small">Кейинги ойнада «Рухсат бериш»ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Давом этиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
+/* three steps for turning notifications back on by hand: the Play app, an iPhone, or a browser */
+function pushGuide(){
+  const st=IN_APP?[['Телефон «Созламалар»ини очинг','«Иловалар» бўлимига киринг.'],['«Электрон кундалик»ни танланг','Ичида «Хабарномалар»ни босинг.'],['«Хабарномалар»ни ёқинг','Кейин шу ерга қайтиб, «Хабарномаларни ёқиш»ни босинг.']]
+    :IS_IOS?[['«Настройки»ни очинг','Телефоннинг кулранг тишли ғилдирак белгиси.'],['«Уведомления» → «Кундалик»','Иловани экранга ўрнатган бўлсангиз, у шу рўйхатда бўлади.'],['«Допуск уведомлений»ни ёқинг','Кейин иловани ёпиб, қайта очинг.']]
+    :[['Манзил ёнидаги белгини босинг','Экран тепасидаги манзил қаторида, чапда (қулф ёки созлама белгиси).'],['«Рухсатлар» → «Хабарномалар»','Агар «Рухсатлар» бўлмаса, «Сайт созламалари»га киринг.'],['«Рухсат бериш»ни танланг','Кейин саҳифани янгилаб, «Хабарномаларни ёқиш»ни босинг.']];
+  return '<ol class="pguide">'+st.map((x,i)=>'<li><span class="pgn" aria-hidden="true">'+(i+1)+'</span><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></li>').join('')+'</ol>'; }
 function pushPanel(){
   if(!net||!auth||auth.role!=='ota-ona') return '';
   let body;
   if(pushOn===true) body='<div class="chips"><span class="chip good">'+ic('bell')+'Хабарномалар ёқилган</span><button class="btn small" type="button" data-act="push-off">Ўчириш</button></div><p class="empty" style="margin-top:8px">Фарзандингиз дарсга келмаса дарҳол, келган куни эса устоз белгилагач битта хабар келади.</p>';
-  else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-on">'+ic('bell')+'Хабарномаларни ёқиш</button>';
+  else if(pushOn===false&&notifDenied()) body='<p class="empty" style="margin-bottom:10px"><b>Хабарномага рухсат берилмаган.</b> Уни телефон созламасида ёқиш керак.</p>'+(IN_APP?'<a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">'+ic('bell')+'Созламани очиш</a><p class="small" style="margin-top:8px">Очилган ойнада «Хабарномалар»ни ёқинг ва орқага қайтинг.</p>':'')+((!IN_APP||ui.pushGuide)?pushGuide():'');
+  else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-ask">'+ic('bell')+'Хабарномаларни ёқиш</button>';
   else if(pushOn==='no') body='<p class="empty">Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.</p>';
   else body='<p class="empty">Текширилмоқда…</p>';
   if(ui.pushHelp&&pushOn!==true) body+='<div class="note" style="margin-top:10px"><b>Хабарнома ёқилмади — телефон Google хабар хизматига уланолмади.</b> Кўпинча Xiaomi / Redmi телефонларида бўлади. Шуни қилинг:<ol style="margin:6px 0 0 18px;padding:0"><li>Созламалар → Иловалар → <b>Chrome</b> → Хабарномалар: <b>ёқилган</b>.</li><li>Ўша жойда: <b>Автозапуск</b> — ёқилган, <b>Батарея (контроль активности)</b> — «Нет ограничений».</li><li>Худди шундай <b>«Электрон кундалик»</b> иловаси учун ҳам.</li><li>VPN бўлса — ўчиринг. Интернет (Wi-Fi ёки мобил) ёқилган бўлсин.</li><li>Play Market\'да <b>Google Play services</b> ва <b>Chrome</b> ни янгиланг.</li><li>Телефонни ўчириб-ёқинг, иловани очиб «Хабарномаларни ёқиш»ни яна босинг.</li></ol></div>';
@@ -1705,6 +1761,7 @@ function render(force){
   else if(mode==='db'&&loading) h+='<div class="note">'+(slow?'Маълумотлар ҳали етиб келмади. Интернет секин бўлиши мумкин, кутиб туринг.':'Юкланмоқда…')+'</div>';
   if(busy) h+='<div class="note">Намуна маълумотлар ёзилмоқда, бир оз кутинг…</div>';
   if(ui.syncing) h+='<div class="syncbar">Янгиланмоқда…</div>';
+  if(auth&&FAILQ.length) h+='<div class="failbar" role="status"><span>⚠ '+(FAILQ.length===1?'1 та ўзгариш':FAILQ.length+' та ўзгариш')+' сақланмади</span><button type="button" class="btn small" data-act="retryfail">Қайта юбориш</button></div>';
   if(mode==='db'&&loading&&!gids.length){ $('#app').innerHTML=h; return; }
   if(!auth) h+=viewLogin();
   else if(ui.role==='ustoz'||(ui.role==='hisobot'&&!TAB)) h+=TAB?viewTeacherTab():phoneTeacher();
@@ -1725,6 +1782,7 @@ function render(force){
   $('#app').querySelectorAll('.wkgrid.row').forEach(x=>{x.scrollLeft=cs[x.dataset.ck]!==undefined?cs[x.dataset.ck]:x.scrollWidth;});
   requestAnimationFrame(()=>$('#app').querySelectorAll('.wkgrid.row').forEach(x=>{if(cs[x.dataset.ck]===undefined) x.scrollLeft=x.scrollWidth;}));
   for(const id in keep){const x=document.getElementById(id); if(x&&x.value!==keep[id]) x.value=keep[id];}
+  if(REFILL){ for(const id in REFILL){ if(id==='__photo') continue; const x=document.getElementById(id); if(x) x.value=REFILL[id]; } REFILL=null; }
   syncSura();
   if(foc&&!refocus){const x=document.getElementById(foc); if(x) x.focus({preventScroll:true});}
   if(refocus){const el=$('#app').querySelector(refocus); if(el) el.focus({preventScroll:true}); refocus=null;}
@@ -1772,7 +1830,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return;
   const act=b.dataset.act, sid=b.dataset.sid;
   /* no internet: nothing is marked on the screen that could not be stored */
-  if(net&&(dbError||navigator.onLine===false)&&/^(mark|cmark|cab|cnum|cex|exam|sles|sqline|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast('Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.');return;}
+  if(act==='retryfail'){ if(dbError||navigator.onLine===false){toast('Интернет ҳали йўқ. Уланиш қайтгач яна босинг.');return;} const q=FAILQ.filter(x=>x.a==='day.put'||!applied(x)); FAILQ=[]; saveFail=false; if(!q.length){toast('Текширилди: серверда сақланган экан.');render(true);return;} toast('Қайта юборилмоқда…'); q.forEach(x=>send(x)); return; }
+  if(net&&(dbError||navigator.onLine===false)&&/^(mark|cmark|cab|cnum|cex|exam|sles|sqline|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast(/^(mark|cmark|cab|cnum)$/.test(act)?'Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.':'Интернет йўқ — ҳозир сақланмайди.');return;}
   if(ui.syncing&&/^(mark|cab|cnum|pab|pnum|sles|sqline|star)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
   if(!WHO&&auth&&auth.role==='ustoz'&&/^(mark|cmark|cab|cnum|pab|pnum)$/.test(act)){ toast('Аввал тепада исмингизни ёзинг — ҳар белгида ким қўйгани сақланади.'); window.scrollTo(0,0); const w=document.getElementById('who-n'); if(w) w.focus(); return; }
   if(act==='mark'){
@@ -1850,7 +1909,7 @@ document.addEventListener('click',e=>{
   else if(act==='mcopyp'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){try{navigator.clipboard.writeText(madMsgP(x)).then(()=>toast('Ота-оналар учун матн нусхаланди.'),()=>toast('Нусха олинмади.'));}catch(e){toast('Нусха олинмади.');}}}
   else if(act==='pushclr'){const st=S.students[sid]; if(st) send({a:'push.clear',sid:sid},()=>{PUSHN[sid]=0; PUSHON.delete(sid); toast(st.name+': хабарнома олаётган телефонлар ўчирилди. Ота-она яна ёқиши мумкин.'); render(true);});}
   else if(act==='mcopy'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){try{navigator.clipboard.writeText(madMsg(x)).then(()=>toast('Кодлар нусхаланди.'),()=>toast('Нусха олинмади.'));}catch(e){toast('Нусха олинмади.');}}}
-  else if(act==='mon'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){x.on=!x.on; render(true); send({a:'madrasa.put',mid:x.id,on:x.on},()=>toast(x.on?'Мадраса ёқилди.':'Мадраса ўчирилди.'));}}
+  else if(act==='mon'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){x.on=!x.on; render(true); send({a:'madrasa.put',mid:x.id,on:x.on},()=>toast(x.on?'Мадраса ёқилди.':'Мадраса ўчирилди.'),()=>{x.on=!x.on; lastSig=''; render(true);});}}
   else if(act==='mregen'){send({a:'madrasa.put',mid:b.dataset.mid,regen:'teacher'},()=>toast('Янги устоз коди берилди.'));}
   else if(act==='menter'){call({a:'madrasa.enter',mid:b.dataset.mid}).then(r=>{ if(!r||r.error){apiErr(r&&r.error);return;} if(!egaTok) setEgaTok(tok); setTok(r.token); auth={role:'ustoz',sids:[]}; saveAuth(); ui.role='ustoz'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ustoz'; render(true); refresh(); }).catch(()=>toast('Интернет йўқ.'));}
   else if(act==='rtile'){ui.rtile=ui.rtile===b.dataset.v?null:b.dataset.v;render(true);}
@@ -1872,8 +1931,11 @@ document.addEventListener('click',e=>{
   else if(act==='export'){try{localStorage.setItem('kundalik-exp',String(Date.now()));}catch(e){} try{/* the file never holds sign-in codes */ const out=clone(S); if(out.madrasa){delete out.madrasa.code;delete out.madrasa.teacher;} for(const id in (out.students||{})){delete out.students[id].code;}
     const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'})), l=document.createElement('a'); l.href=u; l.download='kundalik-'+TODAY+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Файл сақланди.');}catch(e){toast('Сақлаб бўлмади.');}}
   else if(act==='sphoto-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.photo; putDoc('students',sid,c);}}
-  else if(act==='push-on'){pushEnable();}
-  else if(act==='push-later'){try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(e){} render(true);}
+  else if(act==='push-on'){ui.pushExplain=false; pushEnable();}
+  else if(act==='push-ask'){ if(notifDenied()){render(true);return;} ui.pushExplain=true; render(true); }
+  else if(act==='notif-settings'){ /* the link itself opens the settings; if the page is still in front 1.5 s later, the app is too old: show the steps */
+    setTimeout(()=>{ if(!document.hidden){ ui.pushGuide=true; render(true); } },1500); return; }
+  else if(act==='push-later'){ui.pushExplain=false; try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(e){} render(true);}
   else if(act==='push-off'){pushDisable();}
 });
 document.addEventListener('change',e=>{
@@ -1895,7 +1957,7 @@ document.addEventListener('change',e=>{
   else if(act==='dayfield'){const f=t.dataset.f,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{d[f]=v;});}
   else if(act==='note'){const sid=t.dataset.sid,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); if(v) r.n=v; else delete r.n; delete r.seen; d.rows[sid]=r;});}
 });
-function doLogout(){
+function doLogout(){FAILQ=[]; GOODJ=null; saveFail=false; 
   const fin=()=>{auth=null;setTok(null);setEgaTok(null);PH={};try{localStorage.removeItem('kundalik-ph');}catch(e){}S={groups:{},students:{},days:{},settings:{}};MADS=null;newMad=null;lastSig='';lastRev=null;pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
   if(net&&auth&&auth.role==='ota-ona'&&swOk){ Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();}})(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
   else fin();
@@ -1924,14 +1986,14 @@ function submitForm(e){
       const add=f.dataset.form==='addchild';
       const mcode=String(fd.get('mcode')||'').trim(), lr=ui.lrole;
       call(add?{a:'addchild',code:code}:{a:'login',role:lr,code:code,mcode:mcode}).then(r=>{
-        if(!r||r.error){const m=r&&r.error==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':r&&r.error==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':lr==='ustoz'?'Мадраса коди ёки устоз коди нотўғри. Қайта текшириб ёзинг.':lr==='hujra'?'Мадраса коди нотўғри. Кодни устоздан сўранг.':'Код нотўғри. Қайта текшириб ёзинг ёки кодни устоздан сўранг.'; if(add) toast(m); else ui.lerr=m; render(true); return;}
+        if(!r||r.error){const m=r&&r.error&&r.error!=='code'&&r.error!=='bad'&&r.error!=='wait'&&r.error!=='otherMadrasa'?'Сервер ҳозир жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':r&&r.error==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':r&&r.error==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':lr==='ustoz'?'Мадраса коди ёки устоз коди нотўғри. Қайта текшириб ёзинг.':lr==='hujra'?'Мадраса коди нотўғри. Кодни устоздан сўранг.':'Код нотўғри. Қайта текшириб ёзинг ёки кодни устоздан сўранг.'; if(add) toast(m); else ui.lerr=m; render(true); return;}
         if(!add&&lr==='ustoz') setMcode(mcode); if(!add&&lr==='hujra') setMcode(code);
         if(r.role==='ega') setEgaTok(r.token); else if(!add) setEgaTok(null);
-        if(!add){lastSig=''; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; loading=true;}
+        if(!add){lastSig=''; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; loading=true; FAILQ=[]; GOODJ=null; saveFail=false;}
         setTok(r.token); auth={role:r.role,sids:r.sids||[]}; saveAuth(); ui.role=r.role; ui.lrole=null; ui.lerr='';
         if(add){ui.sid=(r.sids||[]).slice(-1)[0]; toast('Фарзанд қўшилди.');}
         skipKeep=true; render(true); skipKeep=false; refresh().then(()=>{if(r.role==='ota-ona') pushCheck();});
-      }).catch(()=>{const m='Интернет йўқ. Қайта уриниб кўринг.'; if(add) toast(m); else ui.lerr=m; render(true);});
+      }).catch(e=>{const m=e&&e.name==='AbortError'?'Сервер жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':'Интернет йўқ. Қайта уриниб кўринг.'; if(add) toast(m); else ui.lerr=m; render(true);});
       return;
     }
     if(f.dataset.form==='addchild'){
@@ -1958,7 +2020,7 @@ function submitForm(e){
     if(cd&&codeTaken(cd,nid)){toast('Бу код бошқа талабада бор. Бошқа код танланг.');return;}putDoc('students',nid,Object.assign({name:name,gid:String(fd.get('gid')),parent:String(fd.get('parent')||'').trim(),book:Math.max(1,Math.min(NB,Number(fd.get('book'))||1)),lesson:Math.max(1,Number(fd.get(Number(fd.get('book'))===QB?'sura':'lesson'))||1)},Number(fd.get('book2'))?{book2:Math.max(1,Math.min(NB,Number(fd.get('book2')))),lesson2:Math.max(1,Number(fd.get(Number(fd.get('book2'))===QB?'sura2':'lesson2'))||1)}:{},cd?{code:cd}:{},ui.newPhoto?{photo:ui.newPhoto}:{}));ui.newPhoto=null;if(!net) toast(name+' қўшилди. Ота-она коди: '+codeOf(nid));}
   else{const ts=[],sub={};String(fd.get('teachers')||'').split(',').forEach(x=>{const a=x.split(':'),n=(a[0]||'').trim(); if(!n) return; ts.push(n); const sb=(a[1]||'').trim(); if(sb) sub[n]=sb;});putDoc('groups',newId('g'),{name:name,kind:String(fd.get('kind')||''),teachers:ts,subjects:sub},()=>toast('«'+name+'» гуруҳи қўшилди.'));}
 }
-document.addEventListener('submit',e=>{skipKeep=true; try{submitForm(e);}finally{skipKeep=false;}});
+document.addEventListener('submit',e=>{skipKeep=true; FORMCTX=formVals(e.target); try{submitForm(e);}finally{skipKeep=false; FORMCTX=null;}});
 function route(){const r=location.hash.replace('#','');ui.role=ROLES.indexOf(r)>=0?r:(auth?auth.role:'ustoz');ui.del=null;ui.reset=false;render(true);}
 window.addEventListener('hashchange',route);
 
@@ -1997,7 +2059,7 @@ function connect(){
   });
 }
 function tick(){const t=iso(new Date()); if(t!==TODAY){ if(ui.date===TODAY) ui.date=t; TODAY=t; render(true); }}
-setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) tick();});
+setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden){ tick(); if(auth&&auth.role==='ota-ona'&&pushOn!==true) pushCheck(); }});
 route();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').then(()=>{swOk=true;}).catch(()=>{});}catch(e){}}
 if(!(window.claude&&typeof window.claude.use==='function')){
