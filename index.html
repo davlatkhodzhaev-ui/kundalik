@@ -970,7 +970,7 @@ let MCODE=''; try{MCODE=localStorage.getItem('kundalik-mc')||'';}catch(e){}
 function setMcode(c){MCODE=c||'';try{localStorage.setItem('kundalik-mc',MCODE);}catch(e){}}
 let MADS=null, newMad=null, FAILS24=0;
 /* every request gives up after 20 seconds, so one stuck request can never hold back the saves after it */
-async function call(b){const c=new AbortController(), tm=setTimeout(()=>c.abort(),20000);
+async function call(b){const c=new AbortController(), tm=setTimeout(()=>c.abort(),/^(state|login|addchild|madrasa\.list|madrasa\.enter|photos)$/.test(b&&b.a)?60000:20000);
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:tok},b)),signal:c.signal});return await r.json();}
   finally{clearTimeout(tm);}}
 /* true after a save the server did not take: the tablet footer then says «Сақланмади!» until the next save goes through */
@@ -1026,8 +1026,14 @@ function send(b,after,fail){const fm=FORMCTX; pendingWrites++; wseq++; render();
     toast(slow?'Сервер жавоб бермади. Сақланган-сақланмаганини текширяпмиз…':rt?'Интернет йўқ — сақланмади. Пастдаги «Қайта юбориш»ни босинг.':'Интернет йўқ — сақланмади. Ёзганингиз жойида қолди, интернет қайтгач яна босинг.');
   }).then(()=>{pendingWrites--; render(); scheduleRefresh();}); return sendQ;}
 function scheduleRefresh(){clearTimeout(refT);refT=setTimeout(refresh,700);}
+let refBusy=false, refAgain=false;
 async function refresh(){
   if(!net) return;
+  if(refBusy){ refAgain=true; return; }
+  refBusy=true;
+  try{ await refresh0(); } finally{ refBusy=false; if(refAgain){ refAgain=false; scheduleRefresh(); } }
+}
+async function refresh0(){
   try{
     const q0=wseq;
     if(auth&&auth.role==='ega'){
