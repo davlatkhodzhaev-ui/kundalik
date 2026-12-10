@@ -923,7 +923,6 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
 const DOW=['Якшанба','Душанба','Сешанба','Чоршанба','Пайшанба','Жума','Шанба'];
-const DOW2=['Ду','Се','Чо','Па','Жу','Ша','Як'];
 const MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 const nice=s=>{const d=parse(s);return d.getDate()+'-'+MON[d.getMonth()]+', '+DOW[d.getDay()].toLowerCase()};
 /* T9: «бугун» is the day in Bishkek (UTC+6, no summer time), the same rule the server uses, whatever the phone's own time zone */
@@ -1160,26 +1159,26 @@ function bookBar(st){ const b1=(st&&st.book)||0, b2=(st&&st.book2)||0, lo=b2?Mat
 function bookFields(pre){ const bs=books(), o=bs.map((b,i)=>'<option value="'+(i+1)+'">'+esc(b.name)+'</option>').join('');
   return '<div class="controls"><div class="field grow"><label for="'+pre+'-b">Биринчи китоб</label><select id="'+pre+'-b" name="book">'+o+'</select></div><div class="field" style="flex:0 1 120px"><label for="'+pre+'-l">Дарс</label><input type="number" id="'+pre+'-l" name="lesson" min="1" value="1" inputmode="numeric"></div><div class="field" style="flex:1 1 150px" hidden><label for="'+pre+'-s">Сура</label><select id="'+pre+'-s" name="sura">'+suraOpts(1)+'</select></div></div>'+
     '<div class="controls"><div class="field grow"><label for="'+pre+'-b2">Иккинчи китоб (бўлса)</label><select id="'+pre+'-b2" name="book2"><option value="">— йўқ —</option>'+o+'</select></div><div class="field" style="flex:0 1 120px"><label for="'+pre+'-l2">Дарс</label><input type="number" id="'+pre+'-l2" name="lesson2" min="1" value="1" inputmode="numeric"></div><div class="field" style="flex:1 1 150px" hidden><label for="'+pre+'-s2">Сура</label><select id="'+pre+'-s2" name="sura2">'+suraOpts(1)+'</select></div></div>'+
-    '<div class="field"><label for="'+pre+'-c">Ота-она учун кириш коди (4–6 рақам)</label><input class="codein" type="text" id="'+pre+'-c" name="code" inputmode="numeric" maxlength="6" placeholder="бўш қолса, ўзи берилади"></div>' }
+    '<div class="field"><label for="'+pre+'-c">Ота-она коди (4–6 рақам)</label><input class="codein" type="text" id="'+pre+'-c" name="code" inputmode="numeric" maxlength="6" placeholder="бўш қолса, ўзи берилади"></div>' }
 function syncSura(){document.querySelectorAll('form[data-form="student"]').forEach(f=>{[['book','lesson','sura'],['book2','lesson2','sura2']].forEach(x=>{const b=f.querySelector('[name="'+x[0]+'"]'), l=f.querySelector('[name="'+x[1]+'"]'), su=f.querySelector('[name="'+x[2]+'"]'); if(!b||!l||!su) return; const q=Number(b.value)===QB; l.closest('.field').hidden=q; su.closest('.field').hidden=!q;});});}
 document.addEventListener('change',e=>{if(e.target&&(e.target.name==='book'||e.target.name==='book2')) syncSura();});
 function setProg(sid,slot,book,lesson){ const st=S.students[sid]; if(!st) return; book=Math.max(1,Math.min(NB,book)); const max=book===QB?114:(books()[book-1]||books()[0]).lessons;
   lesson=Math.max(1,max?Math.min(max,lesson):lesson);
   const c=Object.assign({},st,slot===2?{book2:book,lesson2:lesson}:{book:book,lesson:lesson}); if(book===QB&&((slot===2?st.lesson2:st.lesson)!==lesson||(slot===2?st.book2:st.book)!==QB)) delete c.qline;
   putDoc('students',sid,c); }
-const EX={prep:['Имтиҳонга тайёрланяпти','warn'],pass:['Имтиҳондан ўтди','blue'],fail:['Имтиҳондан ўтмади','crit'],repass:['Қайта топширди','blue'],refail:['Қайта топшира олмади','crit']};
+const EX={prep:['Имтиҳонга тайёрланяпти','warn'],pass:['Имтиҳонни топширди','blue'],fail:['Имтиҳондан ўта олмади','crit'],repass:['Қайта топширди','blue'],refail:['Қайта ўта олмади','crit']};
 function examChip(st){ const e=st&&st.exam; if(!e||!EX[e.s]) return ''; const b=books()[(e.b||1)-1]; return '<span class="chip '+EX[e.s][1]+'">'+ic('book')+EX[e.s][0]+(b?' · '+esc(b.name):'')+'</span>' }
 function examBlock(s,st){ const e=st.exam&&EX[st.exam.s]?st.exam.s:''; const bt=(v,t,c)=>'<button type="button" class="btn small'+(c?' '+c:'')+'" data-act="exam" data-sid="'+esc(s)+'" data-v="'+v+'">'+t+'</button>';
   if(!e) return '<div>'+bt('prep','Имтиҳонга тайёрланяпти','primary')+'</div>';
   let h='<div class="chips">'+examChip(st)+'</div><div class="chips">';
-  if(e==='prep') h+=bt('pass','Ўтди','blueb')+bt('fail','Ўтмади','danger');
-  else if(e==='fail'||e==='refail'){ let n=0; exList(s).forEach(x=>{if(x[1]==='start') n=0; else if(x[1]==='fail'||x[1]==='refail') n++;}); if(n>1) h='<div class="chips">'+examChip(st)+'<span class="chip crit">'+n+' марта ўта олмади</span></div><div class="chips">'; h+=bt('repass','Қайта топширди','blueb')+bt('refail','Яна ўта олмади','danger'); }
+  if(e==='prep') h+=bt('pass','Топширди','blueb')+bt('fail','Ўта олмади','danger');
+  else if(e==='fail'||e==='refail'){ let n=0; exList(s).forEach(x=>{if(x[1]==='start') n=0; else if(x[1]==='fail'||x[1]==='refail') n++;}); if(n>1) h='<div class="chips">'+examChip(st)+'<span class="chip crit">'+n+' марта ўта олмади</span></div><div class="chips">'; h+=bt('repass','Қайта топширди','blueb')+bt('refail','Қайта ўта олмади','danger'); }
   else h+=bt('prep','Янги имтиҳон','');
   return h+bt('clear','Бекор қилиш','')+'</div>'; }
 function booksBlock(st){ const rows=[[st.book,st.lesson],[st.book2,st.lesson2]].filter(x=>x[0]); const bs=books();
   return '<div class="bk"><b class="bkh">Китоблари</b>'+(rows.length?rows.map(x=>{const b=bs[x[0]-1]||bs[0], ls=x[1]||1, pc=b.lessons?Math.min(100,Math.round(ls/b.lessons*100)):null; return '<div class="bkrow"><div class="bkt"><span>'+esc(b.name)+'</span><b>'+(x[0]===QB?sura(ls):b.lessons?ls+' / '+b.lessons+' дарс':ls+'-дарс')+'</b></div>'+(x[0]===QB&&qpos(st)?'<div class="bkt" style="margin-top:4px"><span style="font-size:13px;color:var(--muted)">Шу сурадан</span><b style="font-size:13px">'+qpos(st).line+' / '+qpos(st).total+' қатор</b></div><div class="tr" role="img" aria-label="'+qpos(st).total+' қатордан '+qpos(st).line+' таси"><i style="width:'+Math.round(qpos(st).line/qpos(st).total*100)+'%"></i></div>':'')+(b.lessons&&x[0]!==QB?'<div class="cells" role="img" aria-label="'+b.lessons+' дарсдан '+ls+'-дарсда">'+Array.from({length:b.lessons},(_,k)=>'<i class="'+(k+1<ls?'done':k+1===ls?'cur':'')+'"></i>').join('')+'</div>':'')+'</div>';}).join(''):'<p class="empty">Китоб белгиланмаган.</p>')+(examChip(st)?'<div class="chips">'+examChip(st)+'</div>':'')+'</div>' }
 const DOW3=['Якш','Душ','Сеш','Чор','Пай','Жум','Шан'];
-const EXD={start:['Бошланди','ex'],prep:['Тайёрланди','ex'],pass:['Ўтди','ok'],fail:['Ўтолмади','bad'],repass:['Қайта ўтди','ok'],refail:['Қайта ўтолмади','bad']};
+const EXD={start:['Бошланди','ex'],prep:['Тайёрланяпти','ex'],pass:['Топширди','ok'],fail:['Ўта олмади','bad'],repass:['Қайта топширди','ok'],refail:['Қайта ўта олмади','bad']};
 /* counts are always numbers on the screen, whatever a stored row holds */
 const cnt=(r,k)=>r?(Number(r[k+'n'])||(r[k]==='y'?1:0)):0, mis=(r,k)=>r?(Number(r[k+'x'])||(r[k]==='n'?1:0)):0;
 function rowOf(sid,date){const st=S.students[sid], d=st&&dayOf(st.gid,date); return (d&&!d.teacher&&d.rows&&d.rows[sid])||null}
@@ -1206,7 +1205,7 @@ function calDetail(sid,ds,mode){ const r=rowOf(sid,ds)||{}, ex=exOn(exList(sid),
   if(r.a!=='a') SUBJ.forEach(sb=>{const c=cnt(r,sb[0]), m=mis(r,sb[0]); const w=sb[0]==='qu'?'қатор':'дарс'; const yes=!c?'':sb[0]==='ar'&&Object.keys(abD).length?Object.keys(abD).map(bn=>{const n=abD[bn], a0=r.af&&r.af[bn]; return '<span class="chip good">'+esc((bkD[bn-1]||{}).name||'Китоб')+': '+lesFmt(a0,n)+'</span>';}).join(''):sb[0]==='qu'&&r.qs?'<span class="chip good">'+sura(r.qs)+' · '+c+' қатор'+(r.ql!==undefined&&r.ql!==null?', '+(r.ql+1)+'-қатордан':'')+'</span>':'<span class="chip good">'+c+' та '+w+' топширди</span>'; h+='<div class="ln"><span>'+sb[1]+'</span><span class="chips">'+yes+(m?'<span class="chip crit">'+m+' та '+w+' топширмади</span>':'')+(!c&&!m?'<span class="chip">белгиланмаган</span>':'')+'</span></div>';});
   return h+'</div>'; }
 /* short book name for the narrow calendar cell */
-function bshort(n){const t=String(n).replace(/^Мабда\S+\s+/,''); return (t.charAt(0).toUpperCase()+t.slice(1)).replace(/\s*\(таркиб\)/,' т.').replace(/\s+лин-нашиа/,'')}
+function bshort(n){const t=String(n).replace(/^Мабда\S+\s+/,''); return (t.charAt(0).toUpperCase()+t.slice(1)).replace(/\s*\(таркиб\)/,' (таркиб)').replace(/\s+лин-нашиа/,'')}
 function calBlock(sid,weeks,mode){ const stC=S.students[sid], xl=exList(sid), n=weeks*7, key=sid+'|'+mode+'|'; let sel='';
   let h='<div class="wk"><div class="wkh"><b>'+weeks+' ҳафталик календарь</b><span class="wkl"><i class="ok"></i>топширди <i class="bad"></i>топширмади <i class="ex"></i>имтиҳон</span></div><div class="wkgrid row" data-ck="'+sid+'|'+mode+'">';
   for(let i=n-1;i>=0;i--){const ds=addDays(TODAY,-i), r=rowOf(sid,ds), ex=exOn(xl,ds), dd=parse(ds), on=ui.cal===key+ds; let inner; if(on) sel=ds;
@@ -1402,15 +1401,15 @@ function barRow(name,p,label,color,av){return '<div class="bar"><div class="nm">
 function groupRings(gid){
   const st=groupStats(gid,addDays(TODAY,-30)), a=pct(st.att,st.attAll), l=pct(st.done,st.lesAll);
   return '<div class="stats">'+
-    stat('<span class="bigstar" style="background:var(--accent-soft);color:var(--accent)">'+ic('users')+'</span>','Ўқувчилар',String(studentsOf(gid).length),'шу гуруҳда')+
+    stat('<span class="bigstar" style="background:var(--accent-soft);color:var(--accent)">'+ic('users')+'</span>','Талабалар',String(studentsOf(gid).length),'шу гуруҳда')+
     stat(ring(a,a+'%',tone(a),'Давомат'),'Давомат',(st.attAll-st.att)+' марта','дарс қолдирилган · 30 кун')+
     stat(ring(l,l+'%',tone(l),'Дарс топшириш'),'Дарс топшириш',(st.lesAll-st.done)+' марта','топширилмаган · 30 кун')+
     '</div>';
 }
 function groupTable(gid,admin){
   const ids=studentsOf(gid), from=addDays(TODAY,-30);
-  if(!ids.length) return '<p class="empty">Бу гуруҳда ҳали ўқувчи йўқ.</p>';
-  let h='<div class="tablewrap"><table class="tbl"><thead><tr><th class="num">№</th><th>Ўқувчи</th><th class="num">Давомат</th><th class="num">Дарс топшириш</th><th class="num">Балл</th><th>Китоб ва дарс</th>'+(admin?'<th>Ота-она коди</th><th></th>':'')+'</tr></thead><tbody>';
+  if(!ids.length) return '<p class="empty">Бу гуруҳда ҳали талаба йўқ.</p>';
+  let h='<div class="tablewrap"><table class="tbl"><thead><tr><th class="num">№</th><th>Талаба</th><th class="num">Давомат</th><th class="num">Дарс топшириш</th><th class="num">Балл</th><th>Китоб ва дарс</th>'+(admin?'<th>Ота-она коди</th><th></th>':'')+'</tr></thead><tbody>';
   ids.forEach((s,i)=>{const st=S.students[s], p=stats(entriesOf(s,from));
     h+='<tr><td class="num">'+(i+1)+'</td><td><div class="cellname">'+avatar(st.name,'sm',st)+'<b>'+esc(st.name)+'</b></div></td>'+
       '<td class="num">'+(p.attAll?pill(pct(p.att,p.attAll)):'—')+'</td><td class="num">'+(p.lesAll?pill(pct(p.done,p.lesAll)):'—')+'</td>'+
@@ -1435,7 +1434,7 @@ function tParts(s){
   P.qu=cst('qu')+opts(s,'qu',[['y','Топширди','g',ic('check')],['n','Топширмади','c',ic('x')]],rw.qu);
   P.extra=function(n){const N=i=>n?(n+i)+'. ':''; return '<div class="q"><span class="lab">'+N(0)+'Китоб ва дарс</span>'+progBlock(s,st,1)+(st.book2?progBlock(s,st,2):'<div><button type="button" class="btn small" data-act="sbook2-add" data-sid="'+esc(s)+'">'+ic('plus')+'Иккинчи китоб қўшиш</button></div>')+'</div>'+
 '<div class="q"><span class="lab">'+N(1)+'Имтиҳон<small style="font-weight:500;color:var(--muted)"> · '+(d=>{const x=parse(d);return x.getDate()+'-'+MON[x.getMonth()]})(workDate(s))+' кунига ёзилади</small></span>'+examBlock(s,st)+'</div>'+
-'<div class="q"><label class="lab" for="tc-'+s+'">'+N(2)+'Ота-она учун кириш коди (4–6 рақам)</label><input class="codein" type="text" inputmode="numeric" maxlength="6" id="tc-'+s+'" data-act="scode" data-sid="'+esc(s)+'" value="'+esc(codeOf(s))+'"></div>'+
+'<div class="q"><label class="lab" for="tc-'+s+'">'+N(2)+'Ота-она коди (4–6 рақам)</label><input class="codein" type="text" inputmode="numeric" maxlength="6" id="tc-'+s+'" data-act="scode" data-sid="'+esc(s)+'" value="'+esc(codeOf(s))+'"></div>'+
 '<div class="q"><label class="lab" for="tp-'+s+'">'+N(3)+'Расми</label><div class="chips" style="align-items:center"><input type="file" accept="image/*" class="fhide" id="tp-'+s+'" data-act="sphoto" data-sid="'+esc(s)+'"><label for="tp-'+s+'" class="btn small">'+(st.photo?'Бошқа расм':'Расм танлаш')+'</label>'+(st.photo?'<button type="button" class="btn small" data-act="sphoto-del" data-sid="'+esc(s)+'">Расмни ўчириш</button>':'')+'</div></div>'+
 '<div class="q"><span class="lab">Хабарнома олаётган телефонлар: '+(Number(PUSHN[s])||0)+' та</span>'+((Number(PUSHN[s])||0)?'<div><button type="button" class="btn small" data-act="pushclr" data-sid="'+esc(s)+'">Ҳаммасини ўчириш</button> <small style="color:var(--muted)">Бегона телефон бўлса. Ота-она кейин яна ёқади.</small></div>':'')+'</div>'+
 '<div class="q"><label class="lab" for="tn-'+s+'">'+N(4)+'Исм-фамилияни ўзгартириш</label><div class="chips" style="align-items:center"><input type="text" id="tn-'+s+'" maxlength="80" autocomplete="off" enterkeyhint="done" value="'+esc(st.name)+'" style="flex:1;min-width:160px"><button type="button" class="btn small" data-act="sname" data-sid="'+esc(s)+'">'+ic('check')+'Сақлаш</button></div></div>'+
@@ -1493,8 +1492,8 @@ let LAY={}; try{LAY=JSON.parse(localStorage.getItem('kundalik-layout')||'{}')||{
 function laySave(){try{localStorage.setItem('kundalik-layout',JSON.stringify(LAY));}catch(e){}}
 function layOf(pg){ const def=LDEF[pg], cur=(Array.isArray(LAY[pg])?LAY[pg]:[]).filter(x=>x&&def.some(d=>d[0]===x.id)).map(x=>({id:x.id,s:SIZES.indexOf(x.s)>=0?x.s:12,h:!!x.h}));
   def.forEach(d=>{if(!cur.some(x=>x.id===d[0])) cur.push({id:d[0],s:d[1],h:false});}); return cur }
-function layBtn(){return '<button type="button" class="dedit rnoprint'+(ui.ledit?' on':'')+'" data-act="ledit" aria-pressed="'+!!ui.ledit+'">'+(ui.ledit?'✓ Тайёр':'⚙ Тартиб')+'</button>'}
-function layBanner(){return ui.ledit?'<div class="lban rnoprint"><b>Тартибни ўзгартириш</b><span>Блокни кўк чизиғидан (⠿) бармоқ билан ушлаб, хоҳлаган жойга суриб қўйинг. Ўнг четидаги кўк тутқични ушлаб чапга-ўнгга сурсангиз, блок кичраяди ёки катталашади. «Яшириш» кўринмайдиган қилади.</span><button type="button" class="btn small" data-act="lreset">Асл ҳолига қайтариш</button></div>':''}
+function layBtn(){return '<button type="button" class="dedit rnoprint'+(ui.ledit?' on':'')+'" data-act="ledit" aria-pressed="'+!!ui.ledit+'">'+(ui.ledit?'✓ Тайёр':'⚙ Жойлашув')+'</button>'}
+function layBanner(){return ui.ledit?'<div class="lban rnoprint"><b>Жойлашувни ўзгартириш</b><span>Блокни кўк чизиғидан (⠿) бармоқ билан ушлаб, хоҳлаган жойга суриб қўйинг. Ўнг четидаги кўк тутқични ушлаб чапга-ўнгга сурсангиз, блок кичраяди ёки катталашади. «Яшириш» кўринмайдиган қилади.</span><button type="button" class="btn small" data-act="lreset">Асл ҳолига қайтариш</button></div>':''}
 function layout(pg,W,cls){ const Ls=layOf(pg), ed=!!ui.ledit; let h='<div class="lay '+(cls||'')+(ed?' edit':'')+(LAY[pg]?'':' auto')+'">';
   Ls.forEach((x,i)=>{ if(W[x.id]===undefined) return; if(x.h&&!ed) return;
     const bt=(act,v,lab,txt,dis)=>'<button type="button" data-act="'+act+'" data-p="'+pg+'" data-w="'+x.id+'"'+(v!==null?' data-v="'+v+'"':'')+' aria-label="'+lab+'"'+(dis?' disabled':'')+'>'+txt+'</button>';
@@ -1551,7 +1550,7 @@ function viewReport(){
   ids.forEach(s=>{const st=S.students[s]; for(const id in S.days){const d=S.days[id]; if(d.gid!==st.gid||d.teacher||!inP(d.date)) continue; const r=d.rows&&d.rows[s]; if(!r) continue;
     if(r.a!=='a'){ if(r.ar==='y') les+=cnt(r,'ar'); if(r.qu==='y') lines+=cnt(r,'qu'); } if(r.ex==='pass'||r.ex==='repass') pass++; if(r.ex==='fail'||r.ex==='refail') fail++; }});
   const kr=(p,c)=>'<div class="kring" style="--p:'+p+';--c:'+c+'"><span>'+p+'%</span></div>';
-  let h='<div class="rpt"><div class="dtop"><div class="dhi"><h1>Ҳисобот</h1><small>Мадраса бўйича умумий ҳолат · '+(rp==='w'?'охирги 7 кун':rp==='m'?'охирги 30 кун':'бутун вақт')+(rg==='all'?'':' · '+esc(S.groups[rg].name))+'</small></div>'+
+  let h='<div class="rpt"><div class="dtop"><div class="dhi"><h1>Ҳисобот</h1><small>Мадраса бўйича ҳисобот · '+(rp==='w'?'охирги 7 кун':rp==='m'?'охирги 30 кун':'бутун вақт')+(rg==='all'?'':' · '+esc(S.groups[rg].name))+'</small></div>'+
     '<div class="dseg rnoprint" role="group" aria-label="Давр">'+[['w','Шу ҳафта'],['m','Шу ой'],['a','Бутун вақт']].map(o=>'<button type="button" data-act="rp" data-v="'+o[0]+'" class="'+(rp===o[0]?'on':'')+'" aria-pressed="'+(rp===o[0])+'">'+o[1]+'</button>').join('')+'</div>'+
     '<div class="dseg rnoprint" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>'<button type="button" data-act="rg" data-v="'+x+'" class="'+(rg===x?'on':'')+'" aria-pressed="'+(rg===x)+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'</button>').join('')+'</div>'+
     '<button type="button" class="dgold rnoprint" data-act="rprint">Ҳисоботни чоп этиш</button>'+layBtn()+'</div>'+layBanner();
@@ -1587,7 +1586,7 @@ function viewReport(){
     return ['cr',(nf>1?nf+' марта ':'')+'ўта олмади']; };
   const ord={prep:0,fail:1,refail:1,pass:2,repass:2};
   W.books='<div class="dcard"><div class="dch"><h2>Китоблар бўйича</h2><span class="rcnt mut">ўртача қаерга етишди</span></div>'+(bk||'<p class="empty">Китоб белгиланмаган.</p>')+'</div>';
-  W.exams='<div class="dcard"><div class="dch"><h2>Имтиҳонлар</h2></div><div class="rex3"><div class="wa"><b>'+c3.prep+'</b><small>тайёрланяпти</small></div><div class="bl"><b>'+c3.pass+'</b><small>ўтди</small></div><div class="cr"><b>'+c3.fail+'</b><small>ўта олмади</small></div></div>'+
+  W.exams='<div class="dcard"><div class="dch"><h2>Имтиҳонлар</h2></div><div class="rex3"><div class="wa"><b>'+c3.prep+'</b><small>тайёрланяпти</small></div><div class="bl"><b>'+c3.pass+'</b><small>топширди</small></div><div class="cr"><b>'+c3.fail+'</b><small>ўта олмади</small></div></div>'+
     (exS.length?exS.sort((a,b)=>ord[S.students[a].exam.s]-ord[S.students[b].exam.s]).slice(0,8).map(s=>{const st=S.students[s], x=exInfo(s); return '<div class="rexl">'+avatar(st.name,'sm',st)+'<span>'+esc(st.name)+'</span><em class="'+x[0]+'">'+x[1]+'</em></div>';}).join(''):'<p class="empty">Ҳозир ҳеч ким имтиҳонга тайёрланмаяпти.</p>')+'</div>';
   const T=[['mad','key','Мадраса кодлари','устоз коди, мадраса коди'],['codes','users','Ота-она кодлари','кўриш ва ўзгартириш'],['group','users','Гуруҳ қўшиш','янги гуруҳ очиш'],['books','book','Китоблар',books().length+' та китоб, дарс сони'],['file','check','Файлга сақлаш','барча маълумот захираси']];
   W.tiles='<div class="rtiles rnoprint">'+T.map(t=>'<button type="button" class="rtile'+(ui.rtile===t[0]?' on':'')+'" data-act="rtile" data-v="'+t[0]+'" aria-expanded="'+(ui.rtile===t[0])+'"><i>'+ic(t[1])+'</i><span><b>'+t[2]+'</b><small>'+t[3]+'</small></span></button>').join('')+'</div>';
@@ -1637,7 +1636,7 @@ function viewTeacher(){
   });
   if(!ui.noAdd) h+=addStudentForm(tg);
   h+='<section class="hero"><div><h1>Бугунги дарсни <em>белгиланг</em></h1><p>Талабанинг исмини босинг ва белгиланг: келдими, араб тили ва Қуръон дарсини топширдими. Ота-она буни дарҳол кўради.</p></div>'+
-    '<div class="side"><div class="ringbox">'+ring(p,marked+'/'+ids.length,'gold','Белгиланган ўқувчилар')+'<div><b>Кунлик журнал</b><small>'+esc(nice(ui.date))+'</small></div></div></div></section>';
+    '<div class="side"><div class="ringbox">'+ring(p,marked+'/'+ids.length,'gold','Белгиланган талабалар')+'<div><b>Кунлик журнал</b><small>'+esc(nice(ui.date))+'</small></div></div></div></section>';
   h+=whoPanel()+saveReminder();
   h+='<section class="panel"><div class="controls">'+
     '<div class="field grow"><label for="tg">Гуруҳ</label><select id="tg" data-act="group">'+tg.map(x=>'<option value="'+x+'"'+(x===ui.gid?' selected':'')+'>'+esc(S.groups[x].name)+' ('+studentsOf(x).length+')</option>').join('')+'</select></div>'+
@@ -1675,7 +1674,7 @@ const stateText=a=>a.state==='a'?'Дарсга келмади':!a.n?'Келди,
 const SITE_URL='https://davlatkhodzhaev-ui.github.io/kundalik/';
 /* two separate texts (owner 2026-12-10): the teachers' one has both codes and must not go into a group; the parents' one has no code */
 function madMsg(x){return 'Электрон кундалик — УСТОЗЛАР УЧУН (гуруҳга ташламанг)\nМадраса: '+x.name+'\nМадраса коди: '+x.code+'\nУстоз коди: '+x.teacher+'\n\nИлова: '+SITE_URL}
-function madMsgP(x){return 'Электрон кундалик\nМадраса: '+x.name+'\nФарзандингиз кодини устоздан сўранг.\n\nИлова: '+SITE_URL}
+function madMsgP(x){return 'Электрон кундалик\nМадраса: '+x.name+'\nОта-она кодини устоздан сўранг.\n\nИлова: '+SITE_URL}
 function madShare(x,small){const c=small?'btn small':'btn';
   return '<div class="note warn" style="margin-top:10px"><b>Устозлар учун</b> (иккала код). Буни гуруҳга ташламанг — фақат устозга алоҳида юборинг.</div><div class="chips"><button class="'+c+'" type="button" data-act="mcopy" data-mid="'+x.id+'">'+ic('check')+'Нусха олиш</button><a class="'+c+'" target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(SITE_URL)+'&text='+encodeURIComponent(madMsg(x))+'">Telegram</a></div>'+
     '<div class="note" style="margin-top:10px"><b>Ота-оналар учун</b> (кодсиз). Гуруҳга ташласа бўлади.</div><div class="chips"><button class="'+c+'" type="button" data-act="mcopyp" data-mid="'+x.id+'">'+ic('check')+'Нусха олиш</button><a class="'+c+'" target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(SITE_URL)+'&text='+encodeURIComponent(madMsgP(x))+'">Telegram</a></div>';}
@@ -1722,7 +1721,7 @@ function viewParent(){
   h+='</section>';
   h+='<section class="panel">'+booksBlock(st)+'</section>';
   h+=pushAsk()+pushPanel();
-  if(auth&&auth.role==='ota-ona') h+='<section class="panel"><h2>'+ic('plus')+'Яна бир фарзандни қўшиш<small>бир аккаунтда ҳамма фарзандларингиз</small></h2><form data-form="addchild" class="controls"><div class="field grow"><label for="ac-c">Фарзанд коди</label><input type="text" id="ac-c" name="code" inputmode="numeric" maxlength="6" placeholder="4–6 та рақам" required></div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></form></section>';
+  if(auth&&auth.role==='ota-ona') h+='<section class="panel"><h2>'+ic('plus')+'Яна бир фарзандни қўшиш<small>шу телефонда ҳамма фарзандларингиз</small></h2><form data-form="addchild" class="controls"><div class="field grow"><label for="ac-c">Ота-она коди</label><input type="text" id="ac-c" name="code" inputmode="numeric" maxlength="6" placeholder="4–6 та рақам" required></div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></form></section>';
   if(days.length>=2&&days[0].agg.state==='a'&&days[1].agg.state==='a') h+='<div class="note crit"><b>Эътибор беринг.</b> '+esc(st.name)+' кетма-кет 2 кун дарсга келмади.</div>';
   else if(days.length>=2&&days[0].agg.state==='n'&&days[1].agg.state==='n') h+='<div class="note crit"><b>Эътибор беринг.</b> '+esc(st.name)+' кетма-кет 2 кун бирорта дарсини топширмади.</div>';
   h+='<div class="stats">'+
@@ -1785,21 +1784,21 @@ function viewAdmin(part){
   const total=stats([].concat.apply([],sids.map(s=>entriesOf(s,from))));
   const aP=pct(total.att,total.attAll), lP=pct(total.done,total.lesAll);
   const nb=sids.filter(s=>(S.groups[S.students[s].gid]||{}).kind==='b').length, nd=sids.filter(s=>(S.groups[S.students[s].gid]||{}).kind==='d').length;
-  let h='<section class="hero"><div><h1>Мадраса бўйича <em>умумий ҳолат</em></h1><p>Ётоқда қоладиган ва келиб кетадиган ўқувчилар алоҳида жадвалда. Ким орқада қоляпти, ким энг фаол, шу ерда кўринади.</p></div></section>';
+  let h='<section class="hero"><div><h1>Мадраса бўйича <em>ҳисобот</em></h1><p>Ётоқда қоладиган ва келиб кетадиган талабалар алоҳида жадвалда. Ким орқада қоляпти, ким энг фаол, шу ерда кўринади.</p></div></section>';
   h+='<div class="stats">'+
-    stat('<span class="bigstar" style="background:var(--accent-soft);color:var(--accent)">'+ic('users')+'</span>','Жами ўқувчилар',String(sids.length),nb+' таси ётоқда · '+nd+' таси келиб кетади')+
+    stat('<span class="bigstar" style="background:var(--accent-soft);color:var(--accent)">'+ic('users')+'</span>','Жами талабалар',String(sids.length),nb+' таси ётоқда · '+nd+' таси келиб кетади')+
     stat(ring(aP,aP+'%',tone(aP),'Умумий давомат'),'Давомат',(total.attAll-total.att)+' марта','дарс қолдирилган · 30 кун')+
     stat(ring(lP,lP+'%',tone(lP),'Дарс топшириш'),'Дарс топшириш',(total.lesAll-total.done)+' марта','топширилмаган · 30 кун')+
     '</div>';
   // the two (or more) group tables
   gids.forEach(gid=>{const g=S.groups[gid], st=groupStats(gid,from), a=pct(st.att,st.attAll), l=pct(st.done,st.lesAll);
-    h+='<section class="panel"><h2>'+ic(g.kind==='b'?'bed':g.kind==='d'?'walk':'users')+esc(g.name)+'<small>'+studentsOf(gid).length+' ўқувчи</small></h2>'+
+    h+='<section class="panel"><h2>'+ic(g.kind==='b'?'bed':g.kind==='d'?'walk':'users')+esc(g.name)+'<small>'+studentsOf(gid).length+' талаба</small></h2>'+
       '<div class="chips" style="margin-bottom:14px"><span class="chip '+tone(a)+'">Давомат '+a+'%</span><span class="chip '+tone(l)+'">Дарс топшириш '+l+'%</span></div>'+groupTable(gid,true)+'</section>';});
   // attention + top
   const warn=[];
   sids.forEach(s=>{const dd=byDay(entriesOf(s)).slice(0,5); const ab=dd.filter(d=>dayAgg(d.list).state==='a').length; let ns=0; dd.forEach(d=>d.list.forEach(e=>{if(e.r.l==='n'&&e.r.a!=='a') ns++;})); if(ab>=2||ns>=5) warn.push({s:s,ab:ab,ns:ns});});
   h+='<div class="two"><section class="panel" id="attn"><h2>'+ic('bell')+'Эътибор талаб қилади<small>охирги 5 дарс куни</small></h2>';
-  if(!warn.length) h+='<p class="empty">Ҳозирча орқада қолаётган ўқувчи йўқ.</p>';
+  if(!warn.length) h+='<p class="empty">Ҳозирча орқада қолаётган талаба йўқ.</p>';
   else{h+='<div class="people">';warn.forEach(w=>{const st=S.students[w.s];
     h+='<div class="person">'+avatar(st.name,'',st)+'<div class="nm"><b>'+esc(st.name)+'</b><span>'+esc((S.groups[st.gid]||{}).name||'')+'</span></div><div class="chips">'+(w.ab>=2?'<span class="chip crit">'+ic('x')+w.ab+' кун келмади</span>':'')+(w.ns>=5?'<span class="chip warn">'+ic('book')+w.ns+' дарсни топширмади</span>':'')+'</div></div>';});h+='</div>';}
   h+='</section><section class="panel"><h2>'+ic('cup')+'Энг кўп дарс топширганлар<small>рейтинг балли бўйича</small></h2>';
@@ -1808,14 +1807,14 @@ function viewAdmin(part){
   if(!top.length) h+='<p class="empty">Ҳали дарс белгиланмаган.</p>';
   else{const mx=sc[top[0]]; h+='<div class="bars">'+top.map(s=>barRow(S.students[s].name,sc[s]/mx*100,sc[s]+' балл','gold',avatar(S.students[s].name,'sm',S.students[s]))).join('')+'</div>';}
   h+='</section></div>';
-  h+='<div class="two"><section class="panel"><h2>'+ic('chart')+'Кунлик давомат<small>%, барча ўқувчилар</small></h2>'+dayColumns()+'</section>';
+  h+='<div class="two"><section class="panel"><h2>'+ic('chart')+'Кунлик давомат<small>%, барча талабалар</small></h2>'+dayColumns()+'</section>';
   if(part==='report') return h+'</div>';
   h+=admCodes()+'</div>';
   h+=admGroup()+admBooks()+admExport()+sampleBlock();
   return h;
 }
 function sampleBlock(){ let h='';
-  if(!net) h+='<section class="panel"><h2>Намуна маълумотлар</h2><p class="empty" style="margin-bottom:12px">Синов учун 30 та ўйлаб топилган ўқувчи (10 ётоқда, 20 келиб кетади) ва 3 устоз. Тугмани боссангиз, базадаги ҳозирги ҳамма ёзувлар ўчиб, ўрнига шу намуна ёзилади ва ўзгаришлар сақланадиган бўлади.</p>'+
+  if(!net) h+='<section class="panel"><h2>Намуна маълумотлар</h2><p class="empty" style="margin-bottom:12px">Синов учун 30 та ўйлаб топилган талаба (10 ётоқда, 20 келиб кетади) ва 3 устоз. Тугмани боссангиз, базадаги ҳозирги ҳамма ёзувлар ўчиб, ўрнига шу намуна ёзилади ва ўзгаришлар сақланадиган бўлади.</p>'+
     (ui.reset?'<div class="chips"><button class="btn danger" type="button" data-act="reset-yes">Ҳа, ҳаммасини ўчириб қайта юкла</button><button class="btn" type="button" data-act="reset-no">Йўқ</button></div>':'<button class="btn" type="button" data-act="reset"'+(busy?' disabled':'')+'>Намунани қайта юклаш</button>')+'</section>';
   return h;
 }
@@ -1837,11 +1836,11 @@ function viewRoom(){
   else if(ui.rf!=='all') ids=ids.filter(s=>(S.groups[S.students[s].gid]||{}).kind===ui.rf);
   const rows=ids.map(s=>{const l=entriesOf(s,from);const x=stats(l);return {s:s,b:score(l),g:x.attAll?x.att/x.attAll:0};}).sort((a,b)=>b.b-a.b||b.g-a.g||S.students[a.s].name.localeCompare(S.students[b.s].name,'uz'));
   const mine=auth&&auth.role==='ota-ona'?(auth.sids||[]):[];
-  let h='<section class="hero"><div><h1>Умумий ҳолат: <em>ким қандай ўқияпти</em></h1><p>Охирги 30 кунлик балл бўйича рейтинг. Энг яхши ўқиётган ўқувчи биринчи ўринда.</p></div></section>';
+  let h='<section class="hero"><div><h1>Умумий ҳолат: <em>ким қандай ўқияпти</em></h1><p>Охирги 30 кунлик балл бўйича рейтинг. Энг яхши ўқиётган талаба биринчи ўринда.</p></div></section>';
   h+='<section class="panel"><div class="roomtop"><div class="seg2" role="group" aria-label="Гуруҳ">'+[['all','Ҳаммаси'],['b','Ётоқда қоладиганлар'],['d','Келиб кетадиганлар']].concat(hasOther?[['o','Бошқа']]:[]).map(o=>'<button type="button" class="'+(ui.rf===o[0]?'on':'')+'" aria-pressed="'+(ui.rf===o[0])+'" data-act="rf" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
     '<div class="legend" style="margin:0"><span><i class="lgd" data-s="✓" aria-hidden="true" style="background:var(--good);border-radius:50%"></i>яхши</span><span><i class="lgd" data-s="–" aria-hidden="true" style="background:var(--warn);border-radius:50%"></i>ўртача</span><span><i class="lgd" data-s="✕" aria-hidden="true" style="background:var(--crit);border-radius:50%"></i>суст</span><span><i class="lgd" data-s="" aria-hidden="true" style="background:var(--track);border-radius:50%"></i>маълумот йўқ</span></div></div>'+
-    '<p class="rules"><b>Рейтинг қандай ҳисобланади:</b> ҳар бир топширилган дарс учун 10 балл (Қуръонда ҳар 15 қатор — 10 балл); икки фанли талабада балл иккига бўлинади, шунда бир фанли ва икки фанли талабалар тенг беллашади. Топширилмаган ёки қолдирилган дарсга балл берилмайди. Баллар тенг бўлса, давомати яхши ўқувчи олдинда туради. Шарикчалар охирги 5 дарс кунини кўрсатади. Батафсил кўрсаткичларни кўриш учун исмни босинг.</p></section>';
-  if(!rows.length) return h+'<section class="panel"><p class="empty">Бу гуруҳда ҳали ўқувчи йўқ.</p></section>';
+    '<p class="rules"><b>Рейтинг қандай ҳисобланади:</b> ҳар бир топширилган дарс учун 10 балл (Қуръонда ҳар 15 қатор — 10 балл); икки фанли талабада балл иккига бўлинади, шунда бир фанли ва икки фанли талабалар тенг беллашади. Топширилмаган ёки қолдирилган дарсга балл берилмайди. Баллар тенг бўлса, давомати яхши талаба олдинда туради. Нуқталар охирги 5 дарс кунини кўрсатади. Батафсил кўрсаткичларни кўриш учун исмни босинг.</p></section>';
+  if(!rows.length) return h+'<section class="panel"><p class="empty">Бу гуруҳда ҳали талаба йўқ.</p></section>';
   h+='<section class="panel"><div class="rlist">'; let zprev=-9;
   rows.forEach((r,i)=>{const st=S.students[r.s], open=ui.open===r.s, top=i<3?' top t'+(i+1):' top', tt=rows.length>4?(i-3)/(rows.length-4):0, zn=i<3?-1:tt<0.34?0:tt<0.67?1:2, zc=['#12925f','#c98a0a','#c93838'][zn], rc=i<3?'':' style="background:'+zc+'"';
     if(i===0) h+='<div style="display:flex;align-items:center;gap:8px;padding:4px 4px 6px;font-weight:700;font-size:13px;color:var(--blue)"><i style="width:10px;height:10px;border-radius:50%;background:var(--blue)"></i>Аъло<span style="flex:1;height:1px;background:var(--blue);opacity:.35"></span></div>';
@@ -1864,7 +1863,7 @@ function viewLogin(){
   const r=ui.lrole, ts=teachers();
   h+='<section class="panel login"><h2>'+ic(r==='ustoz'?'book':r==='ota-ona'?'users':r==='hujra'?'cup':'chart')+(r==='hujra'?'Умумий ҳолатга кириш':RNAME[r]+' сифатида кириш')+'</h2><form data-form="login" class="stack" style="gap:14px">';
   if(r==='ustoz'&&net) h+='<div class="field"><label for="lg-m">Мадраса коди</label><input type="text" id="lg-m" name="mcode" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="мадрасангиз коди" value="'+esc(MCODE)+'" required></div>';
-  const LB={'ota-ona':['Фарзандингиз коди',6,'устоз берган код'],'hujra':[net?'Мадраса коди':'Ҳолат коди',6,'мадраса коди'],'ega':['Эгаси коди',8,'8 та рақам'],'ustoz':[net?'Устоз коди':'Кириш коди',8,net?'устоз коди':'4 та рақам']}[r]||['Кириш коди',8,''];
+  const LB={'ota-ona':['Ота-она коди',6,'устоз берган код'],'hujra':[net?'Мадраса коди':'Ҳолат коди',6,'мадраса коди'],'ega':['Эга коди',8,'8 та рақам'],'ustoz':[net?'Устоз коди':'Кириш коди',8,net?'устоз коди':'4 та рақам']}[r]||['Кириш коди',8,''];
   h+='<div class="field"><label for="lg-c">'+LB[0]+'</label><input type="text" id="lg-c" name="code" inputmode="numeric" autocomplete="off" maxlength="'+LB[1]+'" placeholder="'+LB[2]+'"'+(r==='hujra'&&net?' value="'+esc(MCODE)+'"':'')+' required></div>';
   if(ui.lerr) h+='<div class="note crit">'+esc(ui.lerr)+'</div>';
   h+='<div class="chips"><button class="btn primary" type="submit">Кириш</button><button class="btn" type="button" data-act="lback">Орқага</button></div></form>'+
@@ -1872,7 +1871,7 @@ function viewLogin(){
   return h;
 }
 function emptyState(){
-  return '<section class="panel"><h2>Ҳали маълумот йўқ</h2><p class="empty" style="margin-bottom:14px">Устоз гуруҳ ва ўқувчиларни қўшгандан кейин бу ерда маълумот чиқади.</p>'+(auth&&auth.role==='rahbar'?'<div class="chips"><a class="btn primary" href="#rahbar">'+ic('plus')+'Гуруҳ қўшиш</a><button class="btn" type="button" data-act="reset-yes">Намуна маълумотларни юклаш</button></div>':'')+'</section>';
+  return '<section class="panel"><h2>Ҳали маълумот йўқ</h2><p class="empty" style="margin-bottom:14px">Устоз гуруҳ ва талабаларни қўшгандан кейин бу ерда маълумот чиқади.</p>'+(auth&&auth.role==='rahbar'?'<div class="chips"><a class="btn primary" href="#rahbar">'+ic('plus')+'Гуруҳ қўшиш</a><button class="btn" type="button" data-act="reset-yes">Намуна маълумотларни юклаш</button></div>':'')+'</section>';
 }
 
 /* ---------- render ---------- */
@@ -2009,7 +2008,7 @@ document.addEventListener('click',e=>{
     if(v!==st.name){putDoc('students',sid,Object.assign({},st,{name:v}),()=>toast('Исм ўзгартирилди: '+v));} else toast('Исм ўзгармаган.');}
   else if(act==='del'){ui.del=sid;render(true);}
   else if(act==='del-no'){ui.del=null;render(true);}
-  else if(act==='del-yes'){ui.del=null;delDoc('students',sid,()=>toast('Ўқувчи рўйхатдан ўчирилди.'));}
+  else if(act==='del-yes'){ui.del=null;delDoc('students',sid,()=>toast('Талаба рўйхатдан ўчирилди.'));}
   else if(act==='reset'){ui.reset=true;render(true);}
   else if(act==='reset-no'){ui.reset=false;render(true);}
   else if(act==='reset-yes'){ui.reset=false;seed();}
@@ -2147,7 +2146,7 @@ function submitForm(e){
     }
     if(f.dataset.form==='addchild'){
       const sid=Object.keys(S.students).find(x=>codeOf(x)===code);
-      if(!sid) toast('Бундай кодли ўқувчи топилмади. Кодни раҳбардан сўранг.');
+      if(!sid) toast('Бундай кодли талаба топилмади. Кодни устоздан сўранг.');
       else{ if(auth.sids.indexOf(sid)<0) auth.sids.push(sid); ui.sid=sid; saveAuth(); toast(S.students[sid].name+' қўшилди.'); }
       render(true); return;
     }
