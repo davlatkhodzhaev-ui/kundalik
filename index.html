@@ -801,6 +801,17 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 body.kb header.top{position:static}
 body.kb .pnav{display:none}
 body.kb:has(.pnav) #app{padding-bottom:24px}
+
+/* ---------- stage 5 ---------- */
+/* Ў12: no day after today */
+.ddate>button[disabled],.btn[data-act="day"][disabled]{opacity:.35;cursor:default}
+/* К26: topic and homework on two lines */
+textarea[data-act="dayfield"]{width:100%;resize:vertical;min-height:56px;font:inherit;line-height:1.35}
+/* calendar words were 8 px on phones */
+@media (max-width:620px){.wm{font-size:9.5px}.wm.tall{font-size:9.5px}}
+/* К9: our own photo button instead of the phone's Russian file button */
+.fhide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.fhide:focus-visible+label{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -892,7 +903,9 @@ const DOW=['Якшанба','Душанба','Сешанба','Чоршанба'
 const DOW2=['Ду','Се','Чо','Па','Жу','Ша','Як'];
 const MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 const nice=s=>{const d=parse(s);return d.getDate()+'-'+MON[d.getMonth()]+', '+DOW[d.getDay()].toLowerCase()};
-let TODAY=iso(new Date());
+/* T9: «бугун» is the day in Bishkek (UTC+6, no summer time), the same rule the server uses, whatever the phone's own time zone */
+const bkToday=()=>{const d=new Date(Date.now()+6*36e5); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');};
+let TODAY=bkToday();
 const ROLES=['ustoz','ota-ona','rahbar','hujra','hisobot','ega'];
 const ALLOW={'rahbar':['ustoz','ota-ona','hujra','hisobot'],'ustoz':['ustoz','ota-ona','hujra','hisobot'],'ota-ona':['ota-ona','hujra'],'hujra':['hujra'],'ega':['ega']};
 const RNAME={'ustoz':'Устоз','ota-ona':'Ота-она','rahbar':'Устоз','hujra':'Умумий ҳолат','hisobot':'Ҳисобот','ega':'Мадрасалар эгаси'};
@@ -916,7 +929,7 @@ try{ const k=JSON.parse(sessionStorage.getItem('kundalik-ui')||'{}'); ['ptab','t
 let dirty=false, refocus=null, toastTimer=null;
 /* ---------- server ---------- */
 const API='https://zgpicquoidqomtoygfuz.supabase.co/functions/v1/api';
-let net=false, tok=null, refT=null, sendQ=Promise.resolve(), pendingWrites=0, pushOn=null, swOk=false;
+let offNow=false, net=false, tok=null, refT=null, sendQ=Promise.resolve(), pendingWrites=0, pushOn=null, swOk=false;
 /* the Play app opens the page with the referrer android-app://uz.madrasa.kundalik; the mark is kept for this tab only
    (sessionStorage), so the same phone's Chrome, which shares the site's storage, is not taken for the app */
 let IN_APP=false; try{ if(String(document.referrer).indexOf('android-app://uz.madrasa.kundalik')===0) sessionStorage.setItem('kundalik-app','1'); IN_APP=sessionStorage.getItem('kundalik-app')==='1'; }catch(e){}
@@ -1321,10 +1334,10 @@ function shrink(file){return new Promise((res,rej)=>{const img=new Image(), u=UR
   img.onload=()=>{try{const n=160,c=document.createElement('canvas');c.width=n;c.height=n;const m=Math.min(img.width,img.height);
     c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/3,m,m,0,0,n,n);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82));}catch(e){rej(e);}};
   img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'));}; img.src=u;});}
-function photoField(pre){return '<div class="field"><label for="'+pre+'-ph">Расми (ихтиёрий)</label><div class="chips" style="align-items:center"><span data-phprev>'+(ui.newPhoto?'<img class="av" src="'+ui.newPhoto+'" alt="">':'')+'</span><input type="file" accept="image/*" id="'+pre+'-ph" data-act="newphoto" style="max-width:100%"></div></div>';}
+function photoField(pre){return '<div class="field"><label for="'+pre+'-ph">Расми (ихтиёрий)</label><div class="chips" style="align-items:center"><span data-phprev>'+(ui.newPhoto?'<img class="av" src="'+ui.newPhoto+'" alt="">':'')+'</span><input type="file" accept="image/*" class="fhide" id="'+pre+'-ph" data-act="newphoto"><label for="'+pre+'-ph" class="btn small">'+(ui.newPhoto?'Бошқа расм':'Расм танлаш')+'</label></div></div>';}
 function avatar(name,cls,stu){
   name=String(name||'?'); const ph=stu?(stu.photo||''):''; if(ph) return '<img class="av '+(cls||'')+'" src="'+esc(ph)+'" alt="">';
-  const parts=name.trim().split(/\s+/); const ini=(parts[0][0]||'')+(parts[1]?parts[1][0]:'');
+  const ini=initials(name);
   let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))>>>0;
   return '<span class="av '+(cls||'')+'" style="background:linear-gradient(135deg,'+HUES[h%HUES.length][0]+','+HUES[h%HUES.length][1]+')" aria-hidden="true">'+esc(ini.toUpperCase())+'</span>';
 }
@@ -1394,24 +1407,24 @@ function tParts(s){
   P.extra=function(n){const N=i=>n?(n+i)+'. ':''; return '<div class="q"><span class="lab">'+N(0)+'Китоб ва дарс</span>'+progBlock(s,st,1)+(st.book2?progBlock(s,st,2):'<div><button type="button" class="btn small" data-act="sbook2-add" data-sid="'+esc(s)+'">'+ic('plus')+'Иккинчи китоб қўшиш</button></div>')+'</div>'+
 '<div class="q"><span class="lab">'+N(1)+'Имтиҳон<small style="font-weight:500;color:var(--muted)"> · '+(d=>{const x=parse(d);return x.getDate()+'-'+MON[x.getMonth()]})(workDate(s))+' кунига ёзилади</small></span>'+examBlock(s,st)+'</div>'+
 '<div class="q"><label class="lab" for="tc-'+s+'">'+N(2)+'Ота-она учун кириш коди (4–6 рақам)</label><input class="codein" type="text" inputmode="numeric" maxlength="6" id="tc-'+s+'" data-act="scode" data-sid="'+esc(s)+'" value="'+esc(codeOf(s))+'"></div>'+
-'<div class="q"><label class="lab" for="tp-'+s+'">'+N(3)+'Расми</label><div class="chips" style="align-items:center"><input type="file" accept="image/*" id="tp-'+s+'" data-act="sphoto" data-sid="'+esc(s)+'" style="max-width:100%">'+(st.photo?'<button type="button" class="btn small" data-act="sphoto-del" data-sid="'+esc(s)+'">Расмни ўчириш</button>':'')+'</div></div>'+
+'<div class="q"><label class="lab" for="tp-'+s+'">'+N(3)+'Расми</label><div class="chips" style="align-items:center"><input type="file" accept="image/*" class="fhide" id="tp-'+s+'" data-act="sphoto" data-sid="'+esc(s)+'"><label for="tp-'+s+'" class="btn small">'+(st.photo?'Бошқа расм':'Расм танлаш')+'</label>'+(st.photo?'<button type="button" class="btn small" data-act="sphoto-del" data-sid="'+esc(s)+'">Расмни ўчириш</button>':'')+'</div></div>'+
 '<div class="q"><span class="lab">Хабарнома олаётган телефонлар: '+(Number(PUSHN[s])||0)+' та</span>'+((Number(PUSHN[s])||0)?'<div><button type="button" class="btn small" data-act="pushclr" data-sid="'+esc(s)+'">Ҳаммасини ўчириш</button> <small style="color:var(--muted)">Бегона телефон бўлса. Ота-она кейин яна ёқади.</small></div>':'')+'</div>'+
-'<div class="q"><label class="lab" for="tn-'+s+'">'+N(4)+'Исм-фамилияни ўзгартириш</label><div class="chips" style="align-items:center"><input type="text" id="tn-'+s+'" value="'+esc(st.name)+'" style="flex:1;min-width:160px"><button type="button" class="btn small" data-act="sname" data-sid="'+esc(s)+'">'+ic('check')+'Сақлаш</button></div></div>'+
+'<div class="q"><label class="lab" for="tn-'+s+'">'+N(4)+'Исм-фамилияни ўзгартириш</label><div class="chips" style="align-items:center"><input type="text" id="tn-'+s+'" maxlength="80" autocomplete="off" enterkeyhint="done" value="'+esc(st.name)+'" style="flex:1;min-width:160px"><button type="button" class="btn small" data-act="sname" data-sid="'+esc(s)+'">'+ic('check')+'Сақлаш</button></div></div>'+
 '<div class="q"><span class="lab">'+N(5)+'Талабани ўчириш</span>'+(ui.del===s?'<div class="note crit" style="margin:0 0 8px">'+esc(st.name)+' рўйхатдан бутунлай ўчирилади. Уни қайтариб бўлмайди.</div><div class="chips"><button class="btn small danger" type="button" data-act="del-yes" data-sid="'+esc(s)+'">Ҳа, ўчириш</button><button class="btn small" type="button" data-act="del-no">Йўқ, қолсин</button></div>':'<div><button class="btn small danger" type="button" data-act="del" data-sid="'+esc(s)+'">'+ic('x')+'Талабани ўчириш</button></div>')+'</div>';};
   return P;
 }
 function addStudentForm(tg){ let h='';
   h+='<section class="panel"><h2>'+ic('plus')+'Янги талаба қўшиш</h2><form data-form="student" class="stack" style="gap:12px">'+
     '<div class="field"><label for="ts-g">Гуруҳи</label><select id="ts-g" name="gid">'+tg.map(x=>'<option value="'+x+'"'+(x===ui.gid?' selected':'')+'>'+esc(S.groups[x].name)+'</option>').join('')+'</select></div>'+
-    '<div class="field"><label for="ts-n">Исм-фамилия</label><input type="text" id="ts-n" name="name" required></div>'+bookFields('ts')+
-    '<div class="field"><label for="ts-p">Ота-онаси</label><input type="text" id="ts-p" name="parent" placeholder="Исми ва телефони"></div>'+photoField('ts')+
+    '<div class="field"><label for="ts-n">Исм-фамилия</label><input type="text" id="ts-n" name="name" maxlength="80" autocomplete="off" enterkeyhint="next" required></div>'+bookFields('ts')+
+    '<div class="field"><label for="ts-p">Ота-онаси</label><input type="text" id="ts-p" name="parent" maxlength="120" autocomplete="off" enterkeyhint="next" placeholder="Исми ва телефони"></div>'+photoField('ts')+
     '<div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></div></form></section>';
   return h;
 }
 function admGroup(){ let h='';
   h+='<div class="two">'+
     '<section class="panel"><h2>'+ic('plus')+'Гуруҳ қўшиш</h2><form data-form="group" class="stack" style="gap:12px">'+
-    '<div class="field"><label for="ag-n">Гуруҳ номи</label><input type="text" id="ag-n" name="name" required></div>'+
+    '<div class="field"><label for="ag-n">Гуруҳ номи</label><input type="text" id="ag-n" name="name" maxlength="80" autocomplete="off" enterkeyhint="done" required></div>'+
     '<div class="field"><label for="ag-k">Тури</label><select id="ag-k" name="kind"><option value="b">Ётоқда қоладиганлар</option><option value="d">Келиб кетадиганлар</option><option value="">Бошқа</option></select></div>'+
     '<div class="field"><label for="ag-t">Устозлар (вергул билан ажратинг)</label><input type="text" id="ag-t" name="teachers" value="'+esc(teachers().join(', '))+'"></div>'+
     '<div><button class="btn primary" type="submit">'+ic('plus')+'Қўшиш</button></div></form></section></div>';
@@ -1441,7 +1454,7 @@ function progShort(st){ if(!st||!st.book) return 'Китоб белгиланм�
 function attnList(sids){const warn=[]; sids.forEach(s=>{const dd=byDay(entriesOf(s)).slice(0,5); const ab=dd.filter(d=>dayAgg(d.list).state==='a').length; let ns=0; dd.forEach(d=>d.list.forEach(e=>{if(e.r.l==='n'&&e.r.a!=='a') ns++;})); if(ab>=2||ns>=5) warn.push({s:s,ab:ab,ns:ns});}); return warn}
 function zoneOf(sid){ const from=addDays(TODAY,-30), rows=Object.keys(S.students).map(x=>{const l=entriesOf(x,from),q=stats(l);return {s:x,b:score(l),g:q.attAll?q.att/q.attAll:0};}).sort((a,b)=>b.b-a.b||b.g-a.g||S.students[a.s].name.localeCompare(S.students[b.s].name,'uz'));
   const i=rows.findIndex(r=>r.s===sid); if(i<0) return null; const tt=rows.length>4?(i-3)/(rows.length-4):0, zn=i<3?-1:tt<0.34?0:tt<0.67?1:2; return {i:i,b:rows[i].b,z:['Аъло','Яхши','Ўртача','Суст'][zn+1]} }
-function groupDayFields(gid){const d=dayOf(gid,ui.date)||{}; return '<div class="q"><span class="lab">Гуруҳнинг дарси · '+esc(nice(ui.date))+'</span><div class="controls"><div class="field grow"><label for="tt">Нима ўтилди</label><input type="text" id="tt" data-act="dayfield" data-f="topic" value="'+esc(d.topic||'')+'" placeholder="Дарс мавзуси"></div><div class="field grow"><label for="th">Уйга вазифа</label><input type="text" id="th" data-act="dayfield" data-f="hw" value="'+esc(d.hw||'')+'" placeholder="Ота-она ҳам кўради"></div></div></div>'}
+function groupDayFields(gid){const d=dayOf(gid,ui.date)||{}; return '<div class="q"><span class="lab">Гуруҳнинг дарси · '+esc(nice(ui.date))+'</span><div class="controls"><div class="field grow"><label for="tt">Нима ўтилди</label><textarea id="tt" rows="2" maxlength="300" enterkeyhint="done" data-act="dayfield" data-f="topic" placeholder="Дарс мавзуси">'+esc(d.topic||'')+'</textarea></div><div class="field grow"><label for="th">Уйга вазифа</label><textarea id="th" rows="2" maxlength="300" enterkeyhint="done" data-act="dayfield" data-f="hw" placeholder="Ота-она ҳам кўради">'+esc(d.hw||'')+'</textarea></div></div></div>'}
 
 /* ---------- tablet: user-arranged blocks (saved on this device) ---------- */
 const LDEF={t:[['kpis',12],['list',4],['detail',8]],td:[['hero',12],['cal',7],['books',5],['mark',12]],r:[['kpis',12],['chart',7],['attn',5],['table',12],['books',7],['exams',5],['tiles',12]]};
@@ -1469,7 +1482,7 @@ function viewTeacherTab(){
   if(ids.indexOf(ui.topen)<0) ui.topen=ids[0]||null;
   const sel=ui.topen, wd=parse(ui.date), all=tg.reduce((a,g)=>a+studentsOf(g).length,0);
   let h=whoPanel()+saveReminder()+'<div class="dtop"><div class="dhi"><h1>Ассалому алайкум, устоз</h1><small>'+(ui.date===TODAY?'Бугун':esc(nice(ui.date))+':')+' '+n+' талабадан '+marked+' таси белгиланди</small></div>'+
-    '<div class="ddate"><button type="button" data-act="day" data-v="-1" aria-label="Олдинги кун">‹</button><label class="dpickd"><span>'+wd.getDate()+'-'+MON[wd.getMonth()]+', '+DOW[wd.getDay()].toLowerCase()+'</span><input type="date" data-act="date" value="'+ui.date+'" aria-label="Санани танлаш"></label><button type="button" data-act="day" data-v="1" aria-label="Кейинги кун">›</button>'+(ui.date!==TODAY?'<button type="button" class="dtoday" data-act="today">Бугун</button>':'')+'</div>'+
+    '<div class="ddate"><button type="button" data-act="day" data-v="-1" aria-label="Олдинги кун">‹</button><label class="dpickd"><span>'+wd.getDate()+'-'+MON[wd.getMonth()]+', '+DOW[wd.getDay()].toLowerCase()+'</span><input type="date" data-act="date" max="'+TODAY+'" value="'+ui.date+'" aria-label="Санани танлаш"></label><button type="button" data-act="day" data-v="1" aria-label="Кейинги кун"'+(ui.date>=TODAY?' disabled':'')+'>›</button>'+(ui.date!==TODAY?'<button type="button" class="dtoday" data-act="today">Бугун</button>':'')+'</div>'+
     '<div class="dseg" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>{const on=gf===x; return '<button type="button" data-act="tgf" data-v="'+x+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'<span>'+(x==='all'?all:studentsOf(x).length)+'</span></button>';}).join('')+'</div>'+layBtn()+'</div>'+layBanner();
   const K='<div class="dkpis">'+
     '<div class="dkpi"><div class="kring" style="--p:'+ap+'"><span>'+ap+'%</span></div><div><div class="kl">Давомат</div><div class="kv">'+(came+late)+'<small> / '+n+'</small></div><div class="kl">'+late+' кечикди · '+abs+' келмади</div></div></div>'+
@@ -1512,7 +1525,7 @@ function viewReport(){
   let h='<div class="rpt"><div class="dtop"><div class="dhi"><h1>Ҳисобот</h1><small>Мадраса бўйича умумий ҳолат · '+(rp==='w'?'охирги 7 кун':rp==='m'?'охирги 30 кун':'бутун вақт')+(rg==='all'?'':' · '+esc(S.groups[rg].name))+'</small></div>'+
     '<div class="dseg rnoprint" role="group" aria-label="Давр">'+[['w','Шу ҳафта'],['m','Шу ой'],['a','Бутун вақт']].map(o=>'<button type="button" data-act="rp" data-v="'+o[0]+'" class="'+(rp===o[0]?'on':'')+'" aria-pressed="'+(rp===o[0])+'">'+o[1]+'</button>').join('')+'</div>'+
     '<div class="dseg rnoprint" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>'<button type="button" data-act="rg" data-v="'+x+'" class="'+(rg===x?'on':'')+'" aria-pressed="'+(rg===x)+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'</button>').join('')+'</div>'+
-    '<button type="button" class="dgold rnoprint" data-act="rprint">⬇ Ҳисоботни чоп этиш</button>'+layBtn()+'</div>'+layBanner();
+    '<button type="button" class="dgold rnoprint" data-act="rprint">Ҳисоботни чоп этиш</button>'+layBtn()+'</div>'+layBanner();
   const W={};
   W.kpis='<div class="dkpis">'+
     '<div class="dkpi">'+kr(aP,'var(--good)')+'<div><div class="kl">Ўртача давомат</div><div class="kv">'+aP+'<small>%</small></div>'+dlt(aP,pa)+'</div></div>'+
@@ -1601,13 +1614,13 @@ function viewTeacher(){
     '<div class="field grow"><label for="tg">Гуруҳ</label><select id="tg" data-act="group">'+tg.map(x=>'<option value="'+x+'"'+(x===ui.gid?' selected':'')+'>'+esc(S.groups[x].name)+' ('+studentsOf(x).length+')</option>').join('')+'</select></div>'+
     '<div class="field"><label for="td">Сана</label><div class="datenav">'+
       '<button class="btn" type="button" data-act="day" data-v="-1" aria-label="Олдинги кун">‹</button>'+
-      '<input type="date" id="td" data-act="date" value="'+ui.date+'">'+
-      '<button class="btn" type="button" data-act="day" data-v="1" aria-label="Кейинги кун">›</button>'+
+      '<input type="date" id="td" data-act="date" max="'+TODAY+'" value="'+ui.date+'">'+
+      '<button class="btn" type="button" data-act="day" data-v="1" aria-label="Кейинги кун"'+(ui.date>=TODAY?' disabled':'')+'>›</button>'+
       (ui.date!==TODAY?'<button class="btn" type="button" data-act="today" style="font-size:15px">Бугун</button>':'')+
     '</div></div></div>'+
     '<div class="controls" style="margin-top:12px">'+
-    '<div class="field grow"><label for="tt">Бугун нима ўтилди</label><input type="text" id="tt" data-act="dayfield" data-f="topic" value="'+esc(d.topic||'')+'" placeholder="Дарс мавзуси"></div>'+
-    '<div class="field grow"><label for="th">Уйга вазифа</label><input type="text" id="th" data-act="dayfield" data-f="hw" value="'+esc(d.hw||'')+'" placeholder="Ота-она ҳам кўради"></div>'+
+    '<div class="field grow"><label for="tt">Бугун нима ўтилди</label><textarea id="tt" rows="2" maxlength="300" enterkeyhint="done" data-act="dayfield" data-f="topic" placeholder="Дарс мавзуси">'+esc(d.topic||'')+'</textarea></div>'+
+    '<div class="field grow"><label for="th">Уйга вазифа</label><textarea id="th" rows="2" maxlength="300" enterkeyhint="done" data-act="dayfield" data-f="hw" placeholder="Ота-она ҳам кўради">'+esc(d.hw||'')+'</textarea></div>'+
     '</div><div class="counts" style="margin-top:14px">'+
     count('good',ic('check'),came,'келди')+count('warn',ic('clock'),late,'кечикди')+count('crit',ic('x'),abs,'келмади')+count('acc',ic('book'),done,'араб тили топширди')+count('acc',ic('book'),done2,'Қуръон топширди')+'</div></section>';
   return h;
@@ -1653,7 +1666,7 @@ function viewOwner(){
   h+='<p class="hint">«Янги устоз коди» боссангиз, эски код ишламай қолади ва у мадраса устозлари янги код билан қайта киради. Ўчирилган мадраса кира олмайди, маълумотлари эса сақланиб қолади.</p>';
   return h;
 }
-function initials(n){return String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function initials(n){const w=String(n||'').split(/\s+/).map(x=>(x.match(/\p{L}|\p{N}/u)||[''])[0]).filter(Boolean).slice(0,2).join('').toUpperCase(); return w||'•';}
 function admCodes(){
   if(!net) return '<section class="panel"><h2>'+ic('key')+'Кириш кодлари</h2><div class="people"><div class="person"><div class="nm"><b>Устозлар</b><span>ҳамма устозга битта код</span></div><span class="chip code"><b>'+TEACHER_CODE+'</b></span></div><div class="person"><div class="nm"><b>Ота-оналар</b><span>ҳар бир талабанинг ўз коди</span></div></div></div></section>';
   const md=S.madrasa||{};
@@ -1789,11 +1802,13 @@ function studentDots(sid){
 function viewRoom(){
   const from=addDays(TODAY,-30);
   let ids=Object.keys(S.students); if(!ids.length) return emptyState();
-  if(ui.rf!=='all') ids=ids.filter(s=>(S.groups[S.students[s].gid]||{}).kind===ui.rf);
+  const hasOther=Object.values(S.groups).some(g=>g&&g.kind!=='b'&&g.kind!=='d'); if(ui.rf==='o'&&!hasOther) ui.rf='all';
+  if(ui.rf==='o') ids=ids.filter(s=>{const k=(S.groups[S.students[s].gid]||{}).kind; return k!=='b'&&k!=='d';});
+  else if(ui.rf!=='all') ids=ids.filter(s=>(S.groups[S.students[s].gid]||{}).kind===ui.rf);
   const rows=ids.map(s=>{const l=entriesOf(s,from);const x=stats(l);return {s:s,b:score(l),g:x.attAll?x.att/x.attAll:0};}).sort((a,b)=>b.b-a.b||b.g-a.g||S.students[a.s].name.localeCompare(S.students[b.s].name,'uz'));
   const mine=auth&&auth.role==='ota-ona'?(auth.sids||[]):[];
   let h='<section class="hero"><div><h1>Умумий ҳолат: <em>ким қандай ўқияпти</em></h1><p>Охирги 30 кунлик балл бўйича рейтинг. Энг яхши ўқиётган ўқувчи биринчи ўринда.</p></div></section>';
-  h+='<section class="panel"><div class="roomtop"><div class="seg2" role="group" aria-label="Гуруҳ">'+[['all','Ҳаммаси'],['b','Ётоқда қоладиганлар'],['d','Келиб кетадиганлар']].map(o=>'<button type="button" class="'+(ui.rf===o[0]?'on':'')+'" aria-pressed="'+(ui.rf===o[0])+'" data-act="rf" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
+  h+='<section class="panel"><div class="roomtop"><div class="seg2" role="group" aria-label="Гуруҳ">'+[['all','Ҳаммаси'],['b','Ётоқда қоладиганлар'],['d','Келиб кетадиганлар']].concat(hasOther?[['o','Бошқа']]:[]).map(o=>'<button type="button" class="'+(ui.rf===o[0]?'on':'')+'" aria-pressed="'+(ui.rf===o[0])+'" data-act="rf" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
     '<div class="legend" style="margin:0"><span><i style="background:var(--good);border-radius:50%"></i>яхши</span><span><i style="background:var(--warn);border-radius:50%"></i>ўртача</span><span><i style="background:var(--crit);border-radius:50%"></i>суст</span><span><i style="background:var(--track);border-radius:50%"></i>маълумот йўқ</span></div></div>'+
     '<p class="rules"><b>Рейтинг қандай ҳисобланади:</b> ҳар бир топширилган дарс учун 10 балл (Қуръонда ҳар 15 қатор — 10 балл); икки фанли талабада балл иккига бўлинади, шунда бир фанли ва икки фанли талабалар тенг беллашади. Топширилмаган ёки қолдирилган дарсга балл берилмайди. Баллар тенг бўлса, давомати яхши ўқувчи олдинда туради. Шарикчалар охирги 5 дарс кунини кўрсатади. Батафсил кўрсаткичларни кўриш учун исмни босинг.</p></section>';
   if(!rows.length) return h+'<section class="panel"><p class="empty">Бу гуруҳда ҳали ўқувчи йўқ.</p></section>';
@@ -1854,6 +1869,7 @@ function render(force){
     side.innerHTML='<div class="tslogo" aria-hidden="true"></div>'+['ustoz','ota-ona','hujra','hisobot'].filter(r=>allow.indexOf(r)>=0).map(r=>'<a href="#'+r+'" class="'+(ui.role===r?'on':'')+'"'+(ui.role===r?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+SV[r]+'</svg><span>'+NM[r]+'</span></a>').join('')+'<span class="tssp"></span>'+(egaTok&&auth.role!=='ega'?'<button type="button" class="tsout tsega" data-act="toega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Мадраса­лар</span></button>':'')+'<button type="button" class="tsout" data-act="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Чиқиш</span></button>'; }
   let h='';
   if(mode==='local') h+='<div class="note"><b>Намуна маълумотлар.</b> Исмлар ва белгилар ўйлаб топилган. Бу кўринишда ўзгаришлар сақланмайди.</div>';
+  if(net&&offNow&&!dbError&&auth) h+='<div class="note crit" role="status"><b>Интернет узилди.</b> Интернет қайтгунча белгилар сақланмайди.</div>';
   if(dbError) h+='<div class="note crit"><b>Интернетга уланиб бўлмади.</b> '+(net?'Ҳозир белгилаб бўлмайди. Интернет қайтиши билан илова ўзи уланади.':'Саҳифани кейинроқ қайта очинг.')+'</div>';
   else if(mode==='db'&&loading) h+='<div class="note">'+(slow?'Маълумотлар ҳали етиб келмади. Интернет секин бўлиши мумкин, кутиб туринг.':'Юкланмоқда…')+'</div>';
   if(busy) h+='<div class="note">Намуна маълумотлар ёзилмоқда, бир оз кутинг…</div>';
@@ -1928,6 +1944,7 @@ document.addEventListener('click',e=>{
   const act=b.dataset.act, sid=b.dataset.sid;
   /* no internet: nothing is marked on the screen that could not be stored */
   if(act==='retryfail'){ if(dbError||navigator.onLine===false){toast('Интернет ҳали йўқ. Уланиш қайтгач яна босинг.');return;} const q=FAILQ.filter(x=>x.a==='day.put'||!applied(x)); FAILQ=[]; saveFail=false; if(!q.length){toast('Текширилди: серверда сақланган экан.');render(true);return;} toast('Қайта юборилмоқда…'); q.forEach(x=>send(x)); return; }
+  if(net&&(dbError||navigator.onLine===false)&&act==='del-yes'){ui.del=null;render(true);}
   if(net&&(dbError||navigator.onLine===false)&&/^(mark|cmark|cab|cnum|cex|exam|sles|sqline|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast(/^(mark|cmark|cab|cnum)$/.test(act)?'Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.':'Интернет йўқ — ҳозир сақланмайди.');return;}
   if(ui.syncing&&/^(mark|cab|cnum|pab|pnum|sles|sqline|star)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
   if(!WHO&&auth&&auth.role==='ustoz'&&/^(mark|cmark|cab|cnum|pab|pnum)$/.test(act)){ toast('Аввал тепада исмингизни ёзинг — ҳар белгида ким қўйгани сақланади.'); window.scrollTo(0,0); const w=document.getElementById('who-n'); if(w) w.focus(); return; }
@@ -1952,7 +1969,7 @@ document.addEventListener('click',e=>{
     const n=Number(b.dataset.v);
     refocus='[data-act="star"][data-sid="'+esc(sid)+'"][data-v="'+n+'"]';
     editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); r.p=(r.p||0)===n?n-1:n; if(!r.p) delete r.p; d.rows[sid]=r;});
-  }else if(act==='day'){ui.date=addDays(ui.date,Number(b.dataset.v));refocus='[data-act="day"][data-v="'+b.dataset.v+'"]';render(true);}
+  }else if(act==='day'){const nd=addDays(ui.date,Number(b.dataset.v)); if(nd>TODAY) return; ui.date=nd;refocus='[data-act="day"][data-v="'+b.dataset.v+'"]';render(true);}
   else if(act==='today'){ui.date=TODAY;render(true);}
   else if(act==='seen'){const date=b.dataset.date; entriesOf(ui.sid).filter(x=>x.date===date&&!x.r.seen).forEach(x=>{const d0=S.days[x.id]; editDay(d0.gid,d0.date,dayTeacher(d0),d=>{d.rows[ui.sid]=Object.assign({},d.rows[ui.sid],{seen:true});});});}
   else if(act==='sname'){const st=S.students[sid], inp=document.getElementById('tn-'+sid), v=inp?inp.value.trim().replace(/\s+/g,' '):''; if(!st) return;
@@ -2052,7 +2069,7 @@ document.addEventListener('change',e=>{
   else if(act==='sqdir'){const st=S.students[t.dataset.sid]; if(st){const c=Object.assign({},st); if(t.value==='rev') c.qdir='rev'; else delete c.qdir; putDoc('students',t.dataset.sid,c);}}
   else if(act==='ssura'){const sd=t.dataset.sid, sl=Number(t.dataset.slot)||1, st=S.students[sd], old=st?(sl===2?st.lesson2:st.lesson):0; setProg(sd,sl,QB,Number(t.value)||1);}
   else if(act==='child'){ui.sid=t.value;render(true);}
-  else if(act==='date'){if(t.value){ui.date=t.value;render(true);}}
+  else if(act==='date'){if(t.value){ui.date=t.value>TODAY?TODAY:t.value; if(t.value>TODAY) t.value=TODAY; render(true);}}
   else if(act==='dayfield'){const f=t.dataset.f,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{d[f]=v;});}
   else if(act==='note'){const sid=t.dataset.sid,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); if(v) r.n=v; else delete r.n; delete r.seen; d.rows[sid]=r;});}
 });
@@ -2114,12 +2131,15 @@ function submitForm(e){
   if(f.dataset.form==='mren'){const nm=String(fd.get('name')||'').trim(); if(!nm) return; send({a:'madrasa.put',mid:f.dataset.mid,name:nm},()=>toast('Номи сақланди.')); return;}
   if(f.dataset.form==='tcode'){const c=String(fd.get('code')||'').trim(); if(!/^\d{4,8}$/.test(c)){toast('Устоз коди 4–8 та рақам бўлсин.');return;} send({a:'teacher.code',code:c},r=>{if(r.token) setTok(r.token); f.reset(); toast('Устоз коди ўзгарди: '+c+'. Бошқа устозларга янги кодни айтинг.');}); return;}
   if(f.dataset.form==='books'){const list=[];for(let i=0;i<NB;i++) list.push({name:String(fd.get('bn'+i)||'').trim(),lessons:Math.max(0,Number(fd.get('bl'+i))||0)}); if(!S.settings) S.settings={}; putDoc('settings','books',{list:list},()=>toast('Китоблар сақланди.')); return;}
-  const name=String(fd.get('name')||'').trim(); if(!name) return;
+  const name=String(fd.get('name')||'').trim().replace(/\s+/g,' '); if(!name){ toast('Номни ёзинг: фақат бўш жой бўлмасин.'); const n=f.querySelector('[name="name"]'); if(n) n.focus(); return; }
   if(f.dataset.form==='student'){const nid=newId('s'), cd=String(fd.get('code')||'').trim();
     if(cd&&!/^\d{4,6}$/.test(cd)){toast('Код 4–6 та рақамдан иборат бўлиши керак.');return;}
     if(cd&&codeTaken(cd,nid)){toast('Бу код бошқа талабада бор. Бошқа код танланг.');return;}putDoc('students',nid,Object.assign({name:name,gid:String(fd.get('gid')),parent:String(fd.get('parent')||'').trim(),book:Math.max(1,Math.min(NB,Number(fd.get('book'))||1)),lesson:Math.max(1,Number(fd.get(Number(fd.get('book'))===QB?'sura':'lesson'))||1)},Number(fd.get('book2'))?{book2:Math.max(1,Math.min(NB,Number(fd.get('book2')))),lesson2:Math.max(1,Number(fd.get(Number(fd.get('book2'))===QB?'sura2':'lesson2'))||1)}:{},cd?{code:cd}:{},ui.newPhoto?{photo:ui.newPhoto}:{}));ui.newPhoto=null;if(!net) toast(name+' қўшилди. Ота-она коди: '+codeOf(nid));}
   else{const ts=[],sub={};String(fd.get('teachers')||'').split(',').forEach(x=>{const a=x.split(':'),n=(a[0]||'').trim(); if(!n) return; ts.push(n); const sb=(a[1]||'').trim(); if(sb) sub[n]=sb;});putDoc('groups',newId('g'),{name:name,kind:String(fd.get('kind')||''),teachers:ts,subjects:sub},()=>toast('«'+name+'» гуруҳи қўшилди.'));}
 }
+document.addEventListener('input',e=>{ const t=e.target; if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&t.type==='text'))||t.inputMode==='numeric'||/code/.test(t.name||'')) return;
+  if(/[`\n\r]/.test(t.value)){ const p=t.selectionStart; t.value=t.value.replace(/`/g,'ʼ').replace(/[\r\n]+/g,' '); try{t.setSelectionRange(p,p);}catch(x){} } });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&e.target.tagName==='TEXTAREA'&&e.target.dataset.act==='dayfield'){ e.preventDefault(); e.target.blur(); } });
 document.addEventListener('submit',e=>{skipKeep=true; FORMCTX=formVals(e.target); try{submitForm(e);}finally{skipKeep=false; FORMCTX=null;}});
 /* «Орқага» (Ў1, Ў2, Ў4): every window, card or lower section that opens gets a step in the phone's history;
    «Орқага» closes the top one first, and only then leaves the section or the app */
@@ -2183,7 +2203,7 @@ function connect(){
     },()=>{clearTimeout(timer);loading=false;dbError=true;render();});
   });
 }
-function tick(){const t=iso(new Date()); if(t!==TODAY){ if(ui.date===TODAY) ui.date=t; TODAY=t; render(true); }}
+function tick(){const t=bkToday(); if(t!==TODAY){ if(ui.date===TODAY) ui.date=t; TODAY=t; render(true); }}
 setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden){ tick(); if(auth&&auth.role==='ota-ona'&&pushOn!==true) pushCheck(); }});
 route();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').then(()=>{swOk=true;}).catch(()=>{});}catch(e){}}
@@ -2195,7 +2215,8 @@ if(!(window.claude&&typeof window.claude.use==='function')){
   refresh().then(()=>{if(auth&&auth.role==='ota-ona') pushCheck();});
   setInterval(()=>{if(!document.hidden) refresh();},60000);   // once a minute (owner's choice); taps and coming back to the app refresh at once
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){hiddenAt=Date.now();return;} if(hiddenAt&&Date.now()-hiddenAt>15000&&auth&&auth.role==='ustoz'){ui.syncing=true;render();} refresh(); });
-  window.addEventListener('online',()=>refresh());
+  window.addEventListener('online',()=>{offNow=false; render(); refresh();});
+  window.addEventListener('offline',()=>{offNow=true; render(true);});
 }
 if(window.claude&&typeof window.claude.use==='function'){
   window.claude.use('db').then(x=>{if(x){dbReal=x;db=x;connect();}}).catch(()=>{});
