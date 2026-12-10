@@ -717,6 +717,78 @@ body:has(.failbar) #app{padding-bottom:150px}
 .pguide .pgn{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--ink);color:var(--surface)}
 .pguide div{display:flex;flex-direction:column;gap:2px}.pguide span{font-size:14px;color:var(--muted)}
 .pabell{font-size:44px}.pabox .btn{width:100%;margin-top:10px;min-height:48px}.pabox .btn.big{font-size:17px}
+
+/* ---------- stage 3 + design stage ---------- */
+/* long words break inside their box instead of widening the page (Ж4, Ж5, Ў30) */
+body{overflow-wrap:anywhere}
+.chip,.btn,.pnav button,.qb,.dtabs button,.dseg button,.tabs a,.kv,.pb,.dscore b,.rk,.av{overflow-wrap:normal}
+.bkt span{min-width:0}.bkt b{flex:none}
+/* Д1: «Чиқиш» is a plain outlined button; red stays for warnings */
+.btn.out{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.tside .tsout{color:#c9cfee}
+/* Д3: darker status colours; the words on them always readable */
+:root{--good:#0B7A4D;--warn:#6B4300;--crit:#B4233A;--grad-good:#0B7A4D;--grad-warn:#F2C230;--grad-crit:#B4233A;--ok-fill:#0B7A4D;--warn-fill:#F2C230;--bad-fill:#B4233A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--good:#6EE7B7;--warn:#F7D774;--crit:#FFB3BE}}
+:root[data-theme="dark"]{--good:#6EE7B7;--warn:#F7D774;--crit:#FFB3BE}
+.chip.good{color:#075C39}.chip.warn{color:#6B4300}.chip.crit,.chip.bad{color:#8E1529}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.good{color:#6EE7B7}:root:not([data-theme="light"]) .chip.warn{color:#F7D774}:root:not([data-theme="light"]) .chip.crit,:root:not([data-theme="light"]) .chip.bad{color:#FFB3BE}}
+:root[data-theme="dark"] .chip.good{color:#6EE7B7}:root[data-theme="dark"] .chip.warn{color:#F7D774}:root[data-theme="dark"] .chip.crit,:root[data-theme="dark"] .chip.bad{color:#FFB3BE}
+.opt.g.on,.lastday.good .bub,.cell.y,.entry .dbox.y,.bar .tr i.k-good,.dot.good i,.bookbar i.done,.btn.okb,.dd.g,.qb.p.on{background:var(--ok-fill);color:#fff}
+.opt.w.on,.lastday.warn .bub,.cell.h,.entry .dbox.h,.bar .tr i.k-warn,.dot.warn i,.qb.l.on{background:var(--warn-fill);color:#2B2100}
+.opt.c.on,.lastday.crit .bub,.cell.n,.cell.a,.entry .dbox.n,.entry .dbox.a,.bar .tr i.k-crit,.dot.crit i,.wkl i.bad,.wm.bad,.dd.c,.qb.a.on{background:var(--bad-fill);color:#fff}
+.btn.danger{color:var(--crit);border-color:var(--crit)}
+/* Д4: first sign-in step */
+.lwrap{max-width:560px;margin:0 auto;width:100%}
+.lstep{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);margin:6px 0 10px}
+.lstep .n{background:var(--ink);color:var(--surface);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.lstep .ln{flex:1;height:2px;background:var(--line)}
+.lhead{font-family:var(--font-display);font-size:24px;line-height:1.25;margin:0 0 14px}
+.rolerows{display:flex;flex-direction:column;gap:12px}
+.rolerow{display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-height:76px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:var(--shadow);width:100%}
+.rolerow .bub{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;background:#1B2466;color:#fff}
+.rolerow .bub .ic{width:24px;height:24px}
+.rolerow .tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rolerow .tx b{font-size:18px}.rolerow .tx span{font-size:14px;color:var(--muted)}
+.rolerow .chev{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rolerow:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lnote{margin:14px 0 0;font-size:14px;color:var(--muted)}
+/* К7: small buttons get a 44-point touch area without changing how they look */
+.qb,.btn.small,.dtabs button,.ddate>button{position:relative}
+.qb::before,.btn.small::before,.ddate>button::before{content:"";position:absolute;inset:-5px}
+.dtabs button::before{content:"";position:absolute;inset:-8px -2px}
+.msw::before{content:"";position:absolute;inset:-8px 0}
+/* К6: the sign-out window fits a 320-point screen */
+.modal .row{flex-wrap:wrap}.modal .row .btn{min-width:0}
+@media (max-width:340px){.modal{padding:12px}.modal .box{padding:18px}}
+/* Ў8: phone held sideways: the header scrolls away and the bottom menu is one low line */
+@media (orientation:landscape) and (max-height:540px){
+  header.top{position:static}
+  .pnav{padding:3px 8px calc(3px + env(safe-area-inset-bottom))}
+  .pnav button{flex-direction:row;justify-content:center;gap:8px;min-height:44px}
+  body:has(.pnav) #app{padding-bottom:58px}
+  body:has(.pnav) .toast,body:has(.pnav) #totop{bottom:calc(58px + env(safe-area-inset-bottom))}
+}
+
+/* Ж7 (owner chose B): upright tablet: the student list takes the full width, the chosen student's card sits under it */
+@media (max-width:1000px){body.tab .lay.t>.lw{grid-column:span 12!important} body.tab .dscroll{max-height:46dvh} body.tab .qb{width:44px;height:44px}}
+/* the tablet side logo shows the same book mark as the phone header */
+.tslogo{position:relative;background:linear-gradient(135deg,#0b1130,#24337f)}
+.tslogo::after{content:"";position:absolute;left:13px;top:10px;width:14px;height:19px;border:2.5px solid #ecd08a;border-left-width:5px;border-radius:3px}
+/* Д2 (owner approved): gold only for the parent's «Кўрдим», the growth lines and the logo */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cta:#E3E7FF;--cta-ink:#0E1433;--accent:#C7CFFC;--accent-ink:#0E1433}}
+:root[data-theme="dark"]{--cta:#E3E7FF;--cta-ink:#0E1433;--accent:#C7CFFC;--accent-ink:#0E1433}
+.hero h1 em{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#C9D2FF}
+.panel>h2 .ic{color:var(--muted)}
+.tside a.on{background:rgba(255,255,255,.14);color:#fff}
+.dbg.gold{background:rgba(255,255,255,.22);color:#fff}
+.dgold,.btn.gold{background:var(--cta);color:var(--cta-ink)}
+.cell.today,.wd.today{outline-color:var(--blue)}
+.hint{background:var(--accent-soft)}.chip.code{background:var(--track)}
+.pb,.pg{color:var(--ink)}
+.pcard.p1{background:var(--surface)}.pcard.p1 .av{box-shadow:0 0 0 4px var(--surface),0 0 0 8px var(--blue)}
+.mine{outline-color:var(--blue);background:var(--blue-soft)}
+.starbtn.on,.bigstar{background:var(--track)}
+.entry .f .btn.primary{background:linear-gradient(135deg,#f0d48c,#c79a3e);color:#1a1405;border-color:transparent}
 </style>
 </head>
 <body>
@@ -882,7 +954,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=7; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=8; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -1342,7 +1414,14 @@ function admExport(){ let h='';
 
 /* ---------- tablet: dashboard and report (wide screens only; phones keep the layout above) ---------- */
 const TABQ=window.matchMedia('(min-width:760px) and (min-height:540px)'); let TAB=TABQ.matches;
-try{TABQ.addEventListener('change',e=>{TAB=e.matches; render(true);});}catch(e){}
+function layoutSwitch(on){
+  const key=x=>x.id?'#'+x.id:[x.name,x.dataset.act,x.dataset.f,x.dataset.sid].join('|');
+  const kept={}; document.querySelectorAll('#app input,#app textarea').forEach(x=>{ if(x.type==='file'||x.type==='hidden'||x.type==='checkbox'||x.type==='radio'||x.type==='date') return; if(x.value!==x.defaultValue) kept[key(x)]=x.value; });
+  if(on){ if(ui.gid) ui.tgf=ui.gid; } else if(ui.tgf&&ui.tgf!=='all') ui.gid=ui.tgf;
+  TAB=on; render(true);
+  document.querySelectorAll('#app input,#app textarea').forEach(x=>{ const k=key(x); if(k in kept&&x.value!==kept[k]) x.value=kept[k]; });
+}
+try{TABQ.addEventListener('change',e=>layoutSwitch(e.matches));}catch(e){}
 function gShort(g){return !g?'':g.kind==='b'?'Ётоқда':g.kind==='d'?'Келиб кетадиган':g.name}
 function progShort(st){ if(!st||!st.book) return 'Китоб белгиланмаган'; const b=books()[st.book-1]||books()[0]; if(st.book===QB) return 'Қуръон · '+(st.lesson||1)+'-сура'; return bshort(b.name)+' · '+(st.lesson||1)+(b.lessons?'/'+b.lessons:'')}
 function attnList(sids){const warn=[]; sids.forEach(s=>{const dd=byDay(entriesOf(s)).slice(0,5); const ab=dd.filter(d=>dayAgg(d.list).state==='a').length; let ns=0; dd.forEach(d=>d.list.forEach(e=>{if(e.r.l==='n'&&e.r.a!=='a') ns++;})); if(ab>=2||ns>=5) warn.push({s:s,ab:ab,ns:ns});}); return warn}
@@ -1606,7 +1685,7 @@ function viewParent(){
     h+='<div class="chips">'+(r0.a?'<span class="chip '+ATT[r0.a][1]+'">'+ic(r0.a==='p'?'check':r0.a==='l'?'clock':'x')+ATT[r0.a][0]+'</span>':'')+
       (r0.a==='a'?'':d.list.map(e=>e.r.l?'<span class="chip '+LES[e.r.l][1]+'">'+ic('book')+esc(e.teacher)+': '+LES[e.r.l][0].toLowerCase()+'</span>':'<span class="chip">'+esc(e.teacher)+': белгиланмаган</span>').join(''))+'</div>'+
       (d.list[0].topic?'<div class="hw">Ўтилган мавзу: '+esc(d.list[0].topic)+'</div>':'')+(d.list[0].hw&&r0.a!=='a'?'<div class="hw">Уйга вазифа: '+esc(d.list[0].hw)+'</div>':'');
-    h+='<div class="f"><span></span>'+(a.seen?'<span class="chip good">'+ic('eye')+'Кўрилган</span>':'<button class="btn small primary" type="button" data-act="seen" data-date="'+d.date+'">'+ic('eye')+'Кўрдим</button>')+'</div></div></div>';});
+    h+='<div class="f"><span></span>'+(a.seen?'<span class="chip good">'+ic('eye')+'Кўрилган</span>':auth&&auth.role==='ota-ona'?'<button class="btn small primary" type="button" data-act="seen" data-date="'+d.date+'">'+ic('eye')+'Кўрдим</button>':'<span class="chip">Ота-она ҳали кўрмаган</span>')+'</div></div></div>';});
   h+='</section>';
   h+='<section class="panel"><h2>'+ic('chart')+'Дарс топшириш ўзгариши<small>ҳар куни дарсларнинг неча фоизи топширилгани</small></h2>'+gradeChart(days)+'</section>';
   return h;
@@ -1718,8 +1797,10 @@ function viewRoom(){
 function viewLogin(){
   let h='<section class="hero"><div><h1>Хуш <em>келибсиз</em></h1><p>Электрон кундаликка кириш учун аввал кимлигингизни танланг, кейин кириш кодингизни ёзинг.</p></div></section>';
   if(!ui.lrole){
-    const card=(r,icn,t,d)=>'<button type="button" class="rolecard" data-act="lrole" data-v="'+r+'"><span class="bub">'+ic(icn)+'</span><b>'+t+'</b><span>'+d+'</span></button>';
-    return h+'<div class="roles">'+card('ustoz','book','Устозман','Давомат ва дарсларни белгилайман, талабаларни бошқараман')+card('ota-ona','users','Ота-онаман','Фарзандим қандай ўқиётганини кўраман')+card('hujra','cup','Умумий ҳолат','Мадраса бўйича рейтинг. Мадраса коди билан очилади')+'</div>'+(net?'<div class="egalink"><a href="privacy.html" target="_blank" rel="noopener">Махфийлик сиёсати</a> · <button type="button" data-act="lrole" data-v="ega">Мадрасалар эгаси</button></div>':'');
+    const row=(r,icn,t,d)=>'<button type="button" class="rolerow" data-act="lrole" data-v="'+r+'"><span class="bub">'+ic(icn)+'</span><span class="tx"><b>'+t+'</b><span>'+d+'</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+    return '<div class="lwrap"><div class="lstep"><span class="n">1-қадам / 2</span><span>Кимлигингиз</span><span class="ln" aria-hidden="true"></span><span>Код</span></div><h1 class="lhead">Ким бўлиб кирасиз?</h1>'+
+      '<div class="rolerows">'+row('ustoz','book','Устозман','Давомат ва дарсни белгилайман')+row('ota-ona','users','Ота-онаман','Фарзандим қандай ўқиётганини кўраман')+row('hujra','cup','Умумий ҳолат','Мадраса бўйича рейтинг')+'</div>'+
+      '<p class="lnote">Кейинги қадамда кириш кодингизни ёзасиз.</p>'+(net?'<div class="egalink"><a href="privacy.html" target="_blank" rel="noopener">Махфийлик сиёсати</a> · <button type="button" data-act="lrole" data-v="ega">Мадрасалар эгаси</button></div>':'')+'</div>';
   }
   const r=ui.lrole, ts=teachers();
   h+='<section class="panel login"><h2>'+ic(r==='ustoz'?'book':r==='ota-ona'?'users':r==='hujra'?'cup':'chart')+(r==='hujra'?'Умумий ҳолатга кириш':RNAME[r]+' сифатида кириш')+'</h2><form data-form="login" class="stack" style="gap:14px">';
@@ -1886,7 +1967,7 @@ document.addEventListener('click',e=>{
     if(dd){ advBookNo(sid,bk,dd,ds); refocus=rf; render(true); }}
   else if(act==='pnum'){const k=b.dataset.k, ds=b.dataset.date, key=sid+'|'+ds+'|'+k; ui.pc=ui.pc||{}; ui.pc[key]=Math.max(1,Math.min(99,pcount(sid,ds,k)+Number(b.dataset.v))); refocus='[data-act="pnum"][data-sid="'+esc(sid)+'"][data-k="'+k+'"][data-v="'+b.dataset.v+'"]'; render(true);}
   else if(act==='sqline'){const st=S.students[sid], q=qpos(st); if(q){const ln=Math.max(0,Math.min(q.total,q.line+Number(b.dataset.v))), c=Object.assign({},st); if(ln) c.qline=ln; else delete c.qline; refocus='[data-act="sqline"][data-sid="'+esc(sid)+'"][data-v="'+b.dataset.v+'"]'; putDoc('students',sid,c);}}
-  else if(act==='goattn'){const x=document.getElementById('attn'); if(x) x.scrollIntoView({behavior:'smooth',block:'start'});}
+  else if(act==='goattn'){const x=document.getElementById('attn'); if(x) x.scrollIntoView({behavior:'smooth',block:'start'}); else { if(!TAB&&auth&&auth.role==='ustoz'){ ui.ptab='report'; render(true); } else location.hash='#hisobot'; setTimeout(()=>{const y=document.getElementById('attn'); if(y) y.scrollIntoView({block:'start'});},250); } }
   else if(act==='totop'){window.scrollTo({top:0,behavior:'smooth'});}
   else if(act==='tmore'){ui.more=ui.more===sid?null:sid;refocus='[data-act="tmore"][data-sid="'+esc(sid)+'"]';render(true);}
   else if(act==='ledit'){ui.ledit=!ui.ledit;refocus='[data-act="ledit"]';render(true);}
@@ -1896,7 +1977,9 @@ document.addEventListener('click',e=>{
     else if(act==='lsz'){const k=SIZES.indexOf(Ls[i].s); Ls[i].s=SIZES[(k+1)%SIZES.length];}
     else Ls[i].h=!Ls[i].h;
     LAY[pg]=Ls; laySave(); refocus='[data-act="'+act+'"][data-p="'+pg+'"][data-w="'+w+'"]'+(act==='lmv'?'[data-v="'+b.dataset.v+'"]':''); render(true);}
-  else if(act==='tpick'){ui.topen=sid;ui.more=null;ui.taddst=false;ui.del=null;refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]';render(true);}
+  else if(act==='tpick'){ui.topen=sid;ui.more=null;ui.taddst=false;ui.del=null;refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]';render(true);
+    /* upright tablet: the card is under the list, so the screen moves to it */
+    if(TAB&&window.matchMedia('(max-width:1000px)').matches) setTimeout(()=>{const c=$('#app').querySelector('.ddet'); if(c) c.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});},60);}
   else if(act==='tgf'){ui.tgf=b.dataset.v;render(true);}
   else if(act==='tlf'){ui.tlf=b.dataset.v;render(true);}
   else if(act==='taddst'){ui.taddst=!ui.taddst;render(true);}
