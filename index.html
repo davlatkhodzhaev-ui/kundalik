@@ -712,6 +712,10 @@ body:has(.failbar) #app{padding-bottom:150px}
 .pushask{position:fixed;inset:0;z-index:80;background:rgba(10,15,30,.55);display:flex;align-items:center;justify-content:center;padding:18px}
 .pabox{background:var(--surface);color:var(--ink);border-radius:22px;padding:24px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .pabox h2{margin:6px 0 8px;font-size:22px}.pabox p{margin:0 0 8px}.pabox .small{opacity:.7;font-size:14px}
+.pguide{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.pguide li{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.pguide .pgn{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--ink);color:var(--surface)}
+.pguide div{display:flex;flex-direction:column;gap:2px}.pguide span{font-size:14px;color:var(--muted)}
 .pabell{font-size:44px}.pabox .btn{width:100%;margin-top:10px;min-height:48px}.pabox .btn.big{font-size:17px}
 </style>
 </head>
@@ -827,6 +831,14 @@ let dirty=false, refocus=null, toastTimer=null;
 /* ---------- server ---------- */
 const API='https://zgpicquoidqomtoygfuz.supabase.co/functions/v1/api';
 let net=false, tok=null, refT=null, sendQ=Promise.resolve(), pendingWrites=0, pushOn=null, swOk=false;
+/* the Play app opens the page with the referrer android-app://uz.madrasa.kundalik; the mark is kept for this tab only
+   (sessionStorage), so the same phone's Chrome, which shares the site's storage, is not taken for the app */
+let IN_APP=false; try{ if(String(document.referrer).indexOf('android-app://uz.madrasa.kundalik')===0) sessionStorage.setItem('kundalik-app','1'); IN_APP=sessionStorage.getItem('kundalik-app')==='1'; }catch(e){}
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* opens this app's own notification settings through the small screen added to the Android app (1.0.x and newer);
+   an older app cannot open it: then the page stays and the three-step guide is shown instead */
+const NOTIF_SETTINGS='intent://notif#Intent;scheme=uzmadrasakundalik;package=uz.madrasa.kundalik;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#ota-ona')+';end';
+const notifDenied=()=>{ try{ return 'Notification' in window&&Notification.permission==='denied'; }catch(e){ return false; } };
 const srv={students:{},groups:{}}; let lastSig='';
 try{tok=localStorage.getItem('kundalik-tok')||null;}catch(e){}
 function setTok(t){tok=t||null;try{if(tok) localStorage.setItem('kundalik-tok',tok); else localStorage.removeItem('kundalik-tok');}catch(e){}}
@@ -962,14 +974,21 @@ async function pushDisable(){
   render(true);
 }
 /* parents are asked to turn notifications on as soon as they sign in (again after 3 days if they skip) */
-function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false||ui.pushHelp) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
-  if(t&&Date.now()-t<3*864e5) return '';
-  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз дарсга келмаса ёки дарсини топширса, шу телефонга дарҳол хабар келади.</p><p class="small">Кейинги ойнада «Рухсат бериш» ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Хабарномаларни ёқиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
+function pushAsk(){ if(!net||!auth||auth.role!=='ota-ona'||pushOn!==false||ui.pushHelp||notifDenied()) return ''; let t=0; try{t=Number(localStorage.getItem('kundalik-pushask')||0);}catch(e){}
+  if(!ui.pushExplain&&t&&Date.now()-t<3*864e5) return '';
+  return '<div class="pushask" role="dialog" aria-modal="true" aria-labelledby="pa-h"><div class="pabox"><div class="pabell">🔔</div><h2 id="pa-h">Хабарномаларни ёқинг</h2><p>Фарзандингиз келмаса ёки дарс топширмаса, дарҳол хабар оласиз.</p><p class="small">Кейинги ойнада «Рухсат бериш»ни босинг.</p><button class="btn primary big" type="button" data-act="push-on">Давом этиш</button><button class="btn" type="button" data-act="push-later">Кейинроқ</button></div></div>'; }
+/* three steps for turning notifications back on by hand: the Play app, an iPhone, or a browser */
+function pushGuide(){
+  const st=IN_APP?[['Телефон «Созламалар»ини очинг','«Иловалар» бўлимига киринг.'],['«Электрон кундалик»ни танланг','Ичида «Хабарномалар»ни босинг.'],['«Хабарномалар»ни ёқинг','Кейин шу ерга қайтиб, «Хабарномаларни ёқиш»ни босинг.']]
+    :IS_IOS?[['«Настройки»ни очинг','Телефоннинг кулранг тишли ғилдирак белгиси.'],['«Уведомления» → «Кундалик»','Иловани экранга ўрнатган бўлсангиз, у шу рўйхатда бўлади.'],['«Допуск уведомлений»ни ёқинг','Кейин иловани ёпиб, қайта очинг.']]
+    :[['Манзил ёнидаги белгини босинг','Экран тепасидаги манзил қаторида, чапда (қулф ёки созлама белгиси).'],['«Рухсатлар» → «Хабарномалар»','Агар «Рухсатлар» бўлмаса, «Сайт созламалари»га киринг.'],['«Рухсат бериш»ни танланг','Кейин саҳифани янгилаб, «Хабарномаларни ёқиш»ни босинг.']];
+  return '<ol class="pguide">'+st.map((x,i)=>'<li><span class="pgn" aria-hidden="true">'+(i+1)+'</span><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></li>').join('')+'</ol>'; }
 function pushPanel(){
   if(!net||!auth||auth.role!=='ota-ona') return '';
   let body;
   if(pushOn===true) body='<div class="chips"><span class="chip good">'+ic('bell')+'Хабарномалар ёқилган</span><button class="btn small" type="button" data-act="push-off">Ўчириш</button></div><p class="empty" style="margin-top:8px">Фарзандингиз дарсга келмаса дарҳол, келган куни эса устоз белгилагач битта хабар келади.</p>';
-  else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-on">'+ic('bell')+'Хабарномаларни ёқиш</button>';
+  else if(pushOn===false&&notifDenied()) body='<p class="empty" style="margin-bottom:10px"><b>Хабарномага рухсат берилмаган.</b> Уни телефон созламасида ёқиш керак.</p>'+(IN_APP?'<a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">'+ic('bell')+'Созламани очиш</a><p class="small" style="margin-top:8px">Очилган ойнада «Хабарномалар»ни ёқинг ва орқага қайтинг.</p>':'')+((!IN_APP||ui.pushGuide)?pushGuide():'');
+  else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-ask">'+ic('bell')+'Хабарномаларни ёқиш</button>';
   else if(pushOn==='no') body='<p class="empty">Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.</p>';
   else body='<p class="empty">Текширилмоқда…</p>';
   if(ui.pushHelp&&pushOn!==true) body+='<div class="note" style="margin-top:10px"><b>Хабарнома ёқилмади — телефон Google хабар хизматига уланолмади.</b> Кўпинча Xiaomi / Redmi телефонларида бўлади. Шуни қилинг:<ol style="margin:6px 0 0 18px;padding:0"><li>Созламалар → Иловалар → <b>Chrome</b> → Хабарномалар: <b>ёқилган</b>.</li><li>Ўша жойда: <b>Автозапуск</b> — ёқилган, <b>Батарея (контроль активности)</b> — «Нет ограничений».</li><li>Худди шундай <b>«Электрон кундалик»</b> иловаси учун ҳам.</li><li>VPN бўлса — ўчиринг. Интернет (Wi-Fi ёки мобил) ёқилган бўлсин.</li><li>Play Market\'да <b>Google Play services</b> ва <b>Chrome</b> ни янгиланг.</li><li>Телефонни ўчириб-ёқинг, иловани очиб «Хабарномаларни ёқиш»ни яна босинг.</li></ol></div>';
@@ -1912,8 +1931,11 @@ document.addEventListener('click',e=>{
   else if(act==='export'){try{localStorage.setItem('kundalik-exp',String(Date.now()));}catch(e){} try{/* the file never holds sign-in codes */ const out=clone(S); if(out.madrasa){delete out.madrasa.code;delete out.madrasa.teacher;} for(const id in (out.students||{})){delete out.students[id].code;}
     const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'})), l=document.createElement('a'); l.href=u; l.download='kundalik-'+TODAY+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Файл сақланди.');}catch(e){toast('Сақлаб бўлмади.');}}
   else if(act==='sphoto-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.photo; putDoc('students',sid,c);}}
-  else if(act==='push-on'){pushEnable();}
-  else if(act==='push-later'){try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(e){} render(true);}
+  else if(act==='push-on'){ui.pushExplain=false; pushEnable();}
+  else if(act==='push-ask'){ if(notifDenied()){render(true);return;} ui.pushExplain=true; render(true); }
+  else if(act==='notif-settings'){ /* the link itself opens the settings; if the page is still in front 1.5 s later, the app is too old: show the steps */
+    setTimeout(()=>{ if(!document.hidden){ ui.pushGuide=true; render(true); } },1500); return; }
+  else if(act==='push-later'){ui.pushExplain=false; try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(e){} render(true);}
   else if(act==='push-off'){pushDisable();}
 });
 document.addEventListener('change',e=>{
@@ -2037,7 +2059,7 @@ function connect(){
   });
 }
 function tick(){const t=iso(new Date()); if(t!==TODAY){ if(ui.date===TODAY) ui.date=t; TODAY=t; render(true); }}
-setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) tick();});
+setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden){ tick(); if(auth&&auth.role==='ota-ona'&&pushOn!==true) pushCheck(); }});
 route();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').then(()=>{swOk=true;}).catch(()=>{});}catch(e){}}
 if(!(window.claude&&typeof window.claude.use==='function')){
