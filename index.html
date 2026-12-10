@@ -844,7 +844,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=5; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=6; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
