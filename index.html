@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Электрон кундалик</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://zgpicquoidqomtoygfuz.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
@@ -789,6 +789,18 @@ body{overflow-wrap:anywhere}
 .mine{outline-color:var(--blue);background:var(--blue-soft)}
 .starbtn.on,.bigstar{background:var(--track)}
 .entry .f .btn.primary{background:linear-gradient(135deg,#f0d48c,#c79a3e);color:#1a1405;border-color:transparent}
+
+/* ---------- stage 4 ---------- */
+/* Ў3: a window sits above the bottom menu (messages stay on top of it) */
+.modal{z-index:58}
+/* Ў7 (prepared): the header and sides keep clear of the notch and rounded corners */
+header.top{padding-top:env(safe-area-inset-top)}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.tside{padding-top:calc(16px + env(safe-area-inset-top))}
+/* Ў24 (prepared): phone keyboard open: the header scrolls away and the bottom menu hides */
+body.kb header.top{position:static}
+body.kb .pnav{display:none}
+body.kb:has(.pnav) #app{padding-bottom:24px}
 </style>
 </head>
 <body>
@@ -899,6 +911,8 @@ let S=sampleData(TODAY);
 let db=null, mode='local', loading=false, slow=false, dbError=false, busy=false;
 const got={}, pend={}, queues={};
 const ui={rf:'all',role:'ustoz',gid:null,date:TODAY,sid:null,teacher:null,del:null,reset:false,lrole:null,lerr:''};
+/* К1: the open lower section and card survive a reload (this tab only) */
+try{ const k=JSON.parse(sessionStorage.getItem('kundalik-ui')||'{}'); ['ptab','topen','open'].forEach(x=>{ if(typeof k[x]==='string') ui[x]=k[x]; }); }catch(e){}
 let dirty=false, refocus=null, toastTimer=null;
 /* ---------- server ---------- */
 const API='https://zgpicquoidqomtoygfuz.supabase.co/functions/v1/api';
@@ -1833,6 +1847,8 @@ function render(force){
   $('#tabs').hidden=allow.length<2;
   const me=$('#me'); me.hidden=!auth;
   me.innerHTML=auth?(egaTok&&auth.role!=='ega'?'<button type="button" class="btn small" data-act="toega">← Мадрасалар</button>':'')+'<span class="chip">'+RNAME[auth.role]+(auth.teacher?' · '+esc(auth.teacher):'')+(S.madrasa&&auth.role!=='ega'?' · '+esc(S.madrasa.name):'')+'</span>'+OUTBTN:'';
+  if(auth&&ROLES.indexOf(location.hash.slice(1))>=0&&location.hash!=='#'+ui.role){ try{ history.replaceState(history.state,'','#'+ui.role); curHash=location.hash; }catch(e){} }
+  try{ sessionStorage.setItem('kundalik-ui',JSON.stringify({ptab:ui.ptab||null,topen:ui.topen||null,open:ui.open||null})); }catch(e){}
   const tabOn=TAB&&!!auth, side=$('#tside'); document.body.classList.toggle('tab',tabOn); side.hidden=!tabOn;
   if(tabOn){ const SV={'ustoz':'<path d="M4 5.5h11a3 3 0 0 1 3 3V19H7a3 3 0 0 1-3-3z"/><path d="M8 10h6M8 13.5h4"/>','ota-ona':'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17.5" cy="10" r="2.3"/><path d="M16 14.6c2.4-.3 4 1.2 4.5 3.9"/>','hujra':'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7"/>','hisobot':'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'}, NM={'ustoz':'Устоз','ota-ona':'Ота-она','hujra':'Ҳолат','hisobot':'Ҳисобот'};
     side.innerHTML='<div class="tslogo" aria-hidden="true"></div>'+['ustoz','ota-ona','hujra','hisobot'].filter(r=>allow.indexOf(r)>=0).map(r=>'<a href="#'+r+'" class="'+(ui.role===r?'on':'')+'"'+(ui.role===r?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+SV[r]+'</svg><span>'+NM[r]+'</span></a>').join('')+'<span class="tssp"></span>'+(egaTok&&auth.role!=='ega'?'<button type="button" class="tsout tsega" data-act="toega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Мадраса­лар</span></button>':'')+'<button type="button" class="tsout" data-act="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Чиқиш</span></button>'; }
@@ -1986,7 +2002,7 @@ document.addEventListener('click',e=>{
   else if(act==='rp'){ui.rp=b.dataset.v;render(true);}
   else if(act==='rg'){ui.rg=b.dataset.v;render(true);}
   else if(act==='rt'){ui.rt=b.dataset.v;render(true);}
-  else if(act==='toega'){ if(egaTok){setTok(egaTok); auth={role:'ega'}; saveAuth(); ui.role='ega'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ega'; render(true); refresh();} }
+  else if(act==='toega'){ toEga(); }
   else if(act==='mopen'){ui.mopen=ui.mopen===b.dataset.mid?null:b.dataset.mid;render(true);}
   else if(act==='mnewx'){newMad=null;render(true);}
   else if(act==='mcopyp'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){try{navigator.clipboard.writeText(madMsgP(x)).then(()=>toast('Ота-оналар учун матн нусхаланди.'),()=>toast('Нусха олинмади.'));}catch(e){toast('Нусха олинмади.');}}}
@@ -1994,23 +2010,23 @@ document.addEventListener('click',e=>{
   else if(act==='mcopy'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){try{navigator.clipboard.writeText(madMsg(x)).then(()=>toast('Кодлар нусхаланди.'),()=>toast('Нусха олинмади.'));}catch(e){toast('Нусха олинмади.');}}}
   else if(act==='mon'){const x=(MADS||[]).find(m=>m.id===b.dataset.mid); if(x){x.on=!x.on; render(true); send({a:'madrasa.put',mid:x.id,on:x.on},()=>toast(x.on?'Мадраса ёқилди.':'Мадраса ўчирилди.'),()=>{x.on=!x.on; lastSig=''; render(true);});}}
   else if(act==='mregen'){send({a:'madrasa.put',mid:b.dataset.mid,regen:'teacher'},()=>toast('Янги устоз коди берилди.'));}
-  else if(act==='menter'){call({a:'madrasa.enter',mid:b.dataset.mid}).then(r=>{ if(!r||r.error){apiErr(r&&r.error);return;} if(!egaTok) setEgaTok(tok); setTok(r.token); auth={role:'ustoz',sids:[]}; saveAuth(); ui.role='ustoz'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ustoz'; render(true); refresh(); }).catch(()=>toast('Интернет йўқ.'));}
-  else if(act==='rtile'){ui.rtile=ui.rtile===b.dataset.v?null:b.dataset.v;render(true);}
+  else if(act==='menter'){call({a:'madrasa.enter',mid:b.dataset.mid}).then(r=>{ if(!r||r.error){apiErr(r&&r.error);return;} if(!egaTok) setEgaTok(tok); if(location.hash!=='#ega'){ try{ history.replaceState(history.state,'','#ega'); curHash='#ega'; }catch(e){} } setTok(r.token); auth={role:'ustoz',sids:[]}; saveAuth(); ui.role='ustoz'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ustoz'; render(true); refresh(); }).catch(()=>toast('Интернет йўқ.'));}
+  else if(act==='rtile'){ if(ui.rtile===b.dataset.v) dropLayer(); else if(!ui.rtile) pushLayer(); ui.rtile=ui.rtile===b.dataset.v?null:b.dataset.v;render(true);}
   else if(act==='rprint'){reportPrint();}
-  else if(act==='topen'){ui.topen=ui.topen===sid?null:sid;refocus='[data-act="topen"][data-sid="'+esc(sid)+'"]';render(true);}
+  else if(act==='topen'){ if(!TAB){ if(ui.topen===sid) dropLayer(); else if(!ui.topen) pushLayer(); } ui.topen=ui.topen===sid?null:sid;refocus='[data-act="topen"][data-sid="'+esc(sid)+'"]';render(true);}
   else if(act==='exam'){const st=S.students[sid], v=b.dataset.v; if(st){const c=Object.assign({},st); if(v==='clear') delete c.exam; else c.exam={s:v,b:v==='prep'?(st.book||1):((st.exam&&st.exam.b)||st.book||1)}; refocus='[data-act="topen"][data-sid="'+esc(sid)+'"]'; putDoc('students',sid,c); const xv=v==='prep'?'start':v==='clear'?'cancel':v; editDay(st.gid,workDate(sid),'',d=>{const r=Object.assign({},d.rows[sid]); r.ex=xv; d.rows[sid]=r;});}}
-  else if(act==='ropen'){ui.open=ui.open===sid?null:sid;refocus='[data-act="ropen"][data-sid="'+esc(sid)+'"]';render(true);}
+  else if(act==='ropen'){ if(ui.open===sid) dropLayer(); else if(!ui.open) pushLayer(); ui.open=ui.open===sid?null:sid;refocus='[data-act="ropen"][data-sid="'+esc(sid)+'"]';render(true);}
   else if(act==='rf'){ui.rf=b.dataset.v;refocus='[data-act="rf"][data-v="'+ui.rf+'"]';render(true);}
   else if(act==='lrole'){
     if(b.dataset.v==='hujra'&&!net){auth={role:'hujra'};saveAuth();ui.role='hujra';ui.lrole=null;ui.lerr='';render(true);}
     else{ui.lrole=b.dataset.v;ui.lerr='';refocus=(b.dataset.v==='ustoz'&&net&&!MCODE)?'#lg-m':'#lg-c';render(true);}
   }
   else if(act==='lback'){ui.lrole=null;ui.lerr='';render(true);}
-  else if(act==='logout'){ if(auth&&auth.role==='hujra') doLogout(); else {ui.out=true;render(true);} }
-  else if(act==='out-no'){ui.out=false;render(true);}
+  else if(act==='logout'){ if(auth&&auth.role==='hujra') doLogout(); else {ui.out=true;pushLayer();render(true); const n=document.querySelector('.modal [data-act="out-no"]'); if(n) n.focus();} }
+  else if(act==='out-no'){dropLayer(); closeOut();}
   else if(act==='out-yes'){doLogout();}
   else if(act==='whoedit'){ui.whoEdit=true;render(true);}
-  else if(act==='ptab'){ui.ptab=b.dataset.v; render(true); window.scrollTo(0,0); return;}
+  else if(act==='ptab'){ const was=ui.ptab||'mark', to=b.dataset.v; if(was==='mark'&&to!=='mark') pushLayer(); else if(was!=='mark'&&to==='mark') dropLayer(); ui.ptab=to; render(true); window.scrollTo(0,0); return;}
   else if(act==='export'){try{localStorage.setItem('kundalik-exp',String(Date.now()));}catch(e){} try{/* the file never holds sign-in codes */ const out=clone(S); if(out.madrasa){delete out.madrasa.code;delete out.madrasa.teacher;} for(const id in (out.students||{})){delete out.students[id].code;}
     const u=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'})), l=document.createElement('a'); l.href=u; l.download='kundalik-'+TODAY+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); toast('Файл сақланди.');}catch(e){toast('Сақлаб бўлмади.');}}
   else if(act==='sphoto-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.photo; putDoc('students',sid,c);}}
@@ -2049,13 +2065,14 @@ function doLogout(){FAILQ=[]; GOODJ=null; saveFail=false;
 let sw=null;
 document.addEventListener('touchstart',e=>{ if(e.touches.length!==1||ui.out){sw=null;return;} const t=e.touches[0]; let n=e.target, blocked=false;
   while(n&&n!==document.body){ if(n.tagName==='INPUT'||n.tagName==='SELECT'||n.tagName==='TEXTAREA'||(n.scrollWidth>n.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))){blocked=true;break;} n=n.parentNode; }
-  const EDGE=36, w=window.innerWidth; if(t.clientX>EDGE&&t.clientX<w-EDGE) blocked=true;
+  const EDGE=28, w=window.innerWidth; if(t.clientX<EDGE||t.clientX>w-EDGE) blocked=true;
   sw=blocked?null:{x:t.clientX,y:t.clientY,t:Date.now()}; },{passive:true});
 document.addEventListener('touchend',e=>{ if(!sw) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y, dt=Date.now()-sw.t; sw=null;
   if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||dt>700) return;
   if(!auth){ if(dx>0&&ui.lrole){ui.lrole=null;ui.lerr='';render(true);} return; }
   const al=ROLES.filter(r=>ALLOW[auth.role].indexOf(r)>=0&&(TAB||r!=='hisobot')), i=al.indexOf(ui.role), j=i+(dx<0?1:-1);
   if(i<0||j<0||j>=al.length) return; location.hash=al[j]; window.scrollTo(0,0); },{passive:true});
+if(window.visualViewport){ const kb=()=>document.body.classList.toggle('kb',window.visualViewport.height<window.innerHeight*0.72); visualViewport.addEventListener('resize',kb); }
 window.addEventListener('scroll',()=>{const b=document.getElementById('totop'); if(b) b.hidden=window.scrollY<500;},{passive:true});
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(dirty) render();},0)});
 function submitForm(e){
@@ -2104,7 +2121,32 @@ function submitForm(e){
   else{const ts=[],sub={};String(fd.get('teachers')||'').split(',').forEach(x=>{const a=x.split(':'),n=(a[0]||'').trim(); if(!n) return; ts.push(n); const sb=(a[1]||'').trim(); if(sb) sub[n]=sb;});putDoc('groups',newId('g'),{name:name,kind:String(fd.get('kind')||''),teachers:ts,subjects:sub},()=>toast('«'+name+'» гуруҳи қўшилди.'));}
 }
 document.addEventListener('submit',e=>{skipKeep=true; FORMCTX=formVals(e.target); try{submitForm(e);}finally{skipKeep=false; FORMCTX=null;}});
-function route(){const r=location.hash.replace('#','');ui.role=ROLES.indexOf(r)>=0?r:(auth?auth.role:'ustoz');ui.del=null;ui.reset=false;render(true);}
+/* «Орқага» (Ў1, Ў2, Ў4): every window, card or lower section that opens gets a step in the phone's history;
+   «Орқага» closes the top one first, and only then leaves the section or the app */
+let LAYER=(history.state&&history.state.layer)||0, popSkip=0;
+function pushLayer(){ try{ LAYER++; history.pushState({layer:LAYER},'',location.href); }catch(e){} }
+function dropLayer(){ try{ if(history.state&&history.state.layer){ popSkip++; history.back(); } }catch(e){} }
+function closeOut(){ ui.out=false; render(true); const b=document.querySelector('.tside .tsout,[data-act="logout"]'); if(b) b.focus(); }
+function closeTop(){
+  if(auth&&ui.out){ closeOut(); return true; }
+  if(auth&&ui.open){ ui.open=null; render(true); return true; }
+  if(auth&&ui.rtile){ ui.rtile=null; render(true); return true; }
+  if(auth&&!TAB&&ui.role==='ustoz'&&(ui.ptab||'mark')==='mark'&&ui.topen){ ui.topen=null; render(true); return true; }
+  if(auth&&!TAB&&ui.role==='ustoz'&&ui.ptab&&ui.ptab!=='mark'){ ui.ptab='mark'; render(true); window.scrollTo(0,0); return true; }
+  return false;
+}
+let curHash=location.hash;
+window.addEventListener('popstate',e=>{ const n=(e.state&&e.state.layer)||0; if(location.hash!==curHash){ curHash=location.hash; LAYER=n; return; } if(n<LAYER){ LAYER=n; if(popSkip>0){popSkip--;return;} closeTop(); } else LAYER=n; });
+/* the sign-out window: Escape and a tap outside close it; the keyboard stays inside it while it is open */
+document.addEventListener('keydown',e=>{
+  if(!(auth&&ui.out)) return;
+  if(e.key==='Escape'){ e.preventDefault(); dropLayer(); closeOut(); return; }
+  if(e.key==='Tab'){ const f=[...document.querySelectorAll('.modal button')]; if(!f.length) return; const i=f.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i<0||i===f.length-1)){ e.preventDefault(); f[0].focus(); } }
+});
+document.addEventListener('click',e=>{ if(auth&&ui.out&&e.target.classList&&e.target.classList.contains('modal')){ dropLayer(); closeOut(); } });
+function toEga(){ if(egaTok){setTok(egaTok); auth={role:'ega'}; saveAuth(); ui.role='ega'; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ega'; render(true); refresh();} }
+function route(){curHash=location.hash; const r=location.hash.replace('#',''); if(r==='ega'&&auth&&auth.role!=='ega'&&egaTok){ toEga(); return; } ui.role=ROLES.indexOf(r)>=0?r:(auth?auth.role:'ustoz'); if(!auth&&!ui.lrole&&['ustoz','ota-ona','hujra'].indexOf(r)>=0) ui.lrole=r;ui.del=null;ui.reset=false;render(true);}
 window.addEventListener('hashchange',route);
 
 async function seed(){
