@@ -246,9 +246,10 @@ async function freeCode(m: string, want?: string, except?: string) {
 
 async function state(p: any, m: string, md: any) {
   const priv = p && (p.r === "rahbar" || p.r === "ustoz");
-  // parents and visitors get the last 60 days, filtered in the database; teachers get everything (reports)
-  const from = priv ? "" : addDaysStr(todayBishkek(), -60);
-  const [groups, students, marks, daymeta, settings] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), priv ? all(C(m, "marks")) : marksSince(C(m, "marks"), from), all(C(m, "days")), all(C(m, "settings"))]);
+  // everyone gets the last 60 days, filtered in the database (owner 2026-12-17, T11-A / К35: teachers too; older days stay
+  // in the database and in the daily copy, they are only not sent to the phone)
+  const from = p && p.r === "rahbar" ? "" : addDaysStr(todayBishkek(), -60);
+  const [groups, students, marks, daymeta, settings] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), from ? marksSince(C(m, "marks"), from) : all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings"))]);
   if (!Object.keys(groups).length) {
     groups.gb = { name: "Ётоқда қоладиганлар", kind: "b", teachers: [] };
     groups.gd = { name: "Келиб кетадиганлар", kind: "d", teachers: [] };
@@ -726,7 +727,11 @@ async function handle(b: any, ip: string) {
   }
   if (a === "group.put") {
     const gid = b.gid && isId(b.gid) ? b.gid : rid("g"); const d = b.data && typeof b.data === "object" ? b.data : {};
-    await put(C(m, "groups"), gid, { name: clean(d.name, 80), kind: ["b", "d"].includes(d.kind) ? d.kind : "", teachers: Array.isArray(d.teachers) ? d.teachers.map((x: unknown) => clean(x, 60)).filter(Boolean).slice(0, 20) : [] });
+    const teachers: string[] = Array.isArray(d.teachers) ? d.teachers.map((x: unknown) => clean(x, 60)).filter(Boolean).slice(0, 20) : [];
+    // К12: «Устоз: фан» typed when a group is added — the subject of each teacher of this group is kept
+    const subjects: Record<string, string> = {};
+    if (d.subjects && typeof d.subjects === "object" && !Array.isArray(d.subjects)) for (const t of teachers) { const v = clean((d.subjects as any)[t], 60); if (v) subjects[t] = v; }
+    await put(C(m, "groups"), gid, { name: clean(d.name, 80), kind: ["b", "d"].includes(d.kind) ? d.kind : "", teachers, ...(Object.keys(subjects).length ? { subjects } : {}) });
     await bumpRev(m);
     return { ok: true, gid };
   }
