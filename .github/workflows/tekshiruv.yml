@@ -1,0 +1,28 @@
+# Every 30 minutes GitHub checks that the app's page and its server answer. If either does not, this run fails and
+# GitHub sends its usual «run failed» e-mail to the owner of the repository (no other account or key is needed).
+# It only reads: the page, and the server's public «push.key» answer. No data, no codes, no children.
+name: Ilova tekshiruvi
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Page opens
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 30 https://davlatkhodzhaev-ui.github.io/kundalik/ | grep -q 'const APPV='; then echo "page ok"; exit 0; fi
+            sleep 60
+          done
+          echo "::error::The app page did not open three times in a row"; exit 1
+      - name: Server answers
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 30 -H 'Content-Type: application/json' -X POST -d '{"a":"push.key"}' https://zgpicquoidqomtoygfuz.supabase.co/functions/v1/api | grep -q '"key"'; then echo "server ok"; exit 0; fi
+            sleep 60
+          done
+          echo "::error::The app server did not answer three times in a row"; exit 1
