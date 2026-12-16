@@ -835,6 +835,8 @@ textarea[data-act="dayfield"]{width:100%;resize:vertical;min-height:56px;font:in
 /* К37: a focused field is never hidden under the bottom menu or the header */
 html{scroll-padding-top:72px}
 html:has(.pnav){scroll-padding-bottom:96px}
+/* the book name gives way, the lesson number «17/52» is never cut */
+.sn small.pg{display:flex;min-width:0}.sn small.pg .pb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sn small.pg .pn{flex:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1003,7 +1005,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=6; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=10; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -1478,6 +1480,8 @@ function layoutSwitch(on){
 }
 try{TABQ.addEventListener('change',e=>layoutSwitch(e.matches));}catch(e){}
 function gShort(g){return !g?'':g.kind==='b'?'Ётоқда':g.kind==='d'?'Келиб кетадиган':g.name}
+/* the tablet list: a long book name is shortened, the lesson number after it always stays visible */
+function progHtml(st){ const t=progShort(st), i=t.lastIndexOf(' · '); return i<0?'<span class="pb">'+esc(t)+'</span>':'<span class="pb">'+esc(t.slice(0,i))+'</span><span class="pn">'+esc(t.slice(i))+'</span>'; }
 function progShort(st){ if(!st||!st.book) return 'Китоб белгиланмаган'; const b=books()[st.book-1]||books()[0]; if(st.book===QB) return 'Қуръон · '+(st.lesson||1)+'-сура'; return bshort(b.name)+' · '+(st.lesson||1)+(b.lessons?'/'+b.lessons:'')}
 function attnList(sids){const warn=[]; sids.forEach(s=>{const dd=byDay(entriesOf(s)).slice(0,5); const ab=dd.filter(d=>dayAgg(d.list).state==='a').length; let ns=0; dd.forEach(d=>d.list.forEach(e=>{if(e.r.l==='n'&&e.r.a!=='a') ns++;})); if(ab>=2||ns>=5) warn.push({s:s,ab:ab,ns:ns});}); return warn}
 function zoneOf(sid){ const from=addDays(TODAY,-30), rows=Object.keys(S.students).map(x=>{const l=entriesOf(x,from),q=stats(l);return {s:x,b:score(l),g:q.attAll?q.att/q.attAll:0};}).sort((a,b)=>b.b-a.b||b.g-a.g||S.students[a.s].name.localeCompare(S.students[b.s].name,'uz'));
@@ -1524,7 +1528,7 @@ function viewTeacherTab(){
     if(!gi.length) Lh+='<p class="empty" style="padding:4px 8px 8px">'+(lf==='un'?'Ҳаммаси белгиланган.':'Талаба йўқ.')+'</p>';
     gi.forEach(s=>{const st=S.students[s], r=R(s), on=s===sel;
       const dot=k=>{const t=(k==='ar'?'Араб тили':'Қуръон')+': '+(r[k]==='y'?'топширди':r[k]==='n'?'топширмади':'белги йўқ'); return '<i class="dd '+(r[k]==='y'?'g':r[k]==='n'?'c':'n')+'" title="'+t+'" role="img" aria-label="'+t+'"></i>';};
-      Lh+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'">'+avatar(st.name,'sm',st)+'<span class="sn"><b>'+esc(st.name)+'</b><small>'+esc(progShort(st))+(st.exam&&st.exam.s==='prep'?' · имтиҳон':'')+'</small></span></button><span class="sd">'+dot('ar')+dot('qu')+'</span><span class="qq">'+[['p','✓','келди'],['l','◷','кечикди'],['a','✕','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>';});});
+      Lh+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'">'+avatar(st.name,'sm',st)+'<span class="sn"><b>'+esc(st.name)+'</b><small class="pg">'+progHtml(st)+(st.exam&&st.exam.s==='prep'?'<span class="pn"> · имтиҳон</span>':'')+'</small></span></button><span class="sd">'+dot('ar')+dot('qu')+'</span><span class="qq">'+[['p','✓','келди'],['l','◷','кечикди'],['a','✕','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>';});});
   Lh+='</div><button type="button" class="dadd" data-act="taddst" aria-expanded="'+!!ui.taddst+'">'+ic('plus')+'Янги талаба қўшиш</button></div>';
   let D;
   if(ui.taddst) D='<div class="dcard ddet">'+addStudentForm(tg)+'</div>';
@@ -2104,7 +2108,13 @@ document.addEventListener('change',e=>{
   else if(act==='dayfield'){const f=t.dataset.f,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{d[f]=v;});}
   else if(act==='note'){const sid=t.dataset.sid,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); if(v) r.n=v; else delete r.n; delete r.seen; d.rows[sid]=r;});}
 });
+/* 5-савол: the remembered family comes back only when the code just typed belongs to one of its children; another family's code never sees them */
+function famRestore(code,sid){ let f=null; try{f=JSON.parse(localStorage.getItem('kundalik-fam')||'null');}catch(e){}
+  if(!f||!f.t||!Array.isArray(f.s)||f.s.indexOf(sid)<0) return Promise.resolve();
+  return call({a:'addchild',code:code,t:f.t}).then(r=>{ if(r&&!r.error&&r.token&&r.role==='ota-ona'&&auth&&auth.role==='ota-ona'){ setTok(r.token); auth={role:'ota-ona',sids:r.sids||[]}; saveAuth(); ui.sid=sid; try{localStorage.removeItem('kundalik-fam');}catch(e){} render(true); } }).catch(()=>{}); }
 function doLogout(){FAILQ=[]; GOODJ=null; saveFail=false; 
+  /* 5-савол: a parent with several children signs out; the phone remembers the family (its sign-in, not a code), so signing in again with one of these children's codes brings all of them back */
+  try{ if(auth&&auth.role==='ota-ona'&&tok&&(auth.sids||[]).length>1) localStorage.setItem('kundalik-fam',JSON.stringify({t:tok,s:auth.sids})); }catch(e){}
   const fin=()=>{auth=null;setTok(null);setEgaTok(null);PH={};try{localStorage.removeItem('kundalik-ph');}catch(e){}S={groups:{},students:{},days:{},settings:{}};MADS=null;newMad=null;lastSig='';lastRev=null;pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
   if(net&&auth&&auth.role==='ota-ona'&&swOk){ Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();}})(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
   else fin();
@@ -2140,7 +2150,9 @@ function submitForm(e){
         if(!add){lastSig=''; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; loading=true; FAILQ=[]; GOODJ=null; saveFail=false;}
         setTok(r.token); auth={role:r.role,sids:r.sids||[]}; saveAuth(); ui.role=r.role; ui.lrole=null; ui.lerr='';
         if(add){ui.sid=(r.sids||[]).slice(-1)[0]; toast('Фарзанд қўшилди.');}
-        skipKeep=true; render(true); skipKeep=false; refresh().then(()=>{if(r.role==='ota-ona') pushCheck();});
+        skipKeep=true; render(true); skipKeep=false;
+        const famBack=(!add&&r.role==='ota-ona')?famRestore(code,(r.sids||[])[0]):Promise.resolve();
+        famBack.then(()=>refresh()).then(()=>{if(r.role==='ota-ona') pushCheck();});
       }).catch(e=>{const m=e&&e.name==='AbortError'?'Сервер жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':'Интернет йўқ. Қайта уриниб кўринг.'; if(add) toast(m); else ui.lerr=m; render(true);});
       return;
     }
