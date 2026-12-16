@@ -836,7 +836,7 @@ textarea[data-act="dayfield"]{width:100%;resize:vertical;min-height:56px;font:in
 html{scroll-padding-top:72px}
 html:has(.pnav){scroll-padding-bottom:96px}
 /* the book name gives way, the lesson number «17/52» is never cut */
-.sn small.pg{display:flex;min-width:0}.sn small.pg .pb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sn small.pg .pn{flex:none;white-space:nowrap}
+.sn small.lprog{display:flex;min-width:0}.sn small.lprog .lbook{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sn small.lprog .lnum{flex:none;white-space:pre}
 </style>
 </head>
 <body>
@@ -1481,7 +1481,7 @@ function layoutSwitch(on){
 try{TABQ.addEventListener('change',e=>layoutSwitch(e.matches));}catch(e){}
 function gShort(g){return !g?'':g.kind==='b'?'Ётоқда':g.kind==='d'?'Келиб кетадиган':g.name}
 /* the tablet list: a long book name is shortened, the lesson number after it always stays visible */
-function progHtml(st){ const t=progShort(st), i=t.lastIndexOf(' · '); return i<0?'<span class="pb">'+esc(t)+'</span>':'<span class="pb">'+esc(t.slice(0,i))+'</span><span class="pn">'+esc(t.slice(i))+'</span>'; }
+function progHtml(st){ const t=progShort(st), i=t.lastIndexOf(' · '); return i<0?'<span class="lbook">'+esc(t)+'</span>':'<span class="lbook">'+esc(t.slice(0,i))+'</span><span class="lnum">'+esc(t.slice(i))+'</span>'; }
 function progShort(st){ if(!st||!st.book) return 'Китоб белгиланмаган'; const b=books()[st.book-1]||books()[0]; if(st.book===QB) return 'Қуръон · '+(st.lesson||1)+'-сура'; return bshort(b.name)+' · '+(st.lesson||1)+(b.lessons?'/'+b.lessons:'')}
 function attnList(sids){const warn=[]; sids.forEach(s=>{const dd=byDay(entriesOf(s)).slice(0,5); const ab=dd.filter(d=>dayAgg(d.list).state==='a').length; let ns=0; dd.forEach(d=>d.list.forEach(e=>{if(e.r.l==='n'&&e.r.a!=='a') ns++;})); if(ab>=2||ns>=5) warn.push({s:s,ab:ab,ns:ns});}); return warn}
 function zoneOf(sid){ const from=addDays(TODAY,-30), rows=Object.keys(S.students).map(x=>{const l=entriesOf(x,from),q=stats(l);return {s:x,b:score(l),g:q.attAll?q.att/q.attAll:0};}).sort((a,b)=>b.b-a.b||b.g-a.g||S.students[a.s].name.localeCompare(S.students[b.s].name,'uz'));
@@ -1528,7 +1528,7 @@ function viewTeacherTab(){
     if(!gi.length) Lh+='<p class="empty" style="padding:4px 8px 8px">'+(lf==='un'?'Ҳаммаси белгиланган.':'Талаба йўқ.')+'</p>';
     gi.forEach(s=>{const st=S.students[s], r=R(s), on=s===sel;
       const dot=k=>{const t=(k==='ar'?'Араб тили':'Қуръон')+': '+(r[k]==='y'?'топширди':r[k]==='n'?'топширмади':'белги йўқ'); return '<i class="dd '+(r[k]==='y'?'g':r[k]==='n'?'c':'n')+'" title="'+t+'" role="img" aria-label="'+t+'"></i>';};
-      Lh+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'">'+avatar(st.name,'sm',st)+'<span class="sn"><b>'+esc(st.name)+'</b><small class="pg">'+progHtml(st)+(st.exam&&st.exam.s==='prep'?'<span class="pn"> · имтиҳон</span>':'')+'</small></span></button><span class="sd">'+dot('ar')+dot('qu')+'</span><span class="qq">'+[['p','✓','келди'],['l','◷','кечикди'],['a','✕','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>';});});
+      Lh+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'">'+avatar(st.name,'sm',st)+'<span class="sn"><b>'+esc(st.name)+'</b><small class="lprog">'+progHtml(st)+(st.exam&&st.exam.s==='prep'?'<span class="lnum"> · имтиҳон</span>':'')+'</small></span></button><span class="sd">'+dot('ar')+dot('qu')+'</span><span class="qq">'+[['p','✓','келди'],['l','◷','кечикди'],['a','✕','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+x[1]+'</button>').join('')+'</span></div>';});});
   Lh+='</div><button type="button" class="dadd" data-act="taddst" aria-expanded="'+!!ui.taddst+'">'+ic('plus')+'Янги талаба қўшиш</button></div>';
   let D;
   if(ui.taddst) D='<div class="dcard ddet">'+addStudentForm(tg)+'</div>';
@@ -1544,9 +1544,9 @@ function viewReport(){
   const tg=groupIds(); if(!tg.length) return emptyState();
   const rp=['w','m','a'].indexOf(ui.rp)>=0?ui.rp:'m', rg=tg.indexOf(ui.rg)>=0?ui.rg:'all', gl=rg==='all'?tg:[rg];
   let ids=[]; gl.forEach(g=>{ids=ids.concat(studentsOf(g));});
-  const from=rp==='w'?addDays(TODAY,-6):rp==='m'?addDays(TODAY,-29):null, pfrom=rp==='w'?addDays(TODAY,-13):rp==='m'?addDays(TODAY,-59):null;
+  const from=rp==='w'?addDays(TODAY,-6):rp==='m'?addDays(TODAY,-29):addDays(TODAY,-59), pfrom=rp==='w'?addDays(TODAY,-13):rp==='m'?addDays(TODAY,-59):null;
   const ent=(s,a,b)=>entriesOf(s,a).filter(e=>!b||e.date<b);
-  const cur=stats([].concat.apply([],ids.map(s=>ent(s,from)))), prev=from?stats([].concat.apply([],ids.map(s=>ent(s,pfrom,from)))):null;
+  const cur=stats([].concat.apply([],ids.map(s=>ent(s,from)))), prev=pfrom?stats([].concat.apply([],ids.map(s=>ent(s,pfrom,from)))):null;
   const aP=pct(cur.att,cur.attAll), lP=pct(cur.done,cur.lesAll);
   const dlt=(c,pv)=>{ if(!prev||pv===null) return ''; const d=c-pv; return '<div class="kl '+(d>0?'up':d<0?'dn':'')+'">'+(d>0?'▲ '+d+'%':d<0?'▼ '+(-d)+'%':'ўзгармади')+' ўтган даврга нисбатан</div>'; };
   const pa=prev&&prev.attAll?pct(prev.att,prev.attAll):null, pl=prev&&prev.lesAll?pct(prev.done,prev.lesAll):null;
@@ -1554,8 +1554,8 @@ function viewReport(){
   ids.forEach(s=>{const st=S.students[s]; for(const id in S.days){const d=S.days[id]; if(d.gid!==st.gid||d.teacher||!inP(d.date)) continue; const r=d.rows&&d.rows[s]; if(!r) continue;
     if(r.a!=='a'){ if(r.ar==='y') les+=cnt(r,'ar'); if(r.qu==='y') lines+=cnt(r,'qu'); } if(r.ex==='pass'||r.ex==='repass') pass++; if(r.ex==='fail'||r.ex==='refail') fail++; }});
   const kr=(p,c)=>'<div class="kring" style="--p:'+p+';--c:'+c+'"><span>'+p+'%</span></div>';
-  let h='<div class="rpt"><div class="dtop"><div class="dhi"><h1>Ҳисобот</h1><small>Мадраса бўйича ҳисобот · '+(rp==='w'?'охирги 7 кун':rp==='m'?'охирги 30 кун':'бутун вақт')+(rg==='all'?'':' · '+esc(S.groups[rg].name))+'</small></div>'+
-    '<div class="dseg rnoprint" role="group" aria-label="Давр">'+[['w','Шу ҳафта'],['m','Шу ой'],['a','Бутун вақт']].map(o=>'<button type="button" data-act="rp" data-v="'+o[0]+'" class="'+(rp===o[0]?'on':'')+'" aria-pressed="'+(rp===o[0])+'">'+o[1]+'</button>').join('')+'</div>'+
+  let h='<div class="rpt"><div class="dtop"><div class="dhi"><h1>Ҳисобот</h1><small>Мадраса бўйича ҳисобот · '+(rp==='w'?'охирги 7 кун':rp==='m'?'охирги 30 кун':'охирги 60 кун')+(rg==='all'?'':' · '+esc(S.groups[rg].name))+'</small></div>'+
+    '<div class="dseg rnoprint" role="group" aria-label="Давр">'+[['w','Шу ҳафта'],['m','Шу ой'],['a','60 кун']].map(o=>'<button type="button" data-act="rp" data-v="'+o[0]+'" class="'+(rp===o[0]?'on':'')+'" aria-pressed="'+(rp===o[0])+'">'+o[1]+'</button>').join('')+'</div>'+
     '<div class="dseg rnoprint" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>'<button type="button" data-act="rg" data-v="'+x+'" class="'+(rg===x?'on':'')+'" aria-pressed="'+(rg===x)+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'</button>').join('')+'</div>'+
     '<button type="button" class="dgold rnoprint" data-act="rprint">Ҳисоботни чоп этиш</button>'+layBtn()+'</div>'+layBanner();
   const W={};
@@ -2000,10 +2000,6 @@ document.addEventListener('click',e=>{
       delete r.seen; d.rows[sid]=r;
       const ao={}; moves.forEach(m=>{ao[m[0]]=(ao[m[0]]||0)+m[1];}); queueAdv(sid,wdm,ao,f==='qu'?dl:0);});
     if(dl||moves.length){ const rf=refocus; if(dl) advBook(sid,f,dl,wdm); moves.forEach(m=>advBookNo(sid,m[0],m[1],wdm)); refocus=rf; render(true); }
-  }else if(act==='star'){
-    const n=Number(b.dataset.v);
-    refocus='[data-act="star"][data-sid="'+esc(sid)+'"][data-v="'+n+'"]';
-    editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); r.p=(r.p||0)===n?n-1:n; if(!r.p) delete r.p; d.rows[sid]=r;});
   }else if(act==='day'){const nd=addDays(ui.date,Number(b.dataset.v)); if(nd>TODAY) return; ui.date=nd;refocus='[data-act="day"][data-v="'+b.dataset.v+'"]';render(true);}
   else if(act==='today'){ui.date=TODAY;render(true);}
   else if(act==='seen'){const date=b.dataset.date; entriesOf(ui.sid).filter(x=>x.date===date&&!x.r.seen).forEach(x=>{const d0=S.days[x.id]; editDay(d0.gid,d0.date,dayTeacher(d0),d=>{d.rows[ui.sid]=Object.assign({},d.rows[ui.sid],{seen:true});});});}
@@ -2093,7 +2089,6 @@ document.addEventListener('change',e=>{
   const t=e.target, act=t.dataset&&t.dataset.act; if(!act) return;
   if(net&&(dbError||navigator.onLine===false)&&/^(sphoto|scode|ssura|sqdir|sbook)$/.test(act)){toast('Интернет йўқ — ҳозир сақланмайди.');render(true);return;}
   if(act==='group'){ui.gid=t.value;render(true);}
-  else if(act==='teacher'){ui.teacher=t.value;render(true);}
   else if(act==='newphoto'){const fl=t.files&&t.files[0]; if(!fl) return; shrink(fl).then(d=>{ui.newPhoto=d; document.querySelectorAll('[data-phprev]').forEach(x=>{x.innerHTML='<img class="av" src="'+d+'" alt="">';});}).catch(()=>toast('Расмни ўқиб бўлмади. Бошқа расм танланг.'));}
   else if(act==='sphoto'){const fl=t.files&&t.files[0], sid=t.dataset.sid; if(!fl||!S.students[sid]) return; shrink(fl).then(d=>{const st=S.students[sid]; if(!st) return; putDoc('students',sid,Object.assign({},st,{photo:d}),()=>toast('Расм сақланди.'));}).catch(()=>toast('Расмни ўқиб бўлмади. Бошқа расм танланг.'));}
   else if(act==='scode'){const sid=t.dataset.sid, st=S.students[sid], v=t.value.trim(); if(!st) return;
@@ -2106,7 +2101,6 @@ document.addEventListener('change',e=>{
   else if(act==='child'){ui.sid=t.value;render(true);}
   else if(act==='date'){if(t.value){ui.date=t.value>TODAY?TODAY:t.value; if(t.value>TODAY) t.value=TODAY; render(true);}}
   else if(act==='dayfield'){const f=t.dataset.f,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{d[f]=v;});}
-  else if(act==='note'){const sid=t.dataset.sid,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{const r=Object.assign({},d.rows[sid]); if(v) r.n=v; else delete r.n; delete r.seen; d.rows[sid]=r;});}
 });
 /* 5-савол: the remembered family comes back only when the code just typed belongs to one of its children; another family's code never sees them */
 function famRestore(code,sid){ let f=null; try{f=JSON.parse(localStorage.getItem('kundalik-fam')||'null');}catch(e){}
