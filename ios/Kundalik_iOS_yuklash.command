@@ -40,10 +40,10 @@ PF=""; for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*
   security cms -D -i "$f" 2>/dev/null > "$OUT/p.plist" || continue
   [ "$(/usr/libexec/PlistBuddy -c 'Print :Name' "$OUT/p.plist" 2>/dev/null)" = "$PROF" ] && PF="$f" && break
 done
-[ -n "$PF" ] || fail "«$PROF» профили топилмади (developer.apple.com → Profiles → + → App Store Connect → юклаб олиб, икки марта босинг)"
+[ -n "$PF" ] || fail "«${PROF}» профили топилмади (developer.apple.com → Profiles → + → App Store Connect → юклаб олиб, икки марта босинг)"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' "$OUT/p.plist" 2>/dev/null)" = "production" ] \
-  || fail "«$PROF» профилида Push Notifications йўқ (Identifiers'да белгиланг ва профилни қайта ясанг)"
-ok "сертификат ва «$PROF» профили бор"
+  || fail "«${PROF}» профилида Push Notifications йўқ (Identifiers'да белгиланг ва профилни қайта ясанг)"
+ok "сертификат ва «${PROF}» профили бор"
 
 step "4/5 Архив, App Store имзоси билан (3–8 дақиқа)"
 ARC="$OUT/Kundalik.xcarchive"; rm -rf "$ARC"
