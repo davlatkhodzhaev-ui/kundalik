@@ -1005,7 +1005,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=10; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=11; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -1014,18 +1014,29 @@ const PENDADV={};
 function queueAdv(sid,date,ar,qu){ const k=sid+'|'+date, o=PENDADV[k]||(PENDADV[k]={ar:{},qu:0}); if(ar) for(const b in ar) o.ar[b]=(o.ar[b]||0)+ar[b]; if(qu) o.qu+=qu; }
 /* a request that moves a book carries a one-time number (op): if the network drops, it is sent once more and the
    server applies it only once. Success messages are shown only after the server said yes (the "after" step). */
-function send(b,after,fail){const fm=FORMCTX; pendingWrites++; wseq++; render();
+function send(b,after,fail){const fm=FORMCTX; pendingWrites++; wseq++; render(); let own=false;
   sendQ=sendQ.then(()=>call(b).catch(e=>b.op?call(b):Promise.reject(e))).then(r=>{
     if(r&&r.error){ if(fail) fail(r.error);
       if(r.error==='server'&&RETRY.test(b.a)){ FAILQ.push(b); restoreGood(); }
       else if(fm&&r.error!=='stale'&&r.error!=='auth'){ REFILL=fm; if(fm.__photo) ui.newPhoto=fm.__photo; }
       apiErr(r.error); }
-    else { saveFail=FAILQ.length>0; if(after) after(r||{}); }
+    else { saveFail=FAILQ.length>0; if(after) after(r||{}); own=ownOnly(b,r); }
   }).catch(e=>{ const slow=e&&e.name==='AbortError', rt=RETRY.test(b.a); if(fail) fail('net');
     if(rt) FAILQ.push(b); else if(fm){ REFILL=fm; if(fm.__photo) ui.newPhoto=fm.__photo; }
     saveFail=true; restoreGood(); lastRev=null; ui.syncing=true; render(true);
     toast(slow?'Сервер жавоб бермади. Сақланган-сақланмаганини текширяпмиз…':rt?'Интернет йўқ — сақланмади. Пастдаги «Қайта юбориш»ни босинг.':'Интернет йўқ — сақланмади. Ёзганингиз жойида қолди, интернет қайтгач яна босинг.');
-  }).then(()=>{pendingWrites--; render(); scheduleRefresh();}); return sendQ;}
+  }).then(()=>{pendingWrites--; render(); if(!own) scheduleRefresh();}); return sendQ;}
+/* Т11-В / Ў32: after this phone's own mark nothing is read again when the server says no other phone wrote anything since
+   this phone's copy (its stamp before the write is the one this phone holds) and nothing else is waiting; the server's
+   final day row (with the notice result) is put in place. In every other case the whole data is read as before. */
+function ownOnly(b,r){
+  if(!r||(b.a!=='mark'&&b.a!=='adv')||!Array.isArray(r.rv)||!r.rv[0]||!r.rv[1]||!lastRev||r.rv[0]!==lastRev) return false;
+  if(pendingWrites!==1||FAILQ.length||!r.gid||!r.row||typeof r.row!=='object') return false;
+  const id=dayId(r.gid,b.date), d=S.days[id]||{gid:r.gid,date:b.date,topic:'',hw:'',rows:{}};
+  if(!d.rows) d.rows={};
+  d.rows[b.sid]=r.row; S.days[id]=d; lastRev=r.rv[1];
+  GOODJ=JSON.stringify({groups:S.groups,students:S.students,days:S.days,settings:S.settings,madrasa:S.madrasa||null}); lastSig='';
+  return true; }
 function scheduleRefresh(){clearTimeout(refT);refT=setTimeout(refresh,700);}
 let refBusy=false, refAgain=false;
 async function refresh(){

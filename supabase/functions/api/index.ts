@@ -140,7 +140,19 @@ async function bookMax(m: string, bn: number) {
 // A stamp that changes on every write in a madrasa: a phone whose copy has the same stamp gets a tiny
 // "nothing changed" answer instead of the whole data again (saves internet for teachers and the server quota).
 async function curRev(m: string) { const x = await get("sys", "rev:" + m); return x ? String(x.v) : "0"; }
-async function bumpRev(m: string) { await put("sys", "rev:" + m, { v: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }); }
+/* Т11-В / Ў32: the stamps form one chain — each new stamp is written only on top of the one just read, so [before, after]
+   tells a phone whether its own write was the only change since its copy (then it need not read everything again) */
+async function bumpRev(m: string): Promise<[string | null, string]> {
+  for (let i = 0; i < 6; i++) {
+    const cur = await getV("sys", "rev:" + m), nv = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (await cas("sys", "rev:" + m, { v: nv }, cur.v)) return [cur.d ? String(cur.d.v) : "0", nv];
+  }
+  const nv = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await put("sys", "rev:" + m, { v: nv });
+  return [null, nv];          // could not tell what came before: the phone reads everything again, as before
+}
+/* the day row as "state" gives it to a teacher (same fields left out) */
+function teacherRow(x: any) { if (!x) return null; const { sid: _s, date: _d, nk: _n, pa: _p, ops: _o, ...row } = x; return row; }
 function phash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 
 // the newest app version: pages still running an older one reload themselves
@@ -644,17 +656,19 @@ async function handle(b: any, ip: string) {
     if (later) await addPending(m, id);
     let moved: any = null;
     if (b.adv && typeof b.adv === "object") moved = await applyAdv(m, b.sid, b.date, b.adv.ar, b.adv.qu, b.op);
-    await bumpRev(m);
+    const rvx = await bumpRev(m);
     // a notification problem must never make the mark itself fail
     if (send) { try { await notify(m, b.sid, r, sig); } catch (e) { console.error("notify", e); } }
     if (later) laterFlush(m);
-    return { ok: true, notified: send, ...(moved || {}) };
+    // the day row as it is now (with the notice result), so the phone that marked can show it without reading everything
+    const fin = await get(C(m, "marks"), id);
+    return { ok: true, notified: send, ...(moved || {}), rv: rvx, gid: st.gid, row: teacherRow(fin) };
   }
   if (a === "adv") {
     if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
     const res = await applyAdv(m, b.sid, b.date, b.ar, b.qu, b.op); if (!res) return { error: "bad" };
-    await bumpRev(m);
-    return { ok: true, ...res };
+    const rvx = await bumpRev(m);
+    return { ok: true, ...res, rv: rvx, gid: res.student && res.student.gid, row: teacherRow(await get(C(m, "marks"), b.sid + "_" + b.date)) };
   }
   if (a === "day.put") {
     if (!isId(b.gid) || !isDate(b.date) || !["topic", "hw"].includes(b.f)) return { error: "bad" };
