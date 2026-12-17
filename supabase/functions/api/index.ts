@@ -437,6 +437,13 @@ async function notify(m: string, sid: string, row: any, nk?: string) {
   let sent = 0, failed = 0;
   const mine = Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid));
   await Promise.all(mine.map(async ([id, s]) => {
+    if (s.apns) {
+      const r = await apnsSend(s.apns.t, s.apns.e, "Кундалик", body, sid, row.a === "a");
+      if (r.ok) { sent++; if (r.env !== s.apns.e) await upd(C(m, "push"), id, (x) => x && x.apns ? { ...x, apns: { ...x.apns, e: r.env } } : undefined); return; }
+      failed++; console.log("apns failed", r.why);
+      if (r.gone) await del(C(m, "push"), id);
+      return;
+    }
     try {
       await webpush.sendNotification(s.sub, JSON.stringify({ title: "Кундалик", body, url: SITE }), {
         vapidDetails: { subject: SITE, publicKey: k.pub, privateKey: k.priv }, TTL: 6 * 3600,
@@ -463,6 +470,57 @@ async function dropPush(m: string, sid: string) {
     const rest = l.filter((x) => x !== sid);
     if (rest.length) await put(C(m, "push"), id, { ...s, sids: rest }); else await del(C(m, "push"), id);
   }
+}
+// ---------- Apple notifications (the iPhone app) ----------
+// The key, its id, the team and the app id come only from the server's secrets (Supabase → Edge Functions → Secrets):
+// APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_TOPIC. Without them iPhone notices are counted as not sent, nothing else changes.
+const APNS_HOST = { p: "https://api.push.apple.com", s: "https://api.sandbox.push.apple.com" } as Record<string, string>;
+const APNS_TOK = /^[0-9a-f]{64,200}$/;
+let APJ: { t: number; jwt: string; kid: string } | null = null;
+function apnsCfg() {
+  const p8 = Deno.env.get("APNS_KEY_P8"), kid = Deno.env.get("APNS_KEY_ID"), team = Deno.env.get("APNS_TEAM_ID"), topic = Deno.env.get("APNS_TOPIC");
+  return p8 && kid && team && topic && /BEGIN PRIVATE KEY/.test(p8) ? { p8, kid, team, topic } : null;
+}
+const apB64 = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// Apple wants a signed pass (JWT, ES256) renewed at most every 60 minutes and not more often than every 20: kept 40 minutes
+async function apnsJwt(c: { p8: string; kid: string; team: string }) {
+  if (APJ && APJ.kid === c.kid && Date.now() - APJ.t < 40 * 60e3) return APJ.jwt;
+  const der = Uint8Array.from(atob(c.p8.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (ch) => ch.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const enc = new TextEncoder();
+  const head = apB64(enc.encode(JSON.stringify({ alg: "ES256", kid: c.kid }))), claims = apB64(enc.encode(JSON.stringify({ iss: c.team, iat: Math.floor(Date.now() / 1000) })));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(head + "." + claims)));
+  APJ = { t: Date.now(), jwt: head + "." + claims + "." + apB64(sig), kid: c.kid };
+  return APJ.jwt;
+}
+/* one notice to one iPhone. The phone's token belongs either to Apple's real service (App Store, TestFlight) or to its
+   test service (an app run from Xcode); a token sent to the wrong one is answered "BadDeviceToken", so the other is
+   tried once and the one that worked is remembered. Answer: ok, gone (Apple says the token is dead), env that worked. */
+async function apnsSend(tokn: string, env: string, title: string, body: string, sid: string, urgent: boolean) {
+  const c = apnsCfg(); if (!c) return { ok: false, gone: false, env, why: "no-key" };
+  const jwt = await apnsJwt(c);
+  const payload = JSON.stringify({ aps: { alert: { title, body }, sound: "default", "thread-id": sid }, sid });
+  const order = env === "s" ? ["s", "p"] : ["p", "s"];
+  let why = "";
+  for (const e of order) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(APNS_HOST[e] + "/3/device/" + tokn, {
+        method: "POST", body: payload, signal: ctl.signal,
+        headers: { authorization: "bearer " + jwt, "apns-topic": c.topic, "apns-push-type": "alert", "apns-priority": urgent ? "10" : "5",
+          "apns-expiration": String(Math.floor(Date.now() / 1000) + 6 * 3600), "content-type": "application/json" },
+      });
+      if (r.status === 200) return { ok: true, gone: false, env: e, why: "" };
+      let reason = ""; try { reason = String((await r.json()).reason || ""); } catch { /* no body */ }
+      why = r.status + " " + reason;
+      if (r.status === 410 || reason === "Unregistered") return { ok: false, gone: true, env: e, why };
+      if (reason === "BadDeviceToken") continue;        // maybe the other service's token: try it
+      if (r.status === 403 && /ProviderToken/.test(reason)) APJ = null;   // the pass went stale: make a new one next time
+      return { ok: false, gone: false, env: e, why };
+    } catch (x: any) { why = String((x && x.message) || x).slice(0, 80); return { ok: false, gone: false, env: e, why }; }
+    finally { clearTimeout(tm); }
+  }
+  return { ok: false, gone: true, env, why };        // neither service knows this token
 }
 // only the browsers' own push services; anything else is refused (the server must not send requests to any address)
 const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com)$/;
@@ -587,8 +645,19 @@ async function handle(b: any, ip: string) {
     if (!had) await bumpRev(m);   // teachers' screens show who has notifications on
     return { ok: true };
   }
+  if (a === "push.apns") {      // the iPhone app: Apple's token for this phone (web push records are not touched)
+    if (p.r !== "ota-ona") return { error: "auth" };
+    if (typeof b.token !== "string" || !APNS_TOK.test(b.token)) return { error: "bad" };
+    const id = "a" + (await hmac("apns", b.token)).slice(0, 39);
+    const had = await get(C(m, "push"), id);
+    if (!had) { const subs = await all(C(m, "push")); const mineN = Object.values(subs).filter((s: any) => (s.sids || []).some((x: string) => p.s.includes(x))).length; if (mineN >= MAX_PUSH) return { error: "pushMax" }; }
+    if (!had || JSON.stringify(had.sids) !== JSON.stringify(p.s)) await put(C(m, "push"), id, { sids: p.s, apns: { t: b.token, e: (had && had.apns && had.apns.e) || "p" } });
+    if (!had) await bumpRev(m);
+    return { ok: true };
+  }
   if (a === "push.unsub") {
     if (p.r !== "ota-ona") return { error: "auth" };
+    if (typeof b.apns === "string" && APNS_TOK.test(b.apns)) { await del(C(m, "push"), "a" + (await hmac("apns", b.apns)).slice(0, 39)); await bumpRev(m); return { ok: true }; }
     if (b.endpoint) { await del(C(m, "push"), (await hmac("push", String(b.endpoint))).slice(0, 40)); await bumpRev(m); }
     return { ok: true };
   }

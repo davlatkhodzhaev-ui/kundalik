@@ -1,0 +1,11 @@
+node_modules/
+www/
+build/
+xcode/App/App/public/
+xcode/App/App/capacitor.config.json
+xcode/App/App/config.xml
+*.xcarchive
+DerivedData/
+xcuserdata/
+build.log
+build_yuklash/

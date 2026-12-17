@@ -961,7 +961,21 @@ const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==
 /* opens this app's own notification settings through the small screen added to the Android app (1.0.x and newer);
    an older app cannot open it: then the page stays and the three-step guide is shown instead */
 const NOTIF_SETTINGS='intent://notif#Intent;scheme=uzmadrasakundalik;package=uz.madrasa.kundalik;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#ota-ona')+';end';
-const notifDenied=()=>{ try{ return 'Notification' in window&&Notification.permission==='denied'; }catch(e){ return false; } };
+/* the iPhone app (App Store): this same page packed inside the app (Capacitor). Notices come from Apple through the app,
+   not from the browser; the «Созламани очиш» button opens the iPhone's settings for this app; a tapped notice opens that
+   child. Android, the Play app and browsers never take this path (NAT is null there). */
+const NAT=(()=>{try{const C=window.Capacitor;return C&&typeof C.isNativePlatform==='function'&&C.isNativePlatform()&&C.getPlatform()==='ios'&&C.Plugins&&C.Plugins.PushNotifications?C:null;}catch(e){return null;}})();
+let natDen=false, natTok=null, natWait=[];
+if(NAT){ const PN=NAT.Plugins.PushNotifications;
+  PN.addListener('registration',t=>{ natTok=t&&t.value?String(t.value).toLowerCase():null; const w=natWait; natWait=[]; w.forEach(f=>f(natTok)); });
+  PN.addListener('registrationError',()=>{ const w=natWait; natWait=[]; w.forEach(f=>f(null)); });
+  PN.addListener('pushNotificationActionPerformed',a=>{ const sid=a&&a.notification&&a.notification.data&&a.notification.data.sid;
+    if(sid&&auth&&auth.role==='ota-ona'&&(auth.sids||[]).indexOf(sid)>=0){ ui.sid=sid; if(location.hash!=='#ota-ona') location.hash='ota-ona'; render(true); refresh(); } });
+}
+/* Apple's token for this iPhone (asked once per start; waits at most 15 s) */
+function natToken(){ if(natTok) return Promise.resolve(natTok); return new Promise(res=>{ natWait.push(res); setTimeout(()=>res(null),15000); Promise.resolve(NAT.Plugins.PushNotifications.register()).catch(()=>res(null)); }); }
+const natOff=()=>{ try{ return localStorage.getItem('kundalik-natoff')==='1'; }catch(e){ return false; } };
+const notifDenied=()=>{ if(NAT) return natDen; try{ return 'Notification' in window&&Notification.permission==='denied'; }catch(e){ return false; } };
 const srv={students:{},groups:{}}; let lastSig='';
 try{tok=localStorage.getItem('kundalik-tok')||null;}catch(e){}
 function setTok(t){tok=t||null;try{if(tok) localStorage.setItem('kundalik-tok',tok); else localStorage.removeItem('kundalik-tok');}catch(e){}}
@@ -1005,7 +1019,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=11; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=12; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -1063,7 +1077,8 @@ async function refresh0(){
     if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError, rc=reconcile(); keepText(); loading=false; ui.syncing=false; dbError=false; if(ws||wl||we||rc) render(); return; }
     if(Array.isArray(r.pushOn)) PUSHON=new Set(r.pushOn);
     if(r.pushN&&typeof r.pushN==='object') PUSHN=r.pushN;
-    if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
+    if(NAT&&r.appv&&r.appv>APPV) ui.natUpd=true;
+    else if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
     const need=[]; const stu=r.students||{};
     for(const id in stu){ const x=stu[id]; if(x.pv){ const c=PH[id]; if(c&&c.pv===x.pv) x.photo=c.photo; else need.push(id); } else if(PH[id]) { delete PH[id]; } }
     { let gone=false; for(const id in PH) if(!stu[id]){ delete PH[id]; gone=true; } if(gone) phSave(); }   // removed students' photos leave this phone
@@ -1079,6 +1094,9 @@ async function refresh0(){
 }
 function b64key(k){const pad='='.repeat((4-k.length%4)%4), raw=atob((k+pad).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function pushCheck(){
+  if(NAT){ try{ const p=await NAT.Plugins.PushNotifications.checkPermissions(); natDen=p.receive==='denied';
+      if(p.receive==='granted'&&!natOff()){ const tk=await natToken(); pushOn=!!tk; if(tk&&tok) call({a:'push.apns',token:tk}).catch(()=>{}); } else pushOn=false;
+    }catch(e){pushOn='no';} render(); return; }
   try{
     if(!swOk||!('PushManager' in window)||!('Notification' in window)){pushOn='no';render();return;}
     const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
@@ -1088,6 +1106,14 @@ async function pushCheck(){
 }
 async function pushEnable(){
   let step='рухсат';
+  if(NAT){ const PN=NAT.Plugins.PushNotifications;
+    try{ let p=await PN.checkPermissions(); if(p.receive!=='granted') p=await PN.requestPermissions();
+      if(p.receive!=='granted'){ natDen=true; try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(x){} render(true); toast('Хабарномага рухсат берилмади. «Созламани очиш»ни босиб, «Уведомления»ни ёқинг.'); return; }
+      natDen=false; step='Apple'; const tk=await natToken(); if(!tk) throw new Error('токен йўқ');
+      step='сақлаш'; const r=await call({a:'push.apns',token:tk});
+      if(r&&r.ok){ try{localStorage.removeItem('kundalik-natoff');}catch(x){} pushOn=true; toast('Хабарномалар ёқилди.'); } else throw new Error((r&&r.error)||'жавоб йўқ');
+    }catch(e){toast('Хабарномани ёқиб бўлмади ('+step+' босқичи). Интернетни текшириб, бир оздан кейин қайта уриниб кўринг.');}
+    render(true); return; }
   try{
     if(!('Notification' in window)||!('PushManager' in window)){toast('Бу браузерда хабарнома йўқ. Иловани экранга ўрнатиб, ўша белгидан очинг.');return;}
     const perm=await Notification.requestPermission();
@@ -1110,6 +1136,7 @@ async function pushEnable(){
   render(true);
 }
 async function pushDisable(){
+  if(NAT){ try{ if(natTok) await call({a:'push.unsub',apns:natTok}); try{localStorage.setItem('kundalik-natoff','1');}catch(x){} pushOn=false; toast('Хабарномалар ўчирилди.'); }catch(e){} render(true); return; }
   try{const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();} pushOn=false; toast('Хабарномалар ўчирилди.');}catch(e){}
   render(true);
 }
@@ -1127,7 +1154,7 @@ function pushPanel(){
   if(!net||!auth||auth.role!=='ota-ona') return '';
   let body;
   if(pushOn===true) body='<div class="chips"><span class="chip good">'+ic('bell')+'Хабарномалар ёқилган</span><button class="btn small" type="button" data-act="push-off">Ўчириш</button></div><p class="empty" style="margin-top:8px">Фарзандингиз дарсга келмаса дарҳол, келган куни эса устоз белгилагач битта хабар келади.</p>';
-  else if(pushOn===false&&notifDenied()) body='<p class="empty" style="margin-bottom:10px"><b>Хабарномага рухсат берилмаган.</b> Уни телефон созламасида ёқиш керак.</p>'+(IN_APP?'<a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">'+ic('bell')+'Созламани очиш</a><p class="small" style="margin-top:8px">Очилган ойнада «Хабарномалар»ни ёқинг ва орқага қайтинг.</p>':'')+((!IN_APP||ui.pushGuide)?pushGuide():'');
+  else if(pushOn===false&&notifDenied()) body='<p class="empty" style="margin-bottom:10px"><b>Хабарномага рухсат берилмаган.</b> Уни телефон созламасида ёқиш керак.</p>'+(NAT?'<button class="btn primary" type="button" data-act="nat-settings">'+ic('bell')+'Созламани очиш</button><p class="small" style="margin-top:8px">Очилган ойнада «Уведомления»ни босиб, «Допуск уведомлений»ни ёқинг ва иловага қайтинг.</p>':IN_APP?'<a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">'+ic('bell')+'Созламани очиш</a><p class="small" style="margin-top:8px">Очилган ойнада «Хабарномалар»ни ёқинг ва орқага қайтинг.</p>':'')+(NAT?'':(!IN_APP||ui.pushGuide)?pushGuide():'');
   else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-ask">'+ic('bell')+'Хабарномаларни ёқиш</button>';
   else if(pushOn==='no') body='<p class="empty">Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.</p>';
   else body='<p class="empty">Текширилмоқда…</p>';
@@ -1913,6 +1940,7 @@ function render(force){
     side.innerHTML='<div class="tslogo" aria-hidden="true"></div>'+['ustoz','ota-ona','hujra','hisobot'].filter(r=>allow.indexOf(r)>=0).map(r=>'<a href="#'+r+'" class="'+(ui.role===r?'on':'')+'"'+(ui.role===r?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+SV[r]+'</svg><span>'+NM[r]+'</span></a>').join('')+'<span class="tssp"></span>'+(egaTok&&auth.role!=='ega'?'<button type="button" class="tsout tsega" data-act="toega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Мадраса­лар</span></button>':'')+'<button type="button" class="tsout" data-act="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Чиқиш</span></button>'; }
   let h='';
   if(mode==='local') h+='<div class="note"><b>Намуна маълумотлар.</b> Исмлар ва белгилар ўйлаб топилган. Бу кўринишда ўзгаришлар сақланмайди.</div>';
+  if(NAT&&ui.natUpd) h+='<div class="note" role="status"><b>Илованинг янги версияси чиқди.</b> App Store\'да «Электрон кундалик»ни янгиланг.</div>';
   if(net&&offNow&&!dbError&&auth) h+='<div class="note crit" role="status"><b>Интернет узилди.</b> Интернет қайтгунча белгилар сақланмайди.</div>';
   if(dbError) h+='<div class="note crit" role="alert"><b>Интернетга уланиб бўлмади.</b> '+(net?'Ҳозир белгилаб бўлмайди. Интернет қайтиши билан илова ўзи уланади.':'Саҳифани кейинроқ қайта очинг.')+'</div>';
   else if(mode==='db'&&loading) h+='<div class="note">'+(slow?'Маълумотлар ҳали етиб келмади. Интернет секин бўлиши мумкин, кутиб туринг.':'Юкланмоқда…')+'</div>';
@@ -2093,6 +2121,7 @@ document.addEventListener('click',e=>{
   else if(act==='push-ask'){ if(notifDenied()){render(true);return;} ui.pushExplain=true; render(true); }
   else if(act==='notif-settings'){ /* the link itself opens the settings; if the page is still in front 1.5 s later, the app is too old: show the steps */
     setTimeout(()=>{ if(!document.hidden){ ui.pushGuide=true; render(true); } },1500); return; }
+  else if(act==='nat-settings'){ const L=NAT&&NAT.Plugins.AppLauncher; if(L) L.openUrl({url:'app-settings:'}).catch(()=>{}); return; }
   else if(act==='push-later'){ui.pushExplain=false; try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(e){} render(true);}
   else if(act==='push-off'){pushDisable();}
 });
@@ -2121,7 +2150,8 @@ function doLogout(){FAILQ=[]; GOODJ=null; saveFail=false;
   /* 5-савол: a parent with several children signs out; the phone remembers the family (its sign-in, not a code), so signing in again with one of these children's codes brings all of them back */
   try{ if(auth&&auth.role==='ota-ona'&&tok&&(auth.sids||[]).length>1) localStorage.setItem('kundalik-fam',JSON.stringify({t:tok,s:auth.sids})); }catch(e){}
   const fin=()=>{auth=null;setTok(null);setEgaTok(null);PH={};try{localStorage.removeItem('kundalik-ph');}catch(e){}S={groups:{},students:{},days:{},settings:{}};MADS=null;newMad=null;lastSig='';lastRev=null;pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
-  if(net&&auth&&auth.role==='ota-ona'&&swOk){ Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();}})(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
+  if(net&&auth&&auth.role==='ota-ona'&&NAT&&natTok){ Promise.race([call({a:'push.unsub',apns:natTok}),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
+  else if(net&&auth&&auth.role==='ota-ona'&&swOk){ Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();}})(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
   else fin();
 }
 /* swipe left / right to move between sections */

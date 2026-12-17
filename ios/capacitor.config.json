@@ -1,0 +1,14 @@
+{
+  "appId": "uz.madrasa.kundalik",
+  "appName": "Электрон кундалик",
+  "webDir": "www",
+  "ios": {
+    "path": "xcode",
+    "backgroundColor": "#ffffff",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

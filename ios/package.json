@@ -1,0 +1,12 @@
+{
+  "name": "kundalik-ios",
+  "private": true,
+  "description": "Электрон кундалик — iPhone иловаси (Capacitor, Kanz усули: саҳифа файллари илова ичида)",
+  "dependencies": {
+    "@capacitor/app-launcher": "^8.0.0",
+    "@capacitor/cli": "8.6.0",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/ios": "8.6.0",
+    "@capacitor/push-notifications": "^8.0.0"
+  }
+}
