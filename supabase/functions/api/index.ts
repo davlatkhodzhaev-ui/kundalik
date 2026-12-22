@@ -430,13 +430,16 @@ async function dailyBackup(m: string) {
 async function notify(m: string, sid: string, row: any, nk?: string) {
   const st = await get(C(m, "students"), sid); if (!st) return;
   const k = await keys();
-  const body = row.a === "a"
-    ? `${st.name} бугун дарсга келмади.`
-    : `${st.name} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
+  // owner 2026-12-22: a phone that follows one child gets «Фарзандингиз» (no name on the lock screen);
+  // a phone that follows two or more children still gets the name, so the parent knows which child it is
+  const text = (who: string) => row.a === "a"
+    ? `${who} бугун дарсга келмади.`
+    : `${who} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
   const subs = await all(C(m, "push"));
   let sent = 0, failed = 0;
   const mine = Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid));
   await Promise.all(mine.map(async ([id, s]) => {
+    const body = text((s.sids || []).length > 1 ? st.name : "Фарзандингиз");
     if (s.apns) {
       const r = await apnsSend(s.apns.t, s.apns.e, "Кундалик", body, sid, row.a === "a");
       if (r.ok) { sent++; if (r.env !== s.apns.e) await upd(C(m, "push"), id, (x) => x && x.apns ? { ...x, apns: { ...x.apns, e: r.env } } : undefined); return; }

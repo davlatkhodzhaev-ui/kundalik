@@ -455,6 +455,11 @@ input.codein{font-family:var(--font-display);letter-spacing:.18em;text-align:cen
 .btn.out{height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--crit);color:#fff;background:var(--crit);font-weight:700;gap:6px}
 .btn.out svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .outbar{display:flex;justify-content:center;padding:6px 0 18px}
+/* iPhone app: the privacy page opens over the app in a frame with «Ёпиш» */
+.plink{text-align:center;margin:-10px 0 22px;font-size:13px}.plink a{color:var(--muted);text-decoration:underline;padding:8px}
+.privm{position:fixed;inset:0;z-index:90;background:var(--surface);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.privh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);color:var(--ink)}
+.privm iframe{flex:1;width:100%;border:0;background:#f6f7fb}
 .outbar .btn.out{height:46px;padding:0 26px}
 .modal{position:fixed;inset:0;z-index:30;background:rgba(8,12,32,.62);display:grid;place-items:center;padding:20px}
 .modal .box{background:var(--surface);border-radius:20px;padding:22px;max-width:360px;width:100%;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
@@ -1156,6 +1161,7 @@ function pushPanel(){
   if(pushOn===true) body='<div class="chips"><span class="chip good">'+ic('bell')+'Хабарномалар ёқилган</span><button class="btn small" type="button" data-act="push-off">Ўчириш</button></div><p class="empty" style="margin-top:8px">Фарзандингиз дарсга келмаса дарҳол, келган куни эса устоз белгилагач битта хабар келади.</p>';
   else if(pushOn===false&&notifDenied()) body='<p class="empty" style="margin-bottom:10px"><b>Хабарномага рухсат берилмаган.</b> Уни телефон созламасида ёқиш керак.</p>'+(NAT?'<button class="btn primary" type="button" data-act="nat-settings">'+ic('bell')+'Созламани очиш</button><p class="small" style="margin-top:8px">Очилган ойнада «Уведомления»ни босиб, «Допуск уведомлений»ни ёқинг ва иловага қайтинг.</p>':IN_APP?'<a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">'+ic('bell')+'Созламани очиш</a><p class="small" style="margin-top:8px">Очилган ойнада «Хабарномалар»ни ёқинг ва орқага қайтинг.</p>':'')+(NAT?'':(!IN_APP||ui.pushGuide)?pushGuide():'');
   else if(pushOn===false) body='<p class="empty" style="margin-bottom:10px">Фарзандингиз дарсга келган-келмагани ва дарсини топширгани ҳақида шу телефонга хабар келиб туради.</p><button class="btn primary" type="button" data-act="push-ask">'+ic('bell')+'Хабарномаларни ёқиш</button>';
+  else if(pushOn==='no'&&NAT) body='<p class="empty">Хабарнома ишга тушмади, кейинроқ уриниб кўринг.</p>';
   else if(pushOn==='no') body='<p class="empty">Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.</p>';
   else body='<p class="empty">Текширилмоқда…</p>';
   if(ui.pushHelp&&pushOn!==true) body+='<div class="note" style="margin-top:10px"><b>Хабарнома ёқилмади — телефон Google хабар хизматига уланолмади.</b> Кўпинча Xiaomi / Redmi телефонларида бўлади. Шуни қилинг:<ol style="margin:6px 0 0 18px;padding:0"><li>Созламалар → Иловалар → <b>Chrome</b> → Хабарномалар: <b>ёқилган</b>.</li><li>Ўша жойда: <b>Автозапуск</b> — ёқилган, <b>Батарея (контроль активности)</b> — «Нет ограничений».</li><li>Худди шундай <b>«Электрон кундалик»</b> иловаси учун ҳам.</li><li>VPN бўлса — ўчиринг. Интернет (Wi-Fi ёки мобил) ёқилган бўлсин.</li><li>Play Market\'да <b>Google Play services</b> ва <b>Chrome</b> ни янгиланг.</li><li>Телефонни ўчириб-ёқинг, иловани очиб «Хабарномаларни ёқиш»ни яна босинг.</li></ol></div>';
@@ -1900,7 +1906,7 @@ function viewLogin(){
     const row=(r,icn,t,d)=>'<button type="button" class="rolerow" data-act="lrole" data-v="'+r+'"><span class="bub">'+ic(icn)+'</span><span class="tx"><b>'+t+'</b><span>'+d+'</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
     return '<div class="lwrap"><div class="lstep"><span class="n">1-қадам / 2</span><span>Кимлигингиз</span><span class="ln" aria-hidden="true"></span><span>Код</span></div><h1 class="lhead">Ким бўлиб кирасиз?</h1>'+
       '<div class="rolerows">'+row('ustoz','book','Устозман','Давомат ва дарсни белгилайман')+row('ota-ona','users','Ота-онаман','Фарзандим қандай ўқиётганини кўраман')+row('hujra','cup','Умумий ҳолат','Мадраса бўйича рейтинг')+'</div>'+
-      '<p class="lnote">Кейинги қадамда кириш кодингизни ёзасиз.</p>'+(net?'<div class="egalink"><a href="privacy.html" target="_blank" rel="noopener">Махфийлик сиёсати</a> · <button type="button" data-act="lrole" data-v="ega">Мадрасалар эгаси</button></div>':'')+'</div>';
+      '<p class="lnote">Кейинги қадамда кириш кодингизни ёзасиз.</p>'+(net?'<div class="egalink"><a href="privacy.html" '+(NAT?'data-act="privacy"':'target="_blank" rel="noopener"')+'>Махфийлик сиёсати</a> · <button type="button" data-act="lrole" data-v="ega">Мадрасалар эгаси</button></div>':'')+'</div>';
   }
   const r=ui.lrole, ts=teachers();
   h+='<section class="panel login"><h2>'+ic(r==='ustoz'?'book':r==='ota-ona'?'users':r==='hujra'?'cup':'chart')+(r==='hujra'?'Умумий ҳолатга кириш':RNAME[r]+' сифатида кириш')+'</h2><form data-form="login" class="stack" style="gap:14px">';
@@ -1956,6 +1962,7 @@ function render(force){
   else if(ui.role==='hujra') h+=viewRoom();
   else h+=viewAdmin();
   if(auth&&!tabOn) h+='<div class="outbar">'+OUTBTN+'</div>';
+  if(NAT&&auth) h+='<p class="plink"><a href="privacy.html" data-act="privacy">Махфийлик сиёсати</a></p>';
   if(auth&&ui.out) h+='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="out-h"><div class="box"><h2 id="out-h">Чиқишни хоҳлайсизми?</h2><p>'+(auth.role==='ota-ona'?'Чиқсангиз, қайта кириш учун фарзандингиз кодини яна ёзасиз ва хабарномалар келмай қолади.':'Чиқсангиз, қайта кириш учун кодни яна ёзасиз.')+'</p><div class="row"><button class="btn" type="button" data-act="out-no">Йўқ, қоламан</button><button class="btn out" style="height:44px" type="button" data-act="out-yes">Ҳа, чиқаман</button></div></div></div>';
   const cs={}; $('#app').querySelectorAll('.wkgrid.row').forEach(x=>{cs[x.dataset.ck]=x.scrollLeft;});
   const dsc=$('#app').querySelector('.dscroll'), dst=dsc?dsc.scrollTop:0;
@@ -2016,6 +2023,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||b.tagName==='INPUT'||b.tagName==='SELECT') return;
   const act=b.dataset.act, sid=b.dataset.sid;
+  if(act==='privacy'){ e.preventDefault(); privOpen(); return; }
   /* no internet: nothing is marked on the screen that could not be stored */
   if(act==='retryfail'){ if(dbError||navigator.onLine===false){toast('Интернет ҳали йўқ. Уланиш қайтгач яна босинг.');return;} const q=FAILQ.filter(x=>x.a==='day.put'||!applied(x)); FAILQ=[]; saveFail=false; if(!q.length){toast('Текширилди: серверда сақланган экан.');render(true);return;} toast('Қайта юборилмоқда…'); q.forEach(x=>send(x)); return; }
   if(net&&(dbError||navigator.onLine===false)&&act==='del-yes'){ui.del=null;render(true);}
@@ -2221,6 +2229,16 @@ document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target&&e.target.
 document.addEventListener('submit',e=>{skipKeep=true; FORMCTX=formVals(e.target); try{submitForm(e);}finally{skipKeep=false; FORMCTX=null;}});
 /* «Орқага» (Ў1, Ў2, Ў4): every window, card or lower section that opens gets a step in the phone's history;
    «Орқага» closes the top one first, and only then leaves the section or the app */
+/* the privacy page inside the iPhone app: a link that opens a new window does nothing there, so the page is shown
+   over the app in a frame with «Ёпиш»; the e-mail link inside it is handed to the phone (Mail) */
+function privClose(){ const d=document.getElementById('privm'); if(d) d.remove(); const a=document.querySelector('[data-act="privacy"]'); if(a) a.focus(); }
+function privOpen(){ if(document.getElementById('privm')) return; const d=document.createElement('div'); d.id='privm'; d.className='privm';
+  d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-label','Махфийлик сиёсати');
+  d.innerHTML='<div class="privh"><b>Махфийлик сиёсати</b><button class="btn small" type="button" data-pclose="1">Ёпиш</button></div><iframe src="privacy.html" title="Махфийлик сиёсати"></iframe>';
+  const c=d.querySelector('[data-pclose]'), f=d.querySelector('iframe'); c.addEventListener('click',privClose);
+  f.addEventListener('load',()=>{ try{ f.contentDocument.addEventListener('click',ev=>{ const a=ev.target.closest&&ev.target.closest('a[href^="mailto:"]'); if(a){ ev.preventDefault(); location.href=a.href; } }); }catch(e){} });
+  document.body.appendChild(d); c.focus(); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('privm')){ e.preventDefault(); privClose(); } });
 let LAYER=(history.state&&history.state.layer)||0, popSkip=0;
 function pushLayer(){ try{ LAYER++; history.pushState({layer:LAYER},'',location.href); }catch(e){} }
 function dropLayer(){ try{ if(history.state&&history.state.layer){ popSkip++; history.back(); } }catch(e){} }
