@@ -562,7 +562,7 @@ async function notify(m: string, sid: string, row: any, nk?: string) {
 // ---------- the month's rating ----------
 // Score of a month = the average of its grades (яхши 10, чала 5, топширолмади 0) with one decimal; an absent day counts as
 // "not handed in" for each of the child's subjects, as before; while an exam is being prepared only «яхши» counts.
-// The same rules are in the page (monthRows there); the tests compare the two.
+// The page only shows what this returns; it does no counting of its own.
 const M0 = "2027-01";                                   // the first month of this rating
 const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const isMonth = (s: unknown) => typeof s === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(s);
@@ -962,8 +962,8 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
 // ---------- a day's mark ----------
 async function mark(m: string, b: any): Promise<any> {
   if (!isId(b.sid) || !isDate(b.date) || !b.patch || typeof b.patch !== "object") return { error: "bad" };
-  const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
-  const id = b.sid + "_" + b.date, now2 = b.v === 2, patch = b.patch, maxOf = await maxes(m);
+  const [st, maxOf] = await Promise.all([get(C(m, "students"), b.sid), maxes(m)]); if (!st) return { error: "bad" };
+  const id = b.sid + "_" + b.date, now2 = b.v === 2, patch = b.patch;
   const op = typeof b.op === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(b.op) ? b.op : "";
   const les = ["ar", "arn", "arx", "ab", "af", "bg", "qu", "qun", "qux", "qs", "ql", "qp"].some((f) => f in patch);
   let r: any = null, was: any = null, send = false, later = false, sig = "", again = false;

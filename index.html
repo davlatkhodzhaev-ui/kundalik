@@ -1172,8 +1172,10 @@ textarea[data-act="dayfield"]{border:1.5px solid var(--line);border-radius:12px;
 .brand,.hday{white-space:nowrap}body.kidon .top .wrap{gap:8px}@media (max-width:374px){body.kidon .brand{font-size:13.95px;letter-spacing:-.02em}}
 .wkl i.gd{border-radius:50%}.seg .opt.on{box-shadow:none}.ntx:focus{outline:0;border-color:var(--blue)}.stp .v:focus-visible,.ft .v:focus-visible{outline-offset:1px}
 .dl .ic{width:17px;height:17px;vertical-align:-3px;margin-right:6px}.nob,.pbell.off{position:relative;display:inline-block;font-style:normal;color:var(--crit)}.nob::after,.pbell.off::after{content:"";position:absolute;left:-1px;top:9px;width:20px;height:2px;background:currentColor;transform:rotate(-45deg)}.pbell .ic{width:20px;height:20px;display:block}.pbell.on{color:var(--good)}.pbell.off{opacity:1;filter:none}
-.chip.code *{font-size:14px!important}.ring text{font-size:16px!important}.stat .ring{width:66px;height:66px}.stat .ring text{font-size:19px!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg.gr .opt.w:not(.on) .ic{color:#f2c230}:root:not([data-theme="light"]) .seg.gr .opt.g:not(.on) .ic{color:#4fd1a0;--gd:#0b1026}}.ringbox small{font-size:14px!important}
+.chip.code *{font-size:14px!important}.ring text{font-size:16px!important}.stat .ring{width:66px!important;height:66px!important}.stat .ring text{font-size:19px!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg.gr .opt.w:not(.on) .ic{color:#f2c230}:root:not([data-theme="light"]) .seg.gr .opt.g:not(.on) .ic{color:#4fd1a0;--gd:#0b1026}}.ringbox small{font-size:14px!important}
 body.tab #app>.seg2{width:auto}body.tab .lrs{right:-17px}.hero small,.hero span,.hero .chip,.ring text,.ring b,.donut text,.donut b,.jr small,.jour small{font-size:14px}
+@media (max-width:374px){.yn button{font-size:14px;gap:3px;padding:0 2px}}
+@media (max-width:300px){.brand,.hday{white-space:normal}.me{gap:4px;max-width:100%}.me .btn{padding:6px 8px;font-size:13px}.me .chip{min-width:0;white-space:normal}.tabs a{font-size:11px;padding:4px 3px;gap:3px;min-width:0}.tabs a svg{width:16px;height:16px}.pnav button{font-size:9px;gap:2px}.pnav .ic{width:20px;height:20px}.modal .row{flex-direction:column}.modal .row .btn{width:100%;padding:8px 6px}}
 @media (max-width:374px){.wkgrid,.wkgrid.row{gap:2px}.calbox{padding:10px 3px}.ls .wk{margin:0 -8px}.wkl,.wkhint{padding:0 8px}}
 @media (prefers-reduced-motion:reduce){.btn:active,.mainb:active{transform:none!important}.hday .ic,.kday .ic{transition:none}}
 @media (prefers-contrast:more){.seg .opt,.lgrid button{border:2px solid var(--ink)}}
@@ -1665,7 +1667,7 @@ function arBooks(st){const o=[]; if(!st) return o; if((st.book||1)!==QB) o.push(
 function abOf(r,st){ if(!r||r.ar!=='y') return {}; if(r.ab) return Object.assign({},r.ab); const bl=arBooks(st), o={}; if(bl.length) o[bl[0][1]]=cnt(r,'ar'); return o }
 /* book, direction and total of a child, inside «Қўшимча» */
 function progBlock(s,st,slot){ const bk=slot===2?st.book2:(st.book||1), ls=slot===2?(st.lesson2||1):(st.lesson||1), sw=ui.bsw&&ui.bsw.sid===s&&ui.bsw.slot===slot?ui.bsw:null, bn=books(), q=bk===QB?qpos(st):null;
-  return (sw?'<div class="note bswnote">«'+esc(bn[sw.book-1].name)+'» китобига ўтказайми? Ҳозирги «'+esc(bn[bk-1].name)+'» — '+ls+(bk===QB?'-сура':'-дарс')+' эслаб қолинади'+((st.bl&&st.bl[sw.book])?', «'+esc(bn[sw.book-1].name)+'» '+st.bl[sw.book]+'-дарсдан давом этади':'')+'. <button type="button" class="btn small" data-act="bsw-yes">Ҳа, ўтказ</button> <button type="button" class="btn small" data-act="bsw-no">Йўқ</button></div>':'')+
+  return (sw?'<div class="note bswnote">«'+esc(bn[sw.book-1].name)+'» китобига ўтказайми? Ҳозирги «'+esc(bn[bk-1].name)+'» — '+(bk===QB?ls+'-сура':'жами '+totOf(st,bk)+' дарс')+' эслаб қолинади'+((st.bl&&st.bl[sw.book])?', «'+esc(bn[sw.book-1].name)+'» '+st.bl[sw.book]+'-дарсдан давом этади':'')+'. <button type="button" class="btn small" data-act="bsw-yes">Ҳа, ўтказ</button> <button type="button" class="btn small" data-act="bsw-no">Йўқ</button></div>':'')+
   '<div class="prog"><select data-act="sbook" data-slot="'+slot+'" data-sid="'+esc(s)+'" aria-label="'+esc(st.name)+': '+slot+'-китоб">'+bn.map((b,i)=>'<option value="'+(i+1)+'"'+(i+1===bk?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>'+
   '<span class="ptot">'+(q?sura(q.sura)+', '+q.line+' қатор':'Жами '+totOf(st,bk)+' дарс')+'</span><button type="button" class="btn small" data-act="toted" data-sid="'+esc(s)+'" data-b="'+bk+'">'+ic('pen')+'Тузатиш</button>'+
   (slot===2?'<button type="button" class="xbtn" data-act="sbook2-del" data-sid="'+esc(s)+'" aria-label="Иккинчи китобни олиб ташлаш">'+ic('x')+'</button>':'')+
@@ -1970,6 +1972,7 @@ function layoutSwitch(on){
   const key=x=>x.id?'#'+x.id:[x.name,x.dataset.act,x.dataset.f,x.dataset.sid].join('|');
   const kept={}; document.querySelectorAll('#app input,#app textarea').forEach(x=>{ if(x.type==='file'||x.type==='hidden'||x.type==='checkbox'||x.type==='radio'||x.type==='date') return; if(x.value!==x.defaultValue) kept[key(x)]=x.value; });
   if(on){ if(ui.gid) ui.tgf=ui.gid; } else if(ui.tgf&&ui.tgf!=='all') ui.gid=ui.tgf;
+  if(!on&&ui.topen){ leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; }                  /* the wide screen always has a child open, the phone starts from the list */
   TAB=on; render(true);
   document.querySelectorAll('#app input,#app textarea').forEach(x=>{ const k=key(x); if(k in kept&&x.value!==kept[k]) x.value=kept[k]; });
 }
