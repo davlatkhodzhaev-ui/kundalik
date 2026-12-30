@@ -240,7 +240,7 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 // text shown on other people's screens: the app escapes it anyway, this keeps markup characters out of storage too
 const clean = (v: unknown, max = 200) => str(String(v ?? "").replace(/[<>"`\u0000-\u001f]/g, ""), max);
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-function pubStudent(st: any) { const { code: _c, parent: _p, tot: _t, ...r } = st; return r; }
+function pubStudent(st: any) { const { code: _c, parent: _p, tot: _t, noad: _n, ...r } = st; return r; }
 async function freeCode(m: string, want?: string, except?: string) {
   if (want) {
     if (!/^\d{4,6}$/.test(want)) return null;
@@ -604,13 +604,15 @@ function upOf(rows: any[], old: any[]) {
   for (const r of rows) { const o = old.find((x) => x.s === r.s); if (!o || r.g < MIN_G || o.g < MIN_G) continue; const d = Math.round((r.b - o.b) * 10) / 10; if (d > 0 && (!best || d > best.d)) best = { s: r.s, d }; }
   return best;
 }
+/* a child marked "not to be announced" (noad) keeps the place in the list, but is never the best student or the one grown most: the next one is */
+const picks = (rows: any[], old: any[], st: Record<string, any>) => { const l = rows.filter((r) => st[r.s] && !st[r.s].noad), w = winOf(l); return { win: w ? { s: w.s, b: w.b } : null, up: upOf(l, old) }; };
 async function monthOf(m: string, ym: string, students?: Record<string, any>) {
   const kept = await get(C(m, "oylik"), ym), st = students || (await all(C(m, "students")));
   if (kept) return { ...kept, rows: kept.rows.filter((r: any) => st[r.s]) };
   const calc = async (x: string) => monthRows(x, st, Object.values(await marksSince(C(m, "marks"), addDaysStr(x + "-01", -60))));
-  const rows = await calc(ym), pm = prevMonth(ym), win = winOf(rows);
+  const rows = await calc(ym), pm = prevMonth(ym);
   const old = pm >= M0 ? ((await get(C(m, "oylik"), pm)) || { rows: await calc(pm) }).rows : [];
-  return { month: ym, rows, win: win ? { s: win.s, b: win.b } : null, up: upOf(rows, old) };
+  return { month: ym, rows, ...picks(rows, old, st) };
 }
 /* On the 1st, by day (from 09:00), the month before is closed: its list is kept as it is and one notice goes to every phone
    of the madrasa that has notices on. It starts with the first phone that asks the server that day. Each phone is taken
@@ -1265,6 +1267,7 @@ async function handle(b: any, ip: string) {
     if ("exam" in d) { if (d.exam && ["prep", "pass", "fail", "repass", "refail"].includes(d.exam.s)) st.exam = { s: d.exam.s, b: Math.floor(Number(d.exam.b)) || 1 }; else delete st.exam; }
     // only a real picture (JPEG, PNG or WebP as base64), nothing else
     if ("photo" in d) { if (typeof d.photo === "string" && d.photo.length < 60000 && PHOTO.test(d.photo)) st.photo = d.photo; else delete st.photo; }
+    if ("noad" in d) { if (d.noad === true) st.noad = true; else delete st.noad; }
     const oldCode = st.code;
     if ("code" in d && str(d.code)) { const pc = await freeCode(m, str(d.code, 6), sid); if (!pc) return { error: "codeTaken" }; st.code = pc; }
     if (!st.code) { const pc = await freeCode(m, undefined, sid); if (!pc) return { error: "bad" }; st.code = pc; }
@@ -1276,6 +1279,11 @@ async function handle(b: any, ip: string) {
       else if (error) throw error;
     }
     await put(C(m, "students"), sid, st);
+    // the mark was changed after a month was closed: the card on top of the rating follows it
+    if (!!st.noad !== !!(old && old.noad)) {
+      const kids = await all(C(m, "students")), kept = await all(C(m, "oylik"));
+      for (const ym of Object.keys(kept)) await upd(C(m, "oylik"), ym, (x) => x ? { ...x, ...picks(x.rows, (kept[prevMonth(ym)] || { rows: [] }).rows, kids) } : undefined);
+    }
     if (st.code !== oldCode && oldCode) {
       const x = await get("pcode", oldCode); if (x && x.m === m && x.sid === sid) await del("pcode", oldCode);
       await dropPush(m, sid);    // phones signed in with the old code stop getting this child's notifications

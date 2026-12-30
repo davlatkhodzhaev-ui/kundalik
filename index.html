@@ -187,7 +187,7 @@ input[type=text],input[type=date],select{height:44px;padding:0 12px;border:1.5px
 .chart .ln{fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .chart .area{fill:var(--accent);opacity:.13}
 .chart .dot{fill:var(--surface);stroke:var(--accent);stroke-width:3}
-.chart .val{font-weight:700;fill:var(--ink);font-size:14px}
+.chart .val{font-weight:700;fill:var(--ink);font-size:14px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal .dow{font-size:12px;color:var(--muted);text-align:center;font-weight:600}
 .cell{border-radius:10px;min-height:58px;padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);color:var(--muted)}
@@ -923,11 +923,11 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .fform input.fcode{font-family:var(--font-display);font-size:22px;letter-spacing:.3em;height:56px;text-align:center}
 /* the consent: the box and its text are one big button */
 .fok{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out}
-.fok:active{transform:scale(.98)}
+.fok:active{transform:scale(.98)}.fok.noad{margin:0 0 16px}.fok.noad small{display:block;font-size:14px;color:var(--muted);margin-top:2px}
 .fok:has(input:checked){border-color:var(--ok-fill);background:var(--good-soft)}
 .fok:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
-.oi .fok input{appearance:none;-webkit-appearance:none;flex:none;width:30px;height:30px;margin:0;padding:0;border-radius:9px;border:2px solid var(--muted);background:var(--surface);cursor:pointer;outline:0}
-.oi .fok input:checked{border-color:var(--ok-fill);background:var(--ok-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/22px no-repeat}
+.fok input{appearance:none;-webkit-appearance:none;flex:none;width:30px;height:30px;margin:0;padding:0;border-radius:9px;border:2px solid var(--muted);background:var(--surface);cursor:pointer;outline:0}
+.fok input:checked{border-color:var(--ok-fill);background:var(--ok-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/22px no-repeat}
 .fokl{display:block;text-align:center;margin:-8px 0 -4px}
 .fsave.need[disabled]{background:var(--track);color:var(--muted);opacity:1}
 @media (prefers-reduced-motion:reduce){.fok{transition:none}.fok:active{transform:none}}
@@ -1742,7 +1742,7 @@ function editDay(gid,date,t,fn){
 function putDoc(coll,id,body,after){
   S[coll][id]=body; render(true);
   if(net){
-    if(coll==='students'){const old=srv.students[id], isNew=!old, all={name:body.name,gid:body.gid,parent:body.parent||'',book:body.book||null,lesson:body.lesson||null,book2:body.book2||null,lesson2:body.lesson2||null,exam:body.exam||null,qline:body.qline||null,qdir:body.qdir||null,bl:body.bl||null}; if(body.code) all.code=body.code;
+    if(coll==='students'){const old=srv.students[id], isNew=!old, all={name:body.name,gid:body.gid,parent:body.parent||'',book:body.book||null,lesson:body.lesson||null,book2:body.book2||null,lesson2:body.lesson2||null,exam:body.exam||null,qline:body.qline||null,qdir:body.qdir||null,bl:body.bl||null,noad:body.noad||null}; if(body.code) all.code=body.code;
       const d={}; let prog=false; for(const f in all){ const ov=isNew?undefined:(old[f]===undefined||old[f]===''?null:old[f]); if(isNew||JSON.stringify(all[f])!==JSON.stringify(ov)){ d[f]=all[f]; if(/^(book|lesson|book2|lesson2|qline|qdir)$/.test(f)) prog=true; } }
       if((body.photo||'')!==((old||{}).photo||'')) d.photo=body.photo||null;
       if(!isNew&&!Object.keys(d).length){ if(after) after({}); return; }
@@ -1935,6 +1935,7 @@ function tParts(s){ const st=S.students[s], P={};
 '<div class="q"><span class="lab">'+N(1)+'Имтиҳон<small> · '+(d=>{const x=parse(d);return x.getDate()+'-'+MON[x.getMonth()]})(workDate(s))+' кунига ёзилади</small></span>'+examBlock(s,st)+'</div>'+
 '<div class="q"><label class="lab" for="tc-'+s+'">'+N(2)+'Ота-она коди (4–6 рақам)</label><input class="codein" type="text" inputmode="numeric" maxlength="6" id="tc-'+s+'" data-act="scode" data-sid="'+esc(s)+'" value="'+esc(codeOf(s))+'"></div>'+
 '<div class="q"><label class="lab" for="tp-'+s+'">'+N(3)+'Расми</label><div class="chips" style="align-items:center"><input type="file" accept="image/*" class="fhide" id="tp-'+s+'" data-act="sphoto" data-sid="'+esc(s)+'"><label for="tp-'+s+'" class="btn small">'+(st.photo?'Бошқа расм':'Расм танлаш')+'</label>'+(st.photo?'<button type="button" class="btn small" data-act="sphoto-del" data-sid="'+esc(s)+'">Расмни ўчириш</button>':'')+'</div></div>'+
+'<label class="fok noad"><input type="checkbox" id="na-'+s+'" data-act="snoad" data-sid="'+esc(s)+'"'+(st.noad?' checked':'')+'><span>Ой ўқувчиси сифатида эълон қилинмасин<small>Рейтингда туради, лекин ғолиб бўлиб чиқмайди ва исми хабарда бормайди.</small></span></label>'+
 '<div class="q"><span class="lab">Хабарнома олаётган телефонлар: '+(Number(PUSHN[s])||0)+' та</span>'+((Number(PUSHN[s])||0)?'<div><button type="button" class="btn small" data-act="pushclr" data-sid="'+esc(s)+'">Ҳаммасини ўчириш</button> <small style="color:var(--muted)">Бегона телефон бўлса. Ота-она кейин яна ёқади.</small></div>':'')+'</div>'+
 '<div class="q"><label class="lab" for="tn-'+s+'">'+N(4)+'Исм-фамилияни ўзгартириш</label><div class="chips" style="align-items:center"><input type="text" id="tn-'+s+'" maxlength="80" autocomplete="off" enterkeyhint="done" value="'+esc(st.name)+'" style="flex:1;min-width:160px"><button type="button" class="btn small" data-act="sname" data-sid="'+esc(s)+'">'+ic('check')+'Сақлаш</button></div></div>'+
 '<div class="q"><span class="lab">'+N(5)+'Талабани ўчириш</span>'+(ui.del===s?'<div class="note crit" style="margin:0 0 8px">'+esc(st.name)+' рўйхатдан бутунлай ўчирилади. Уни қайтариб бўлмайди.</div><div class="chips"><button class="btn small danger" type="button" data-act="del-yes" data-sid="'+esc(s)+'">Ҳа, ўчириш</button><button class="btn small" type="button" data-act="del-no">Йўқ, қолсин</button></div>':'<div><button class="btn small danger" type="button" data-act="del" data-sid="'+esc(s)+'">'+ic('x')+'Талабани ўчириш</button></div>')+'</div>';};
@@ -2142,18 +2143,22 @@ function viewTeacher(){
 /* ---------- parent ---------- */
 /* a chart is drawn at the width it is shown, so its letters keep their size */
 const chartW=()=>TAB?460:Math.max(270,Math.min(640,window.innerWidth-46));
+/* numbers stand only over the last, the highest and the lowest point, dates as many as fit: no two of them ever touch */
 function gradeChart(days){
-  const pts=days.filter(d=>d.agg.n).slice(0,14).reverse();
-  if(pts.length<2) return '<p class="empty">График чиқиши учун камида 2 кунлик маълумот керак.</p>';
-  const W=chartW(),H=210,L=50,R=22,T=26,B=30, x=i=>L+(W-L-R)*i/(pts.length-1), y=v=>T+(H-T-B)*(100-v)/100;
+  const pts=days.filter(d=>d.agg.n).slice(0,30).reverse(), N=pts.length;
+  if(N<2) return '<p class="empty">График чиқиши учун камида 2 кунлик маълумот керак.</p>';
+  const W=chartW(),H=226,L=62,R=22,T=28,B=48, x=i=>L+(W-L-R)*i/(N-1), y=v=>T+(H-T-B)*(100-v)/100;
   let s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Кунлик дарс топшириш графиги">';
-  [100,50,0].forEach(g=>{s+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text x="'+(L-8)+'" y="'+(y(g)+5)+'" text-anchor="end">'+g+'%</text>';});
+  [100,50,0].forEach(g=>{s+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text x="'+(L-20)+'" y="'+(y(g)+5)+'" text-anchor="end">'+g+'%</text>';});
   const V=pts.map(e=>Math.round(e.agg.y/e.agg.n*100)), P=V.map((v,i)=>[x(i),y(v)]); let dp='M'+P[0][0].toFixed(1)+','+P[0][1].toFixed(1);
-  for(let i=0;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2; dp+=' C'+mx.toFixed(1)+','+P[i][1].toFixed(1)+' '+mx.toFixed(1)+','+P[i+1][1].toFixed(1)+' '+P[i+1][0].toFixed(1)+','+P[i+1][1].toFixed(1);}
+  for(let i=0;i<N-1;i++){const mx=(P[i][0]+P[i+1][0])/2; dp+=' C'+mx.toFixed(1)+','+P[i][1].toFixed(1)+' '+mx.toFixed(1)+','+P[i+1][1].toFixed(1)+' '+P[i+1][0].toFixed(1)+','+P[i+1][1].toFixed(1);}
   s+='<path class="area" d="'+dp+' L'+(W-R)+','+(H-B)+' L'+L+','+(H-B)+' Z"/><path class="ln" d="'+dp+'"/>';
-  const step=Math.ceil(pts.length/6);
-  pts.forEach((e,i)=>{s+='<circle class="dot" cx="'+P[i][0].toFixed(1)+'" cy="'+P[i][1].toFixed(1)+'" r="5"/><text class="val" x="'+P[i][0].toFixed(1)+'" y="'+(P[i][1]-11).toFixed(1)+'" text-anchor="middle">'+V[i]+'</text>';
-    if(i%step===0||i===pts.length-1){const dd=parse(e.date);s+='<text x="'+P[i][0].toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===pts.length-1?'end':'middle')+'">'+dd.getDate()+'.'+String(dd.getMonth()+1).padStart(2,'0')+'</text>';}});
+  P.forEach(p=>{s+='<circle class="dot" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(N>16?3.5:5)+'"/>';});
+  const put=[], val=(i,low)=>{ const b=[P[i][0]-16,P[i][1]+(low?8:-25),P[i][0]+16,P[i][1]+(low?25:-8)]; if(put.some(q=>b[0]<q[2]&&q[0]<b[2]&&b[1]<q[3]&&q[1]<b[3])) return;
+    put.push(b); s+='<text class="val" x="'+P[i][0].toFixed(1)+'" y="'+(P[i][1]+(low?22:-11)).toFixed(1)+'" text-anchor="middle">'+V[i]+'</text>'; };
+  const hi=Math.max.apply(0,V), lo=Math.min.apply(0,V); val(N-1,V[N-1]<V[N-2]); if(V[N-1]!==hi) val(V.lastIndexOf(hi),false); if(V[N-1]!==lo&&lo!==hi) val(V.lastIndexOf(lo),true);
+  const step=Math.max(1,Math.ceil(66/((W-L-R)/(N-1))));
+  for(let i=N-1;i>=0;i-=step){ const dd=parse(pts[i].date); s+='<text class="day" x="'+P[i][0].toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+(i===N-1?'end':i===0?'start':'middle')+'">'+dd.getDate()+'.'+String(dd.getMonth()+1).padStart(2,'0')+'</text>'; }
   return s+'</svg>';
 }
 const stateText=a=>a.state==='a'?'Дарсга келмади':!a.n?'Келди, дарслар ҳали белгиланмаган':a.h||a.y?(a.n===1?(a.y?'Дарсини яхши топширди':'Дарсини чала топширди'):a.n+' дарсдан '+[a.y?a.y+' таси яхши':'',a.h?a.h+' таси чала':''].filter(Boolean).join(', ')):'Дарсини топширолмади';
@@ -2321,7 +2326,7 @@ function viewRoom(){
   const cm=CM(), m=ui.mon&&ui.mon<=cm&&ui.mon>=M0?ui.mon:cm, staff=auth&&auth.role==='ustoz', hasOther=Object.values(S.groups).some(g=>g&&g.kind!=='b'&&g.kind!=='d'); if(ui.rf==='o'&&!hasOther) ui.rf='all';
   const inF=s=>{ const k=(S.groups[S.students[s].gid]||{}).kind; return ui.rf==='all'||(ui.rf==='o'?k!=='b'&&k!=='d':k===ui.rf); };
   let h=''; const oy=S.oy;
-  if(m===cm&&oy){ if(oy.win) h+=winCard(oy); else if(staff) h+='<div class="note">'+mName(oy.month)+' учун ой ўқувчиси эълон қилинмади: ҳеч бир болада камида 10 та баҳоланган дарс йўқ.</div>'; }
+  if(m===cm&&oy){ if(oy.win) h+=winCard(oy); else if(staff) h+='<div class="note">'+mName(oy.month)+' учун ой ўқувчиси эълон қилинмади: камида 10 та баҳоланган дарси бор бола топилмади («эълон қилинмасин» белгиси борлар ҳисобга кирмайди).</div>'; }
   h+='<div class="mon"><button type="button" class="navb" data-act="mon" data-v="'+mShift(m,-1)+'" aria-label="Олдинги ой"'+(m<=M0?' disabled':'')+'>'+ic('l')+'</button><h1>'+mName(m)+(m.slice(0,4)!==cm.slice(0,4)?' '+m.slice(0,4):'')+'</h1><button type="button" class="navb" data-act="mon" data-v="'+mShift(m,1)+'" aria-label="Кейинги ой"'+(m>=cm?' disabled':'')+'>'+ic('r')+'</button></div><p class="monp">Ҳар ойнинг 1-санасида янгидан бошланади</p>'+
     '<div class="seg2" role="group" aria-label="Гуруҳ">'+[['all','Ҳаммаси'],['b','Ётоқда'],['d','Келиб кетадиган']].concat(hasOther?[['o','Бошқа']]:[]).map(o=>'<button type="button" class="'+(ui.rf===o[0]?'on':'')+'" aria-pressed="'+(ui.rf===o[0])+'" data-act="rf" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
   if(m<M0) return h+'<section class="panel"><p class="empty">Янги рейтинг 1-январдан бошланади. Устоз яхши, чала ёки топширолмади деб белгилагач, баллар шу ерда чиқади.</p></section>'+ROOMRULE;
@@ -2587,7 +2592,7 @@ document.addEventListener('keydown',e=>{ if(!oiOn()||!OI.modal) return;
     if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i<0||i===f.length-1)){ e.preventDefault(); f[0].focus(); } } });
 
 /* ---------- render ---------- */
-function typing(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='INPUT'&&a.type!=='date'||a.tagName==='TEXTAREA')}
+function typing(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='INPUT'&&!/^(date|checkbox)$/.test(a.type)||a.tagName==='TEXTAREA')}
 let skipKeep=false;
 const OUTBTN='<button class="btn out" type="button" data-act="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>Чиқиш</button>';
 /* a field that has just been left is saved without redrawing at once: otherwise the tap that left it would miss its button */
@@ -2812,7 +2817,7 @@ document.addEventListener('change',e=>{
     if(act==='izoh') quiet(()=>{ const v=t.value.trim().replace(/\s+/g,' ').slice(0,200); saveNote(sid,ds,t.dataset.k,v); ui.nted=null; });
     else { const x=ui.sh, qp=act==='qln'?clone(qDef(sid,ds).qp):x&&x.qp, q=act==='qln'?qp[0]:qp&&qp.find(y=>y[0]===Number(t.dataset.n)); if(!q) return; const mx=QL[q[0]-1], v=Math.max(1,Math.min(mx,Number(t.value.replace(/\D/g,''))||1)); q[i]=v; if(q[1]>q[2]) q[3-i]=v; quiet(()=>{ if(act==='qln') setQp(sid,ds,qp); }); }
     return; }
-  if(net&&(dbError||navigator.onLine===false)&&/^(sphoto|scode|sqdir|sbook)$/.test(act)){toast('Интернет йўқ — ҳозир сақланмайди.');render(true);return;}
+  if(net&&(dbError||navigator.onLine===false)&&/^(sphoto|scode|sqdir|sbook|snoad)$/.test(act)){toast('Интернет йўқ — ҳозир сақланмайди.');render(true);return;}
   if(act==='group'){ui.gid=t.value;render(true);}
   else if(act==='newphoto'){const fl=t.files&&t.files[0]; if(!fl) return; shrink(fl).then(d=>{ui.newPhoto=d; document.querySelectorAll('[data-phprev]').forEach(x=>{x.innerHTML='<img class="av" src="'+d+'" alt="">';});}).catch(()=>toast('Расмни ўқиб бўлмади. Бошқа расм танланг.'));}
   else if(act==='sphoto'){const fl=t.files&&t.files[0], sid=t.dataset.sid; if(!fl||!S.students[sid]) return; shrink(fl).then(d=>{const st=S.students[sid]; if(!st) return; putDoc('students',sid,Object.assign({},st,{photo:d}),()=>toast('Расм сақланди.'));}).catch(()=>toast('Расмни ўқиб бўлмади. Бошқа расм танланг.'));}
@@ -2822,6 +2827,7 @@ document.addEventListener('change',e=>{
     if(v!==codeOf(sid)){putDoc('students',sid,Object.assign({},st,{code:v}),()=>toast(st.name+': янги код '+v));}}
   else if(act==='sbook'){ const sl=Number(t.dataset.slot)||1, st=S.students[t.dataset.sid], cur=st?(sl===2?st.book2:(st.book||1)):0, nb=Number(t.value); ui.bsw=st&&nb!==cur?{sid:t.dataset.sid,slot:sl,book:nb}:null; render(); }
   else if(act==='sqdir'){const st=S.students[t.dataset.sid]; if(st){const c=Object.assign({},st); if(t.value==='rev') c.qdir='rev'; else delete c.qdir; putDoc('students',t.dataset.sid,c);}}
+  else if(act==='snoad'){const st=S.students[t.dataset.sid]; if(st){const c=Object.assign({},st); if(t.checked) c.noad=true; else delete c.noad; putDoc('students',t.dataset.sid,c,()=>toast(t.checked?'Сақланди. '+st.name+' ой ўқувчиси сифатида эълон қилинмайди.':'Сақланди. '+st.name+' яна эълон қилиниши мумкин.'));}}
   else if(act==='child'){ui.sid=t.value;render(true);}
   else if(act==='date'){if(t.value){ui.cal=null;ORD=null;ui.date=t.value>TODAY?TODAY:t.value; if(t.value>TODAY) t.value=TODAY; render(true);}}
   else if(act==='dayfield'){const f=t.dataset.f,v=t.value.trim();editDay(ui.gid,ui.date,curTeacher(),d=>{d[f]=v;});}
