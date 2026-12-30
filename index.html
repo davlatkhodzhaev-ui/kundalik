@@ -921,6 +921,16 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .fform{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .fform input{height:52px;border-radius:14px;font-size:16px}
 .fform input.fcode{font-family:var(--font-display);font-size:22px;letter-spacing:.3em;height:56px;text-align:center}
+/* the consent: the box and its text are one big button */
+.fok{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out}
+.fok:active{transform:scale(.98)}
+.fok:has(input:checked){border-color:var(--ok-fill);background:var(--good-soft)}
+.fok:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.oi .fok input{appearance:none;-webkit-appearance:none;flex:none;width:30px;height:30px;margin:0;padding:0;border-radius:9px;border:2px solid var(--muted);background:var(--surface);cursor:pointer;outline:0}
+.oi .fok input:checked{border-color:var(--ok-fill);background:var(--ok-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/22px no-repeat}
+.fokl{display:block;text-align:center;margin:-8px 0 -4px}
+.fsave.need[disabled]{background:var(--track);color:var(--muted);opacity:1}
+@media (prefers-reduced-motion:reduce){.fok{transition:none}.fok:active{transform:none}}
 .fadd{width:100%;min-height:56px;border-radius:18px;border:2px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .fact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
 .flink{border:0;background:none;font:inherit;font-size:14px;color:var(--muted);text-decoration:underline;padding:12px 10px;cursor:pointer}.flink.d{color:var(--crit)}
@@ -1113,7 +1123,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=13; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=14; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -2048,7 +2058,7 @@ function oiBack(){ OI.lay=Math.max(0,OI.lay-1); OI.err='';
   else ui.lrole=null;
   render(true); return true; }
 function oiModal(m){ OI.modal=m; OI.f.kname=m.name||''; OI.err=''; oiLayer(); render(true); const x=document.querySelector('.modal input,.modal [data-oi="mno"]'); if(x) x.focus(); }
-const oiErr=e=>e==='wait'?'Кўп марта хато код ёзилди. 15 дақиқадан кейин уриниб кўринг.':e==='code'?'Код нотўғри. 6 та рақамни қайта текшириб ёзинг.':e==='kidsMax'?'Битта оилада 12 тагача фарзанд бўлади.':e==='oilaMax'?'Бу оилада хабарнома 10 та телефонда ёқилган.':e==='server'?'Сервер ҳозир жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':'Бажарилмади. Қайта уриниб кўринг.';
+const oiErr=e=>e==='wait'?'Кўп марта хато код ёзилди. 15 дақиқадан кейин уриниб кўринг.':e==='code'?'Код нотўғри. 6 та рақамни қайта текшириб ёзинг.':e==='consent'?'Аввал розилик белгисини қўйинг.':e==='kidsMax'?'Битта оилада 12 тагача фарзанд бўлади.':e==='oilaMax'?'Бу оилада хабарнома 10 та телефонда ёқилган.':e==='server'?'Сервер ҳозир жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':'Бажарилмади. Қайта уриниб кўринг.';
 const oiNet=e=>e&&e.name==='AbortError'?'Сервер жавоб бермади. Қайта уриниб кўринг.':'Интернет йўқ. Уланиш қайтгач яна босинг.';
 /* the mother renewed the code this phone came in with: said on the code page, where the new one is written */
 const oiNewCode=()=>OS&&OS.r==='ona'?'Она коди янгиланган. Янги «Она коди»ни ёзинг.':'Оила коди ўзгарди. Онадан янги кодни сўранг.';
@@ -2107,11 +2117,17 @@ function oiStart(){
     big('new','pen','#0a7a50,#14a071','Оила очаман','Онаман — фарзандларимнинг дарсини белгилайман')+
     big('join','key','#0b1130,#24337f','Оила кодим бор','Дадаман — код билан кириб кўраман')+
     '<section class="how"><h2>Қандай ишлайди</h2><ol>'+['Она оила очади, фарзандларини қўшади','Илова дадага 6 рақамли оила кодини беради','Дада кодни ёзади. Шундан кейин она белгилаган ҳамма нарса унга хабар бўлиб келади'].map((x,i)=>'<li><i aria-hidden="true">'+(i+1)+'</i><span>'+x+'</span></li>').join('')+'</ol></section>'; }
+/* the parent's consent (text number OOK on the server): without the tick the button does not work */
+const OOK='1', oiPriv='href="privacy.html" '+(NAT?'data-act="privacy"':'target="_blank" rel="noopener"');
+const oiOk=(t,wait)=>'<label class="fok"><input type="checkbox" id="oi-ok"'+(OI.f.ok?' checked':'')+'><span>Мен шу фарзандларнинг ота-онасиман. Уларнинг исми ва кунлик белгилари иловада сақланишига розиман.</span></label><a class="flink fokl" '+oiPriv+'>Махфийлик сиёсати</a>'+oiNote()+
+  '<button class="fsave'+(OI.f.ok?'':' need')+'" style="margin-top:0" type="submit"'+(OI.busy||!OI.f.ok?' disabled':'')+'>'+(OI.busy?wait:t)+'</button>';
 function oiNew(){
   let f=''; for(let i=0;i<OI.n;i++) f+='<div class="field"><label for="oi-k'+i+'">'+(i+1)+'-фарзанднинг исми</label><input type="text" id="oi-k'+i+'" data-oif="k'+i+'" maxlength="40" autocomplete="off" placeholder="масалан Абдуллоҳ" value="'+esc(OI.f['k'+i]||'')+'"></div>';
   return oiHero('Оила','очамиз','Фарзандларингизнинг исмини ёзинг. Кейин ҳам қўшса бўлади.')+
-    '<section class="fc"><form data-form="oi-new" class="fform" style="margin-top:0">'+f+(OI.n<12?'<button type="button" class="fadd" data-oi="more">+ Яна фарзанд</button>':'')+oiNote()+
-    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Очиляпти…':'Оилани очиш')+'</button></form></section>'; }
+    '<section class="fc"><form data-form="oi-new" class="fform" style="margin-top:0">'+f+(OI.n<12?'<button type="button" class="fadd" data-oi="more">+ Яна фарзанд</button>':'')+oiOk('Оилани очиш','Очиляпти…')+'</form></section>'; }
+/* a family opened before the consent was asked: the mother is asked once, until then nothing can be marked */
+const oiAsk=()=>oiHero('Розилигингиз','керак','Давом этиш учун бир марта белги қўйинг. Аввалги белгиларингиз жойида турибди.')+
+  '<section class="fc"><p class="sub" style="margin:0">Фарзандларингиз: <b>'+OI.d.kids.map(k=>esc(k.name)).join(', ')+'</b></p><form data-form="oi-agree" class="fform">'+oiOk('Давом этиш','Сақланяпти…')+'</form></section>';
 function oiJoin(){
   return oiHero('Оила','коди','6 та рақамни ёзинг. Кодни онаси юборади.')+
     '<section class="fc"><form data-form="oi-join" class="fform" style="margin-top:0"><div class="field"><label for="oi-code">Оила коди</label><input class="fcode" type="text" id="oi-code" data-oif="code" inputmode="numeric" autocomplete="off" maxlength="6" value="'+esc(OI.f.code||'')+'"></div>'+oiNote()+
@@ -2127,6 +2143,7 @@ function oiCodes(first){
     (first?'<button type="button" class="fsave" data-oi="firstok">Дарсларни белгилашга ўтиш</button>':'')+'</section>'; }
 function oiMother(){
   const kids=OI.d.kids; if(OI.first) return oiHero('Менинг','оилам','Иккита код тайёр: бири дадасига, бири ўзингизга.')+oiCodes(true);
+  if(OI.d.ask) return oiAsk();
   if(OI.open===undefined) OI.open=(kids.find(k=>oiCount(oiVal(k.id))<4)||kids[0]||{}).id||null;
   let h=oiHero('Бугунги','дарслар',OWD[oiWd(TODAY)]+' · белгилаганингизни дадаси дарров кўради');
   if(!kids.length) h+='<section class="fc"><h2>Ҳали фарзанд қўшилмаган</h2><p>Пастдаги «+ Фарзанд қўшиш»ни босиб, фарзандингиз исмини ёзинг.</p></section>';
@@ -2159,8 +2176,10 @@ function oiPush(){
   else if(notifDenied()) b='<p>Хабарномага рухсат берилмаган. Уни телефон созламасида ёқиш керак.</p>'+(NAT?'<div class="fbtns"><button class="btn primary" type="button" data-act="nat-settings">Созламани очиш</button></div><p class="sub">Очилган ойнада «Уведомления»ни босиб, «Допуск уведомлений»ни ёқинг ва иловага қайтинг.</p>':(IN_APP?'<div class="fbtns"><a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">Созламани очиш</a></div>':'')+(!IN_APP||ui.pushGuide?pushGuide():''));
   else b='<p>Онаси белгилаган заҳоти шу телефонга хабар келади. Кейинги ойнада «Рухсат бериш»ни босинг.</p><div class="fbtns"><button class="btn primary" type="button" data-act="push-on">'+ic('bell')+'Хабарномаларни ёқиш</button></div>';
   return '<section class="fc"><h2>Хабарномалар ўчиқ</h2>'+b+(ui.pushHelp?PUSHHELP:'')+'</section>'; }
+/* the two screens with the consent have the link next to it already */
+const oiAsks=()=>OS?OS.r==='ona'&&!!OI.d&&!!OI.d.ask&&!OI.first:OI.step==='new';
 function oiFoot(){ return '<div class="ffoot">'+(pushOn===true&&oiDada()?'<p class="sub">Хабарномалар ёқилган <button type="button" class="flink" data-act="push-off">Ўчириш</button></p>':'')+
-  (OS&&OS.r==='ona'&&OI.d&&!OI.first?'<button type="button" class="flink d" data-oi="fdel">Оилани ўчириш</button>':'')+'<a class="flink" href="privacy.html" '+(NAT?'data-act="privacy"':'target="_blank" rel="noopener"')+'>Махфийлик сиёсати</a></div>'; }
+  (OS&&OS.r==='ona'&&OI.d&&!OI.first?'<button type="button" class="flink d" data-oi="fdel">Оилани ўчириш</button>':'')+(oiAsks()?'':'<a class="flink" '+oiPriv+'>Махфийлик сиёсати</a>')+'</div>'; }
 function oiModalView(){ const m=OI.modal; if(!m) return ''; const k=m.k&&OI.d?OI.d.kids.find(x=>x.id===m.k):null, nm=k?esc(k.name):'';
   const T={kadd:['Фарзанд қўшиш','','Қўшиш'],ren:['Исмини ўзгартириш','','Сақлаш'],kdel:[nm+' ўчирилсинми?','Унинг ҳамма белги ва изоҳлари ҳам ўчади. Қайтариб бўлмайди.','Ҳа, ўчираман'],
     fdel:['Оила ўчирилсинми?','Ҳамма фарзандлар, белгилар, изоҳлар ва кодлар серверда ҳам ўчади. Дадасининг телефонида ҳам кўринмай қолади. Қайтариб бўлмайди.','Ҳа, ўчираман'],
@@ -2191,11 +2210,13 @@ function oiRender(){
 /* ---- actions ---- */
 function oiEnter(r){ oiUnlayer(); oiSet({t:r.token,r:r.role}); OI.step='start'; OI.f={}; OI.modal=null; ui.lrole=null; loading=true; pushOn=null; render(true); window.scrollTo(0,0); return refresh().then(()=>{ if(oiDada()) pushCheck(); }); }
 function oiSubmit(form,fd){
+  if((form==='oi-new'||form==='oi-agree')&&!OI.f.ok){ OI.err=oiErr('consent'); render(true); return; }
+  if(form==='oi-agree'){ oiCall('agree',{a:'oila.agree',ok:OOK},()=>{ OI.f={}; delete OI.d.ask; render(true); window.scrollTo(0,0); refresh(); }); return; }
   if(form==='oi-new'){ const l=[]; for(let i=0;i<OI.n;i++){ const x=(OI.f['k'+i]||'').trim(); if(x) l.push(x); }
     if(!l.length){ OI.err='Камида битта фарзанднинг исмини ёзинг.'; render(true); return; }
     /* the same one-time key goes with every try, so a lost answer never leaves a second family behind */
     if(!OI.op) OI.op=oiKey();
-    oiCall('new',{a:'oila.new',kids:l,op:OI.op},r=>{ OI.op=''; OI.first=true; oiEnter(r); }); return; }
+    oiCall('new',{a:'oila.new',kids:l,op:OI.op,ok:OOK},r=>{ OI.op=''; OI.first=true; oiEnter(r); }); return; }
   if(form==='oi-join'){ const c=(OI.f.code||'').replace(/\D/g,''); if(c.length!==6){ OI.err='Код 6 та рақамдан иборат.'; render(true); return; }
     oiCall('join',{a:'oila.login',code:c},r=>{ OI.first=false; oiEnter(r); }); return; }
   if(form==='oi-kid'){ const n=(OI.f.kname||'').trim(), m=OI.modal; if(!m) return; if(!n){ OI.err='Исмини ёзинг.'; render(true); return; }
@@ -2230,7 +2251,8 @@ document.addEventListener('click',e=>{ if(!oiOn()) return;
     else if(m.t==='fdel') oiCall('fdel',{a:'oila.del'},()=>{ oiUnlayer(); oiSet(null); OI.modal=null; OI.step='start'; ui.lrole=null; render(true); window.scrollTo(0,0); toast('Оила ва унинг ҳамма маълумоти ўчирилди.'); }); }
 });
 document.addEventListener('input',e=>{ const t=e.target; if(!oiOn()||!t.dataset) return;
-  if(t.dataset.oif){ if(t.dataset.oif==='code') t.value=t.value.replace(/\D/g,''); OI.f[t.dataset.oif]=t.value; }
+  if(t.id==='oi-ok'){ OI.f.ok=t.checked; OI.err=''; const n=t.form.querySelector('.note'), s=t.form.querySelector('[type=submit]'); if(n) n.remove(); s.disabled=!t.checked||!!OI.busy; s.classList.toggle('need',!t.checked); if(t.checked) try{ if(navigator.vibrate) navigator.vibrate(12); }catch(x){} }
+  else if(t.dataset.oif){ if(t.dataset.oif==='code') t.value=t.value.replace(/\D/g,''); OI.f[t.dataset.oif]=t.value; }
   else if(t.dataset.oin) oiEdit(t.dataset.k,d=>{ const v=t.value.replace(/[<>"`]/g,''); if(v) d.n[t.dataset.oin]=v; else delete d.n[t.dataset.oin]; }); });
 document.addEventListener('keydown',e=>{ if(!oiOn()||!OI.modal) return;
   if(e.key==='Escape'){ e.preventDefault(); oiUnlayer(); OI.modal=null; render(true); }

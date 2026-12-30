@@ -542,6 +542,7 @@ function subOk(sub: any): boolean {
 // Nothing to do with the madrasas: a mother marks her children's home lessons, the father (any number of phones) sees
 // them and gets one notice per child. Everything lives in its own collections:
 //   oila / <f>                 { dc: father's code, oc: mother's code, kids: [{ id, name, c }], created,
+//                                ok: { v, t } the mother's consent: which text (O_OK) and when,
 //                                dv, ov: how many times each code was renewed, dop, oop: the last renewal's one-time key }
 //   oila_kod / <code>          { f, r: "dada" | "ona" }
 //   oila_kun:<f> / <kid>_<day> { k, date, m: { q|h|a|n: "y"|"n" }, n: { q|h|a|n: note }, at, sg }
@@ -551,6 +552,8 @@ function subOk(sub: any): boolean {
 // a madrasa pass. A pass also carries the number of its code (dv / ov): once the mother renews a code, every phone that
 // came in with the old one is out ("newcode") and gets no more notices.
 const OL: [string, string][] = [["q", "Қуръон"], ["h", "Уй вазифаси"], ["a", "Араб тили"], ["n", "Намоз"]];
+// the consent text the app shows now; a new text gets a new number
+const O_OK = "1";
 const O_KIDS = 12, O_PUSH = 10, O_TRIES = 10, O_NEW = 30, O_DAYS = 30;
 const oVer = (fam: any, r: string): number => (r === "ona" ? fam.ov : fam.dv) || 0;
 async function oToken(f: string, r: string, v: number) {
@@ -638,13 +641,14 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
   if (a === "oila.new") {
     const names = (Array.isArray(b.kids) ? b.kids : []).map(oName).filter(Boolean).slice(0, O_KIDS);
     if (!names.length || typeof b.op !== "string" || !/^[A-Za-z0-9]{20,64}$/.test(b.op)) return { error: "bad" };
+    if (b.ok !== O_OK) return { error: "consent" };      // no family without the parent's consent
     // the phone's one-time key decides the family's id: sent again after a network failure it opens the same family
     const f = "f" + (await hmac((await keys()).hmac, "oila-op:" + b.op)).replace(/[-_]/g, "x").slice(0, 24);
     let fam = await get("oila", f);
     if (!fam) {
       if ((await hit("oc:" + ip, 3600)) > O_NEW) return { error: "wait" };
       const dc = await oCode(f, "dada"), oc = await oCode(f, "ona");
-      fam = { dc, oc, kids: names.map((name: string, c: number) => ({ id: rid("k"), name, c })), created: Date.now() };
+      fam = { dc, oc, kids: names.map((name: string, c: number) => ({ id: rid("k"), name, c })), ok: { v: O_OK, t: Date.now() }, created: Date.now() };
       if (!(await cas("oila", f, fam, null))) { await del("oila_kod", dc); await del("oila_kod", oc); fam = await get("oila", f); }
     }
     if (!fam || fam.off) return { error: "bad" };
@@ -708,7 +712,7 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
     const rows = await marksSince(days, addDaysStr(today, -O_DAYS)), out: Record<string, any> = {};
     for (const id in rows) { const { sg: _s, ...r } = rows[id]; out[id] = r; }
     const res: any = { role: p.r, kids: fam.kids, days: out, today, appv: APPV };
-    if (mother) { res.dc = fam.dc; res.oc = fam.oc; res.phones = await count(push); }
+    if (mother) { if (!fam.ok) res.ask = true; res.dc = fam.dc; res.oc = fam.oc; res.phones = await count(push); }
     if (p.exp - Date.now() < 60 * 864e5) res.nt = await oToken(f, p.r, p.v || 0);
     return res;
   }
@@ -728,6 +732,13 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
     return { ok: true };
   }
   if (!mother) return { error: "auth" };       // the father only looks
+
+  if (a === "oila.agree") {                    // a family opened before the consent was asked: given once, the first one stays
+    if (b.ok !== O_OK) return { error: "consent" };
+    const x = await upd("oila", f, (y) => !y || y.off || y.ok ? undefined : { ...y, ok: { v: O_OK, t: Date.now() } });
+    return x && !x.off ? { ok: true } : { error: "auth" };
+  }
+  if (!fam.ok && (a === "oila.kid" || a === "oila.save")) return { error: "consent" };
 
   if (a === "oila.kid") {                      // add a child, or rename one (kid)
     const name = oName(b.name); if (!name) return { error: "bad" };
