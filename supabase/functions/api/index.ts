@@ -412,6 +412,7 @@ function laterFlush(m: string) {
 
 /* a copy of the madrasa's data (without photos) once a day, kept 30 days; only the owner can bring one back */
 async function dailyBackup(m: string) {
+  await oilaDaily();        // the families («Менинг оилам») are copied once a day too, whichever madrasa opens first
   const day = todayBishkek(), mark = await get("sys", "bk:" + m);
   if (mark && mark.day === day) return;
   const [groups, students, marks, days, settings, madrasa] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings")), get("madrasa", m)]);
@@ -540,16 +541,20 @@ function subOk(sub: any): boolean {
 // ---------- «Менинг оилам»: the family part ----------
 // Nothing to do with the madrasas: a mother marks her children's home lessons, the father (any number of phones) sees
 // them and gets one notice per child. Everything lives in its own collections:
-//   oila / <f>                 { dc: father's code, oc: mother's code, kids: [{ id, name, c }], created }
+//   oila / <f>                 { dc: father's code, oc: mother's code, kids: [{ id, name, c }], created,
+//                                dv, ov: how many times each code was renewed, dop, oop: the last renewal's one-time key }
 //   oila_kod / <code>          { f, r: "dada" | "ona" }
 //   oila_kun:<f> / <kid>_<day> { k, date, m: { q|h|a|n: "y"|"n" }, n: { q|h|a|n: note }, at, sg }
-//   oila_push:<f> / <id>       { sub } or { apns }
+//   oila_push:<f> / <id>       { sub } or { apns }, v: the father's code it came with (dv)
+//   oila_zaxira / <day>_<f>    { day, f, fam, days }: the daily copy, see oilaBackup
 // The family pass is signed over "oila:" + body, so the madrasa part never accepts it and the family part never accepts
-// a madrasa pass. The daily madrasa copy (dailyBackup) does not hold families: a deleted family is gone at once.
+// a madrasa pass. A pass also carries the number of its code (dv / ov): once the mother renews a code, every phone that
+// came in with the old one is out ("newcode") and gets no more notices.
 const OL: [string, string][] = [["q", "Қуръон"], ["h", "Уй вазифаси"], ["a", "Араб тили"], ["n", "Намоз"]];
 const O_KIDS = 12, O_PUSH = 10, O_TRIES = 10, O_NEW = 30, O_DAYS = 30;
-async function oToken(f: string, r: string) {
-  const body = b64u(enc.encode(JSON.stringify({ f, r, exp: Date.now() + 180 * 864e5 })).buffer);
+const oVer = (fam: any, r: string): number => (r === "ona" ? fam.ov : fam.dv) || 0;
+async function oToken(f: string, r: string, v: number) {
+  const body = b64u(enc.encode(JSON.stringify({ f, r, v, exp: Date.now() + 180 * 864e5 })).buffer);
   return body + "." + (await hmac((await keys()).hmac, "oila:" + body));
 }
 async function oRead(t: unknown): Promise<any> {
@@ -569,10 +574,10 @@ async function oWipe(f: string, fam: any) {
   for (const c of [fam.dc, fam.oc]) if (c) await del("oila_kod", c);
   await del("oila", f);
 }
-/* after a write: if the family (or the child) was deleted in the meantime, the row just written goes too */
-async function oStill(f: string, coll: string, id: string, kid?: string) {
+/* after a write: if the family (or the child) was deleted or the code renewed in the meantime, the row just written goes too */
+async function oStill(f: string, coll: string, id: string, ok: (fam: any) => boolean) {
   const fam = await get("oila", f);
-  if (fam && !fam.off && (!kid || fam.kids.some((x: any) => x.id === kid))) return true;
+  if (fam && !fam.off && ok(fam)) return true;
   await del(coll, id); return false;
 }
 const oName = (v: unknown) => clean(v, 40).replace(/\s+/g, " ");
@@ -582,8 +587,8 @@ function oText(m: any, n: any) {
   if (on.length === OL.length && on.every(([k]) => m[k] === "y")) return "Тўрталасини ҳам бажарди ✓" + (first ? q(first[0]) : "");
   return on.map(([k, t]) => `${t} ${m[k] === "y" ? "✓" : "✗"}${q(k)}`).join(" · ");
 }
-async function oNotify(f: string, kid: string, title: string, body: string) {
-  const subs = Object.entries(await all("oila_push:" + f)), k = await keys(), coll = "oila_push:" + f;
+async function oNotify(f: string, dv: number, kid: string, title: string, body: string) {
+  const subs = Object.entries(await all("oila_push:" + f)).filter(([, s]) => (s.v || 0) === dv), k = await keys(), coll = "oila_push:" + f;
   let sent = 0;
   await Promise.all(subs.map(async ([id, s]) => {
     try {
@@ -602,6 +607,33 @@ async function oNotify(f: string, kid: string, title: string, body: string) {
   }));
   return { phones: subs.length, sent };
 }
+/* the families' daily copy, taken with the madrasas' one (dailyBackup) or on a family's first check of the day: one row
+   for each family with its codes, children and marks, without the phones that get notices. Kept 30 days; a deleted
+   family is not copied any more, so it is gone from the copies 30 days later too. */
+const O_KEEP = 30;
+async function oilaBackup() {
+  const day = todayBishkek(), now = Date.now(); let mine = false;
+  const free = (x: any) => !x || (x.day !== day && !(x.run > now - 10 * 60000));
+  if (!free(await get("sys", "bk:oila"))) return;
+  // one request does it; another may take over when this one has not finished in 10 minutes
+  await upd("sys", "bk:oila", (x) => { mine = free(x); return mine ? { ...(x || {}), run: now } : undefined; });
+  if (!mine) return;
+  const { error } = await sb.from("kv").delete().eq("coll", "oila_zaxira").lt("id", addDaysStr(day, 1 - O_KEEP));
+  if (error) throw error;
+  const ids = Object.keys(await all("oila"));
+  for (let i = 0; i < ids.length; i += 10) {
+    await Promise.all(ids.slice(i, i + 10).map(async (f) => {
+      const days = await all("oila_kun:" + f), fam = await get("oila", f);      // the family is read last: deleted meanwhile → no copy
+      if (fam && !fam.off) await put("oila_zaxira", day + "_" + f, { day, f, fam, days });
+    }));
+  }
+  await put("sys", "bk:oila", { day });      // only now: a copy cut short is taken again
+}
+/* on the real server the copy goes on after the answer, so nobody waits for it */
+async function oilaDaily() {
+  const job = oilaBackup().catch((e) => console.error("oila backup", e)), er = (globalThis as any).EdgeRuntime;
+  if (er && er.waitUntil) er.waitUntil(job); else await job;
+}
 async function oila(a: string, b: any, ip: string): Promise<any> {
   if (a === "oila.new") {
     const names = (Array.isArray(b.kids) ? b.kids : []).map(oName).filter(Boolean).slice(0, O_KIDS);
@@ -616,7 +648,7 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
       if (!(await cas("oila", f, fam, null))) { await del("oila_kod", dc); await del("oila_kod", oc); fam = await get("oila", f); }
     }
     if (!fam || fam.off) return { error: "bad" };
-    return { token: await oToken(f, "ona"), role: "ona", dc: fam.dc, oc: fam.oc };
+    return { token: await oToken(f, "ona", oVer(fam, "ona")), role: "ona", dc: fam.dc, oc: fam.oc };
   }
   if (a === "oila.login") {
     // Wrong codes per address: every try is counted before the code is checked and right ones are given back, so many
@@ -625,27 +657,59 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
     const slot = Math.floor(Date.now() / (WIN * 1000)), kt = "ot:" + slot + ":" + ip, ko = "oo:" + slot + ":" + ip;
     if ((await hit(kt)) - (await peek(ko)) > O_TRIES || (await peek("all:oila")) > BRAKE) return { error: "wait" };
     const code = str(b.code, 12), x = /^\d{6}$/.test(code) ? await get("oila_kod", code) : null, fam = x ? await get("oila", x.f) : null;
-    if (!fam || fam.off) { await hit("all:oila"); return { error: "code" }; }
+    // the family's own record decides: a renewed code is dead at once, even if its row is still there
+    if (!fam || fam.off || (x.r === "ona" ? fam.oc : fam.dc) !== code) { await hit("all:oila"); return { error: "code" }; }
     await hit(ko);
-    return { token: await oToken(x.f, x.r), role: x.r };
+    return { token: await oToken(x.f, x.r, oVer(fam, x.r)), role: x.r };
   }
   const p = await oRead(b.t); if (!p) return { error: "auth" };
   const f: string = p.f, fam = await get("oila", f); if (!fam) return { error: "auth" };
   const mother = p.r === "ona", days = "oila_kun:" + f, push = "oila_push:" + f, today = todayBishkek();
   if (a === "oila.del") {
     if (!mother) return { error: "auth" };
+    if ((p.v || 0) !== oVer(fam, "ona")) return { error: "newcode" };
     await upd("oila", f, (x) => x ? { ...x, off: true } : undefined);     // from here on nobody can write into it
     await oWipe(f, fam);
     return { ok: true };
   }
   if (fam.off) return { error: "auth" };
 
+  if (a === "oila.code") {                     // the mother renews the father's code or her own
+    const r = b.r === "ona" ? "ona" : b.r === "dada" ? "dada" : "", K = r === "ona" ? ["oc", "ov", "oop"] : ["dc", "dv", "dop"];
+    if (!mother) return { error: "auth" };
+    if (!r || typeof b.op !== "string" || !/^[A-Za-z0-9]{20,64}$/.test(b.op)) return { error: "bad" };
+    const op = await hmac((await keys()).hmac, "oila-code:" + f + ":" + b.op);
+    const done = async (x: any) => ({ ok: true, code: x[K[0]], ...(r === "ona" ? { token: await oToken(f, "ona", oVer(x, "ona")) } : {}) });
+    // sent again after a lost answer: the same new code, also for a mother whose own pass went out with the old one
+    if (fam[K[2]] === op) return await done(fam);
+    if ((p.v || 0) !== oVer(fam, "ona")) return { error: "newcode" };
+    if ((await hit("oc:" + ip, 3600)) > O_NEW) return { error: "wait" };
+    const code = await oCode(f, r); let old = "", nx: any = null;
+    await upd("oila", f, (x) => {
+      old = ""; nx = null;
+      if (!x || x.off || x[K[2]] === op || (p.v || 0) !== oVer(x, "ona")) return undefined;
+      old = x[K[0]]; nx = { ...x, [K[0]]: code, [K[1]]: (x[K[1]] || 0) + 1, [K[2]]: op }; return nx;
+    });
+    if (!nx) {
+      await del("oila_kod", code);
+      const x = await get("oila", f); if (!x || x.off) return { error: "auth" };
+      return x[K[2]] === op ? await done(x) : { error: "newcode" };
+    }
+    await del("oila_kod", old);
+    if (r === "dada") { const subs = await all(push); for (const id in subs) if ((subs[id].v || 0) !== nx.dv) await del(push, id); }
+    // deleted at the same moment: the new code goes too
+    const x = await get("oila", f); if (!x || x.off) { await del("oila_kod", code); return { error: "auth" }; }
+    return await done(nx);
+  }
+  if ((p.v || 0) !== oVer(fam, p.r)) return { error: "newcode" };
+
   if (a === "oila.state") {
+    await oilaDaily();
     const rows = await marksSince(days, addDaysStr(today, -O_DAYS)), out: Record<string, any> = {};
     for (const id in rows) { const { sg: _s, ...r } = rows[id]; out[id] = r; }
     const res: any = { role: p.r, kids: fam.kids, days: out, today, appv: APPV };
     if (mother) { res.dc = fam.dc; res.oc = fam.oc; res.phones = await count(push); }
-    if (p.exp - Date.now() < 60 * 864e5) res.nt = await oToken(f, p.r);
+    if (p.exp - Date.now() < 60 * 864e5) res.nt = await oToken(f, p.r, p.v || 0);
     return res;
   }
   if (a === "oila.push.sub" || a === "oila.push.apns") {
@@ -655,8 +719,8 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
     const id = web ? (await hmac("push", b.sub.endpoint)).slice(0, 40) : "a" + (await hmac("apns", b.token)).slice(0, 39);
     const had = await get(push, id);
     if (!had && (await count(push)) >= O_PUSH) return { error: "oilaMax" };
-    await put(push, id, web ? { sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } } } : { apns: { t: b.token, e: (had && had.apns && had.apns.e) || "p" } });
-    return (await oStill(f, push, id)) ? { ok: true } : { error: "auth" };
+    await put(push, id, web ? { sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } }, v: p.v || 0 } : { apns: { t: b.token, e: (had && had.apns && had.apns.e) || "p" }, v: p.v || 0 });
+    return (await oStill(f, push, id, (x) => oVer(x, "dada") === (p.v || 0))) ? { ok: true } : { error: "auth" };
   }
   if (a === "oila.push.unsub") {
     if (typeof b.apns === "string") await del(push, "a" + (await hmac("apns", b.apns)).slice(0, 39));
@@ -697,10 +761,10 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
     // the same marks saved again keep their time and send no second notice
     if (old && old.sg === sg) { const { sg: _s, ...r } = old; return { ok: true, row: r, same: true }; }
     await put(days, id, row);
-    if (!(await oStill(f, days, id, kid.id))) return { error: "auth" };
+    if (!(await oStill(f, days, id, (x) => x.kids.some((y: any) => y.id === kid.id)))) return { error: "auth" };
     let res: any = {};
     if (any) {
-      try { res = await oNotify(f, kid.id, `${kid.name}нинг ${b.date === today ? "бугунги" : "кечаги"} дарслари`, oText(m, n)); }
+      try { res = await oNotify(f, oVer((await get("oila", f)) || fam, "dada"), kid.id, `${kid.name}нинг ${b.date === today ? "бугунги" : "кечаги"} дарслари`, oText(m, n)); }
       catch (e) { console.error("oila notify", e); }        // a notice problem must never make the save itself fail
     }
     // "already told" is written after the notices went out, and only onto the row they were about

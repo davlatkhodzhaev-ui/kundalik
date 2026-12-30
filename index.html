@@ -909,6 +909,7 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .codebox{margin-top:12px;border-radius:16px;background:var(--bg);padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
 .codebox b{font-family:var(--font-display);font-size:22px;letter-spacing:.14em}
 .codebox span{font-size:13px;color:var(--muted)}
+.fren{display:block;margin:2px auto 0;min-height:44px}.fren+.sub{margin-top:4px}
 .fbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fbtns .btn{flex:1 1 auto;justify-content:center}.fc .fbtns+.sub{margin-top:10px}
 .fform{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .fform input{height:52px;border-radius:14px;font-size:16px}
@@ -2019,7 +2020,7 @@ function emptyState(){
 /* ---------- «Менинг оилам»: the family part ----------
    A mother marks her children's home lessons, the father sees them on his own phone and gets a notice. It has its own
    sign-in (OS), its own data (OI.d) and its own server actions («oila.…»); nothing of the madrasa part is used or shown.
-   OS = {t: pass, r: 'ona'|'dada'}; OI = what the screen shows now; OD = marks put but not saved yet, kept on this phone. */
+   OS = {t: pass, r: 'ona'|'dada', op: one-time keys of code renewals not answered yet}; OI = what the screen shows now; OD = marks put but not saved yet, kept on this phone. */
 let OS=null; try{ const x=JSON.parse(localStorage.getItem('kundalik-oila')||'null'); if(x&&x.t&&(x.r==='ona'||x.r==='dada')) OS=x; }catch(e){}
 let OD={}; try{ OD=JSON.parse(localStorage.getItem('kundalik-oila-d')||'{}')||{}; }catch(e){ OD={}; }
 const OI={d:null,open:undefined,step:'start',f:{},n:1,err:'',busy:'',modal:null,lay:0,pop:''};
@@ -2043,13 +2044,19 @@ function oiBack(){ OI.lay=Math.max(0,OI.lay-1); OI.err='';
 function oiModal(m){ OI.modal=m; OI.f.kname=m.name||''; OI.err=''; oiLayer(); render(true); const x=document.querySelector('.modal input,.modal [data-oi="mno"]'); if(x) x.focus(); }
 const oiErr=e=>e==='wait'?'Кўп марта хато код ёзилди. 15 дақиқадан кейин уриниб кўринг.':e==='code'?'Код нотўғри. 6 та рақамни қайта текшириб ёзинг.':e==='kidsMax'?'Битта оилада 12 тагача фарзанд бўлади.':e==='oilaMax'?'Бу оилада хабарнома 10 та телефонда ёқилган.':e==='server'?'Сервер ҳозир жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':'Бажарилмади. Қайта уриниб кўринг.';
 const oiNet=e=>e&&e.name==='AbortError'?'Сервер жавоб бермади. Қайта уриниб кўринг.':'Интернет йўқ. Уланиш қайтгач яна босинг.';
-function oiGone(){ oiUnlayer(); oiSet(null); OI.modal=null; OI.step='start'; ui.lrole='oila'; pushOn=null; render(true); toast('Бу оила ўчирилган ёки кириш муддати тугаган. Код билан қайта киринг.'); }
+/* the mother renewed the code this phone came in with: said on the code page, where the new one is written */
+const oiNewCode=()=>OS&&OS.r==='ona'?'Она коди янгиланган. Янги «Она коди»ни ёзинг.':'Оила коди ўзгарди. Онадан янги кодни сўранг.';
+function oiGone(why){ const nc=why==='newcode'&&oiNewCode(); oiUnlayer(); oiSet(null); OI.modal=null; OI.step=nc?'join':'start'; OI.f={}; OI.err=nc||''; ui.lrole='oila'; pushOn=null; render(true); if(nc) window.scrollTo(0,0); else toast('Бу оила ўчирилган ёки кириш муддати тугаган. Код билан қайта киринг.'); }
 async function oiRefresh(){
   const s=OS, r=await call({a:'oila.state',t:s.t});
   if(OS!==s||OI.busy) return;
-  if(r&&r.error==='auth'){ loading=false; dbError=false; oiGone(); return; }
+  if(r&&r.error==='newcode'&&s.op&&s.op.ona){   /* her own renewal went through but its answer was lost: ask for it again */
+    const x=await call({a:'oila.code',t:s.t,r:'ona',op:s.op.ona}); if(OS!==s||OI.busy) return;
+    if(x&&x.token){ loading=false; dbError=false; oiRenewed('ona',x); return refresh(); }
+    if(!x||!['newcode','auth'].includes(x.error)) throw new Error('oila'); }
+  if(r&&(r.error==='auth'||r.error==='newcode')){ loading=false; dbError=false; oiGone(r.error); return; }
   if(!r||r.error) throw new Error('oila');
-  if(r.nt) oiSet({t:r.nt,r:s.r});
+  if(r.nt) oiSet(Object.assign({},s,{t:r.nt}));
   if(newerPage(r)) return;
   const same=!loading&&!dbError&&jn(r)===jn(OI.d); loading=false; dbError=false; OI.d=r;
   for(const k in OD) if(!r.kids.some(x=>x.id===k)||OD[k].date<addDays(r.today,-1)) delete OD[k];
@@ -2057,9 +2064,16 @@ async function oiRefresh(){
 /* one action: the button waits, a refusal is said in words, the family is read again afterwards */
 function oiCall(name,b,done){ if(OI.busy) return; OI.busy=name; OI.err=''; const s=OS; render(true);
   call(Object.assign({t:s?s.t:null},b)).then(r=>{ OI.busy=''; if(OS!==s) return;
-    if(r&&r.error==='auth'&&s){ oiGone(); return; }
+    if(r&&(r.error==='auth'||r.error==='newcode')&&s){ oiGone(r.error); return; }
     if(!r||r.error){ OI.err=oiErr(r&&r.error); if(!document.querySelector('.modal,.fform')) toast(OI.err); render(true); return; }
     done(r); }).catch(e=>{ OI.busy=''; OI.err=oiNet(e); if(!document.querySelector('.modal,.fform')) toast(OI.err); render(true); }); }
+/* a new code instead of the old one. The one-time key is kept on the phone until the answer comes, so a lost answer
+   neither renews twice nor leaves the mother outside with a code she has never seen */
+function oiRenew(r){ const op=Object.assign({},OS.op); if(!op[r]){ op[r]=oiKey(); oiSet(Object.assign({},OS,{op})); }
+  oiCall('code',{a:'oila.code',r:r,op:op[r]},x=>{ oiRenewed(r,x); refresh(); }); }
+function oiRenewed(r,x){ const op=Object.assign({},OS.op); delete op[r]; oiSet(Object.assign({},OS,{op},x.token?{t:x.token}:{})); if(OI.d) OI.d[r==='ona'?'oc':'dc']=x.code;
+  const had=!!OI.modal; OI.modal={t:'newcode',r:r,code:x.code}; OI.err=''; if(!had) oiLayer(); render(true); const b=document.querySelector('.modal [data-oi="mno"]'); if(b) b.focus(); }
+const oiKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,'0')).join('');
 
 /* ---- the day of one child ---- */
 const oiRow=(k,date)=>(OI.d.days||{})[k+'_'+date]||null;
@@ -2091,16 +2105,17 @@ function oiNew(){
   let f=''; for(let i=0;i<OI.n;i++) f+='<div class="field"><label for="oi-k'+i+'">'+(i+1)+'-фарзанднинг исми</label><input type="text" id="oi-k'+i+'" data-oif="k'+i+'" maxlength="40" autocomplete="off" placeholder="масалан Абдуллоҳ" value="'+esc(OI.f['k'+i]||'')+'"></div>';
   return oiHero('Оила','очамиз','Фарзандларингизнинг исмини ёзинг. Кейин ҳам қўшса бўлади.')+
     '<section class="fc"><form data-form="oi-new" class="fform" style="margin-top:0">'+f+(OI.n<12?'<button type="button" class="fadd" data-oi="more">+ Яна фарзанд</button>':'')+oiNote()+
-    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Очиляпти…':'Оилани очиш')+'</button><button type="button" class="flink" data-oi="back">Орқага</button></form></section>'; }
+    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Очиляпти…':'Оилани очиш')+'</button></form></section>'; }
 function oiJoin(){
   return oiHero('Оила','коди','6 та рақамни ёзинг. Кодни онаси юборади.')+
     '<section class="fc"><form data-form="oi-join" class="fform" style="margin-top:0"><div class="field"><label for="oi-code">Оила коди</label><input class="fcode" type="text" id="oi-code" data-oif="code" inputmode="numeric" autocomplete="off" maxlength="6" value="'+esc(OI.f.code||'')+'"></div>'+oiNote()+
-    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Текшириляпти…':'Кириш')+'</button><p class="sub">Она телефонини алмаштирган бўлса, ўзининг «Она коди»ни шу ерга ёзади.</p><button type="button" class="flink" data-oi="back">Орқага</button></form></section>'; }
+    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Текшириляпти…':'Кириш')+'</button><p class="sub">Она телефонини алмаштирган бўлса, ўзининг «Она коди»ни шу ерга ёзади.</p></form></section>'; }
 const oiMsg=()=>'Ассалому алайкум! Фарзандларимизнинг уйдаги дарсини шу иловада белгиляпман. Кўриш учун: «Электрон кундалик» → «Менинг оилам» → «Оила кодим бор». Код: '+OI.d.dc;
+const oiRen=(r,t)=>'<button type="button" class="flink fren" data-oi="renew" data-v="'+r+'">'+t+'</button>';
 function oiCodes(first){
   return '<section class="fc"><h2>'+(first?'Оила очилди. Дадасига шу кодни юборинг':'Оила кодлари')+'</h2>'+
-    '<div class="codebox"><span>Дада коди<br>дадага ва қариндошларга</span><b>'+esc(OI.d.dc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="dc">Нусха олиш</button><a class="btn primary" data-oi="wa" href="https://wa.me/?text='+esc(encodeURIComponent(oiMsg()))+'" target="_blank" rel="noopener">WhatsApp\'да юбориш</a></div>'+
-    '<div class="codebox"><span>Она коди<br>фақат ўзингиз учун</span><b>'+esc(OI.d.oc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="oc">Нусха олиш</button></div>'+
+    '<div class="codebox"><span>Дада коди<br>дадага ва қариндошларга</span><b>'+esc(OI.d.dc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="dc">Нусха олиш</button><a class="btn primary" data-oi="wa" href="https://wa.me/?text='+esc(encodeURIComponent(oiMsg()))+'" target="_blank" rel="noopener">WhatsApp\'да юбориш</a></div>'+(first?'':oiRen('dada','Дада кодини янгилаш'))+
+    '<div class="codebox"><span>Она коди<br>фақат ўзингиз учун</span><b>'+esc(OI.d.oc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="oc">Нусха олиш</button></div>'+(first?'':oiRen('ona','Она кодини янгилаш'))+
     '<p class="sub">Бошқа телефонга ўтсангиз, «Она коди» билан қайтиб кирасиз. Уни ёзиб қўйинг ва ҳеч кимга берманг.</p>'+
     (OI.d.phones?'<p class="sub">Хабарнома ёқилган телефонлар: '+OI.d.phones+'</p>':'')+
     (first?'<button type="button" class="fsave" data-oi="firstok">Дарсларни белгилашга ўтиш</button>':'')+'</section>'; }
@@ -2143,14 +2158,17 @@ function oiFoot(){ return '<div class="ffoot">'+(pushOn===true&&oiDada()?'<p cla
 function oiModalView(){ const m=OI.modal; if(!m) return ''; const k=m.k&&OI.d?OI.d.kids.find(x=>x.id===m.k):null, nm=k?esc(k.name):'';
   const T={kadd:['Фарзанд қўшиш','','Қўшиш'],ren:['Исмини ўзгартириш','','Сақлаш'],kdel:[nm+' ўчирилсинми?','Унинг ҳамма белги ва изоҳлари ҳам ўчади. Қайтариб бўлмайди.','Ҳа, ўчираман'],
     fdel:['Оила ўчирилсинми?','Ҳамма фарзандлар, белгилар, изоҳлар ва кодлар серверда ҳам ўчади. Дадасининг телефонида ҳам кўринмай қолади. Қайтариб бўлмайди.','Ҳа, ўчираман'],
+    renew:m.r==='ona'?['Она кодини янгилаш','Эски код ишламай қолади. Шу код билан кирган бошқа телефонлар янги код билан қайта киришлари керак. Бу телефон чиқиб кетмайди. Янгилансинми?','Ҳа, янгилайман']:['Дада кодини янгилаш','Эски код ишламай қолади. Дадаси ва қариндошлар янги код билан қайта киришлари керак. Янгилансинми?','Ҳа, янгилайман'],
+    newcode:m.r==='ona'?['Янги она коди','Ёзиб қўйинг: бошқа телефондан киришда шу код сўралади. Уни ҳеч кимга берманг.','Ёзиб олдим']:['Янги дада коди','Энди шу кодни дадасига ва қариндошларга юборинг. Эски код ишламайди.','Тушунарли'],
     out:['Чиқишни хоҳлайсизми?',OS&&OS.r==='ona'?'Қайта кириш учун «Она коди» керак бўлади. Уни ёзиб олганмисиз?'+(OI.d?' Кодингиз: <b>'+esc(OI.d.oc)+'</b>':''):'Қайта кириш учун оила кодини яна ёзасиз ва хабарномалар келмай қолади.','Ҳа, чиқаман']}[m.t], ed=m.t==='kadd'||m.t==='ren';
   const no='<button class="btn" type="button" data-oi="mno">'+(ed?'Бекор қилиш':'Йўқ')+'</button>', dis=OI.busy?' disabled':'';
   return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="oi-mh"><div class="box"><h2 id="oi-mh">'+T[0]+'</h2>'+(T[1]?'<p>'+T[1]+'</p>':'')+
     (ed?'<form data-form="oi-kid"><div class="field" style="margin-bottom:14px"><label for="oi-kn">Фарзанднинг исми</label><input type="text" id="oi-kn" data-oif="kname" maxlength="40" autocomplete="off" value="'+esc(OI.f.kname||'')+'"></div>'+oiNote()+'<div class="row">'+no+'<button class="btn primary" type="submit"'+dis+'>'+T[2]+'</button></div></form>'
-      :oiNote()+'<div class="row">'+no+'<button class="btn '+(m.t==='out'?'primary':'danger')+'" type="button" data-oi="myes"'+dis+'>'+T[2]+'</button></div>')+'</div></div>'; }
+      :m.t==='newcode'?'<div class="codebox" style="margin:0 0 14px;justify-content:center"><b>'+esc(m.code)+'</b></div><div class="row"><button class="btn" type="button" data-oi="copy" data-v="'+(m.r==='ona'?'oc':'dc')+'">Нусха олиш</button><button class="btn primary" type="button" data-oi="mno">'+T[2]+'</button></div>'
+      :oiNote()+'<div class="row">'+no+'<button class="btn '+(m.t==='out'||m.t==='renew'?'primary':'danger')+'" type="button" data-oi="myes"'+dis+'>'+T[2]+'</button></div>')+'</div></div>'; }
 function oiRender(){
   document.body.classList.remove('tab'); $('#tabs').hidden=true; $('#tside').hidden=true; $('#mode').textContent='';
-  const me=$('#me'); me.hidden=false; me.innerHTML='<span class="chip">Менинг оилам'+(OS?OS.r==='ona'?' · Она':' · Дада':'')+'</span>'+OUTBTN.replace('data-act="logout"','data-oi="out"');
+  const me=$('#me'); me.hidden=false; me.innerHTML='<span class="chip">Менинг оилам'+(OS?OS.r==='ona'?' · Она':' · Дада':'')+'</span>'+(OS?OUTBTN.replace('data-act="logout"','data-oi="out"'):'<button class="btn out" type="button" data-oi="out">← Орқага</button>');
   let h='<div class="oi">';
   if(NAT&&ui.natUpd) h+='<div class="note" role="status"><b>Илованинг янги версияси чиқди.</b> App Store\'да «Электрон кундалик»ни янгиланг.</div>';
   if(dbError) h+='<div class="note crit" role="alert"><b>Интернетга уланиб бўлмади.</b> Уланиш қайтиши билан илова ўзи янгиланади.</div>';
@@ -2170,7 +2188,7 @@ function oiSubmit(form,fd){
   if(form==='oi-new'){ const l=[]; for(let i=0;i<OI.n;i++){ const x=(OI.f['k'+i]||'').trim(); if(x) l.push(x); }
     if(!l.length){ OI.err='Камида битта фарзанднинг исмини ёзинг.'; render(true); return; }
     /* the same one-time key goes with every try, so a lost answer never leaves a second family behind */
-    if(!OI.op) OI.op=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(!OI.op) OI.op=oiKey();
     oiCall('new',{a:'oila.new',kids:l,op:OI.op},r=>{ OI.op=''; OI.first=true; oiEnter(r); }); return; }
   if(form==='oi-join'){ const c=(OI.f.code||'').replace(/\D/g,''); if(c.length!==6){ OI.err='Код 6 та рақамдан иборат.'; render(true); return; }
     oiCall('join',{a:'oila.login',code:c},r=>{ OI.first=false; oiEnter(r); }); return; }
@@ -2182,9 +2200,9 @@ document.addEventListener('click',e=>{ if(!oiOn()) return;
   if(OI.modal&&e.target.classList.contains('modal')){ oiUnlayer(); OI.modal=null; render(true); return; }
   const b=e.target.closest('[data-oi]'); if(!b) return; const a=b.dataset.oi, k=b.dataset.k;
   if(a==='go') oiGo(b.dataset.v);
-  else if(a==='back'){ if(OI.lay) history.back(); else oiBack(); }
+  else if(a==='renew') oiModal({t:'renew',r:b.dataset.v});
   else if(a==='more'){ OI.n++; OI.err=''; render(true); const x=document.getElementById('oi-k'+(OI.n-1)); if(x) x.focus(); }
-  else if(a==='out'){ if(OS) oiModal({t:'out'}); else { oiUnlayer(); OI.step='start'; ui.lrole=null; render(true); } }
+  else if(a==='out'){ if(OS) oiModal({t:'out'}); else { oiUnlayer(); OI.step='start'; OI.err=''; ui.lrole=null; render(true); window.scrollTo(0,0); } }
   else if(a==='mno'){ oiUnlayer(); OI.modal=null; render(true); }
   else if(a==='open'){ OI.open=OI.open===k?null:k; render(true); }
   else if(a==='mark'){ const l=b.dataset.l, v=b.dataset.v; oiEdit(k,d=>{ if(d.m[l]===v) delete d.m[l]; else d.m[l]=v; }); OI.pop=k+l; try{ if(navigator.vibrate) navigator.vibrate(12); }catch(x){} render(true); }
@@ -2201,6 +2219,7 @@ document.addEventListener('click',e=>{ if(!oiOn()) return;
   else if(a==='wa'){ const L=NAT&&NAT.Plugins.AppLauncher; if(L){ e.preventDefault(); L.openUrl({url:b.href}).catch(()=>toast('WhatsApp очилмади. «Нусха олиш»ни босинг.')); } }
   else if(a==='myes'){ const m=OI.modal; if(!m) return;
     if(m.t==='out'){ oiUnlayer(); oiOut(); }
+    else if(m.t==='renew') oiRenew(m.r);
     else if(m.t==='kdel') oiCall('kdel',{a:'oila.kiddel',kid:m.k},()=>{ oiUnlayer(); OI.modal=null; delete OD[m.k]; oiDraft(); OI.d.kids=OI.d.kids.filter(x=>x.id!==m.k); OI.open=undefined; render(true); toast('Ўчирилди.'); refresh(); });
     else if(m.t==='fdel') oiCall('fdel',{a:'oila.del'},()=>{ oiUnlayer(); oiSet(null); OI.modal=null; OI.step='start'; ui.lrole=null; render(true); window.scrollTo(0,0); toast('Оила ва унинг ҳамма маълумоти ўчирилди.'); }); }
 });
