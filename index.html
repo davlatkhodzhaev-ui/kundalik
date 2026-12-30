@@ -1040,8 +1040,8 @@ body.shon{overflow:hidden}
 .shb{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 12px;flex:1 1 auto;min-height:0}
 .shb h3{font-size:21px;font-weight:600;line-height:1.25}.shb>p{font-size:15.5px;color:var(--muted);line-height:1.45;margin:5px 0 12px}
 .shf{padding:10px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);flex:none}
-.lgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.lgrid button{height:46px;min-width:44px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:600 16px/1 var(--font-body);cursor:pointer;padding:0}
+.lgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 8px}
+.lgrid button{height:44px;min-width:44px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:600 16px/1 var(--font-body);cursor:pointer;padding:0}
 .lgrid .dn,.lgl .dn{background:var(--nv);color:var(--nvi)}
 .lgrid .hf,.lgl .hf{background:linear-gradient(105deg,#f2c230 50%,var(--warns) 50%);color:var(--ink)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lgrid .hf{color:#fff;background:linear-gradient(105deg,#8a6500 50%,#372c0c 50%)}}
@@ -1151,7 +1151,7 @@ body.tab .totopw{padding-bottom:18px}
 .oi .fdots i:not([class]),.oi i[class=""]{border:2px dotted var(--ln2)}
 .fweek{flex-wrap:wrap}.fdots{gap:4px;justify-content:space-between;min-width:210px}.fdots span{width:auto;min-width:24px}
 @media (max-width:374px){.tl .v{font-size:14px}.fhead .nm.lg b{font-size:14px}}
-.flink{min-height:44px;font-size:15px}.fsave.need[disabled]{box-shadow:none}
+.flink{min-height:44px;font-size:15px;display:inline-flex;align-items:center}.fsave.need[disabled]{box-shadow:none}
 /* nothing smaller than 14 */
 .sub,.empty,.hint,.kl,.kv small,.stat .k,.stat .s,.panel>h2 small,.person .nm span,.mini,.dgrp,.rleg,.rcnt,.ratt small,.rtab,.rtab th,.rbk,.rpp,.rex3 small,.rexl,.rexl em,.rtile small,.rtile b,.ratt b,.plink,.egalink,.egalink button,.lnote,.lstep,.field label,.pguide span,.count span,.hw,.entry .dbox span,.lastday small,.child .who span,.mode,.bkt span,.bkt b,.madrow .mn small,.madcodes span,.dhi small,.dtabs button,.lban span,.lbar b,.lbar button,.dedit,.chip,.pabox .small,.legend,.dot,.bar .v,.bar .n,.av{font-size:14px}
 .pclist li span,.pclist li b{font-size:15.5px}
@@ -1172,7 +1172,7 @@ textarea[data-act="dayfield"]{border:1.5px solid var(--line);border-radius:12px;
 .brand,.hday{white-space:nowrap}body.kidon .top .wrap{gap:8px}@media (max-width:374px){body.kidon .brand{font-size:13.95px;letter-spacing:-.02em}}
 .wkl i.gd{border-radius:50%}.seg .opt.on{box-shadow:none}.ntx:focus{outline:0;border-color:var(--blue)}.stp .v:focus-visible,.ft .v:focus-visible{outline-offset:1px}
 .dl .ic{width:17px;height:17px;vertical-align:-3px;margin-right:6px}.nob,.pbell.off{position:relative;display:inline-block;font-style:normal;color:var(--crit)}.nob::after,.pbell.off::after{content:"";position:absolute;left:-1px;top:9px;width:20px;height:2px;background:currentColor;transform:rotate(-45deg)}.pbell .ic{width:20px;height:20px;display:block}.pbell.on{color:var(--good)}.pbell.off{opacity:1;filter:none}
-.chip.code *{font-size:14px!important}.ring text{font-size:16px!important}.stat .ring{width:66px!important;height:66px!important}.stat .ring text{font-size:19px!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg.gr .opt.w:not(.on) .ic{color:#f2c230}:root:not([data-theme="light"]) .seg.gr .opt.g:not(.on) .ic{color:#4fd1a0;--gd:#0b1026}}.ringbox small{font-size:14px!important}
+.chip.code *{font-size:14px!important}.ring text{font-size:16px!important}.ring{flex:none}.stats .ring,.stat .ring{width:74px!important;height:74px!important;min-width:74px}.stat .ring text,.stats .ring text{font-size:16.5px!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg.gr .opt.w:not(.on) .ic{color:#f2c230}:root:not([data-theme="light"]) .seg.gr .opt.g:not(.on) .ic{color:#4fd1a0;--gd:#0b1026}}.ringbox small{font-size:14px!important}
 body.tab #app>.seg2{width:auto}body.tab .lrs{right:-17px}.hero small,.hero span,.hero .chip,.ring text,.ring b,.donut text,.donut b,.jr small,.jour small{font-size:14px}
 @media (max-width:374px){.yn button{font-size:14px;gap:3px;padding:0 2px}}
 @media (max-width:300px){.brand,.hday{white-space:normal}.me{gap:4px;max-width:100%}.me .btn{padding:6px 8px;font-size:13px}.me .chip{min-width:0;white-space:normal}.tabs a{font-size:11px;padding:4px 3px;gap:3px;min-width:0}.tabs a svg{width:16px;height:16px}.pnav button{font-size:9px;gap:2px}.pnav .ic{width:20px;height:20px}.modal .row{flex-direction:column}.modal .row .btn{width:100%;padding:8px 6px}}
@@ -1928,7 +1928,7 @@ document.addEventListener('keydown',e=>{ if(!ui.sh) return; if(e.key==='Escape')
 /* the teacher leaves the app: the waiting notice goes at once, unless a note is being written */
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden||ui.nted||!net) return; for(const sid in WAITN){ const ds=WAITN[sid]; delete WAITN[sid]; if(ds===TODAY) sendQ=sendQ.then(()=>call({a:'mark.done',sid:sid,date:ds}).catch(()=>{})); } });
 function openSheet(x){ if(!ui.sh) pushLayer(); ui.sh=x; ui.shs=null; render(true); const el=x.t==='les'?document.querySelector('.lgrid .cur'):x.t==='sur'?document.querySelector('.srow[data-n="'+((x.qp[0]||[])[0]||1)+'"]'):document.querySelector('#tt-n,#tt-l'), sb=document.querySelector('.shb');
-  if(el&&sb&&x.t!=='tot') sb.scrollTop=Math.max(0,el.offsetTop-sb.offsetTop-150); if(x.t==='tot'&&el){ el.focus(); el.select(); } else { const g=document.querySelector('.sheet .grab'); if(g) g.focus({preventScroll:true}); } }
+  if(el&&sb&&x.t!=='tot'&&el.offsetTop-sb.offsetTop+el.offsetHeight>sb.clientHeight-8) sb.scrollTop=Math.max(0,el.offsetTop-sb.offsetTop-150); if(x.t==='tot'&&el){ el.focus(); el.select(); } else { const g=document.querySelector('.sheet .grab'); if(g) g.focus({preventScroll:true}); } }
 function closeSheet(){ if(!ui.sh) return; ui.sh=null; dropLayer(); render(true); }
 function tParts(s){ const st=S.students[s], P={};
   P.extra=function(n){const N=i=>n?(n+i)+'. ':''; return '<div class="q"><span class="lab">'+N(0)+'Китоб ва дарс</span>'+progBlock(s,st,1)+(st.book2?progBlock(s,st,2):'<div><button type="button" class="btn small" data-act="sbook2-add" data-sid="'+esc(s)+'">'+ic('plus')+'Иккинчи китоб қўшиш</button></div>')+'</div>'+
@@ -2156,7 +2156,7 @@ function gradeChart(days){
     if(i%step===0||i===pts.length-1){const dd=parse(e.date);s+='<text x="'+P[i][0].toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===pts.length-1?'end':'middle')+'">'+dd.getDate()+'.'+String(dd.getMonth()+1).padStart(2,'0')+'</text>';}});
   return s+'</svg>';
 }
-const stateText=a=>a.state==='a'?'Дарсга келмади':!a.n?'Келди, дарслар ҳали белгиланмаган':a.h||a.y?a.n+' дарсдан '+a.y+' таси яхши'+(a.h?', '+a.h+' таси чала':''):'Дарсини топширолмади';
+const stateText=a=>a.state==='a'?'Дарсга келмади':!a.n?'Келди, дарслар ҳали белгиланмаган':a.h||a.y?(a.n===1?(a.y?'Дарсини яхши топширди':'Дарсини чала топширди'):a.n+' дарсдан '+[a.y?a.y+' таси яхши':'',a.h?a.h+' таси чала':''].filter(Boolean).join(', ')):'Дарсини топширолмади';
 /* ---------- owner: madrasas ---------- */
 const SITE_URL='https://davlatkhodzhaev-ui.github.io/kundalik/';
 /* two separate texts (owner 2026-12-10): the teachers' one has both codes and must not go into a group; the parents' one has no code */
@@ -2331,6 +2331,7 @@ function viewRoom(){
     h+='<div class="note lead">'+ic('month')+'<span>'+(w?'<b>Ҳозирча олдинда: '+esc(w.name)+', '+bfmt(c.win.b)+' балл.</b> '+(c.up&&S.students[c.up.s]?'Энг кўп ўсган: '+esc(S.students[c.up.s].name)+', +'+bfmt(c.up.d)+'. ':'')+'Ой ўқувчиси 1-'+MON[Number(nx.slice(5))-1]+'да эълон қилинади.':'<b>Ҳозирча ой ўқувчиси йўқ.</b> Бунинг учун камида 10 та баҳоланган дарс керак.'+(mx&&mx.g?' Энг кўпи: '+esc(S.students[mx.s].name)+', '+mx.g+' та.':''))+' Буни фақат устозлар кўради.</span></div>'; }
   const rows=all.filter(r=>inF(r.s)), mine=auth&&auth.role==='ota-ona'?(auth.sids||[]):[]; let n=0;
   if(!rows.length) return h+'<section class="panel"><p class="empty">Бу гуруҳда ҳали талаба йўқ.</p></section>';
+  if(m===cm&&!all.some(r=>r.g)) return h+'<section class="panel"><p class="empty">'+mName(m)+' энди бошланди. Баллар биринчи белгилардан кейин чиқади.</p></section>'+ROOMRULE;
   h+='<div class="ls">'+rows.map(r=>{ const st=S.students[r.s], open=ui.open===r.s; let d='';
     if(open){ const p=stats(entriesOf(r.s,addDays(TODAY,-30))), g=S.groups[st.gid]||{};
       d='<div class="rmore2">'+calBlock(r.s,2,'r')+booksBlock(st)+'<div class="rmore"><div class="mini"><span>Шу ойдаги баҳолар</span><b>'+r.g+' та</b></div><div class="mini"><span>Давомат (30 кун)</span>'+(p.attAll?pill(pct(p.att,p.attAll)):'—')+'</div><div class="mini wide"><span>Гуруҳ</span><b>'+esc(g.name||'')+'</b></div></div></div>'; }
@@ -2462,7 +2463,7 @@ const oiMsg=()=>'Ассалому алайкум! Фарзандларимизн
 const oiRen=(r,t)=>'<button type="button" class="flink fren" data-oi="renew" data-v="'+r+'">'+t+'</button>';
 function oiCodes(first){
   return '<section class="fc"><h2>'+(first?'Оила очилди. Дадасига шу кодни юборинг':'Оила кодлари')+'</h2>'+
-    '<div class="codebox"><span>Дада коди<br>дадага ва қариндошларга</span><b>'+esc(OI.d.dc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="dc">Нусха олиш</button><a class="btn primary" data-oi="wa" href="https://wa.me/?text='+esc(encodeURIComponent(oiMsg()))+'" target="_blank" rel="noopener">WhatsApp\'да юбориш</a></div>'+(first?'':oiRen('dada','Дада кодини янгилаш'))+
+    '<div class="codebox"><span>Дада коди<br>дадага ва қариндошларга</span><b>'+esc(OI.d.dc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="dc">Нусха олиш</button><a class="btn" data-oi="wa" href="https://wa.me/?text='+esc(encodeURIComponent(oiMsg()))+'" target="_blank" rel="noopener">WhatsApp\'да юбориш</a></div>'+(first?'':oiRen('dada','Дада кодини янгилаш'))+
     '<div class="codebox"><span>Она коди<br>фақат ўзингиз учун</span><b>'+esc(OI.d.oc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="oc">Нусха олиш</button></div>'+(first?'':oiRen('ona','Она кодини янгилаш'))+
     '<p class="sub">Бошқа телефонга ўтсангиз, «Она коди» билан қайтиб кирасиз. Уни ёзиб қўйинг ва ҳеч кимга берманг.</p>'+
     (OI.d.phones?'<p class="sub">Хабарнома ёқилган телефонлар: '+OI.d.phones+'</p>':'')+
