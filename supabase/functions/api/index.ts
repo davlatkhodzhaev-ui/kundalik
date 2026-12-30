@@ -130,11 +130,6 @@ const BOOKS: [string, number][] = [['Бароим',48],['Бидоя',21],['Ма�
 const QB = BOOKS.length;
 // lines in each of the 114 suras of the standard Madina mushaf
 const QL: number[] = [7,711,402,439,323,343,388,148,313,200,210,200,90,101,79,217,172,169,107,144,147,148,118,144,107,148,126,163,120,94,57,43,149,95,84,84,103,77,132,146,88,92,99,42,50,66,59,64,37,39,39,35,38,38,45,47,63,49,51,35,22,19,21,28,29,28,33,32,27,24,24,28,20,26,17,25,22,20,20,15,12,9,19,12,12,7,8,11,16,9,7,8,5,3,4,8,3,10,4,5,5,3,2,4,3,3,4,2,3,3,3,2,3,4];
-async function bookMax(m: string, bn: number) {
-  const s = await get(C(m, "settings"), "books"), l = s && s.list && s.list[bn - 1];
-  if (l && l.lessons !== undefined && l.lessons !== null && l.lessons !== "") return Number(l.lessons) || 0;
-  return (BOOKS[bn - 1] || ["", 0])[1];
-}
 
 // ---------- madrasas ----------
 // A stamp that changes on every write in a madrasa: a phone whose copy has the same stamp gets a tiny
@@ -152,7 +147,7 @@ async function bumpRev(m: string): Promise<[string | null, string]> {
   return [null, nv];          // could not tell what came before: the phone reads everything again, as before
 }
 /* the day row as "state" gives it to a teacher (same fields left out) */
-function teacherRow(x: any) { if (!x) return null; const { sid: _s, date: _d, nk: _n, pa: _p, ops: _o, ...row } = x; return row; }
+function teacherRow(x: any) { if (!x) return null; const { sid: _s, date: _d, nk: _n, pa: _p, pn: _w, ops: _o, ...row } = x; return row; }
 function phash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 
 // the newest app version: pages still running an older one reload themselves
@@ -245,7 +240,7 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 // text shown on other people's screens: the app escapes it anyway, this keeps markup characters out of storage too
 const clean = (v: unknown, max = 200) => str(String(v ?? "").replace(/[<>"`\u0000-\u001f]/g, ""), max);
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-function pubStudent(st: any) { const { code: _c, parent: _p, ...r } = st; return r; }
+function pubStudent(st: any) { const { code: _c, parent: _p, tot: _t, ...r } = st; return r; }
 async function freeCode(m: string, want?: string, except?: string) {
   if (want) {
     if (!/^\d{4,6}$/.test(want)) return null;
@@ -280,98 +275,166 @@ async function state(p: any, m: string, md: any) {
     if (from && m.date < from) continue;
     const did = s.gid + "_" + m.date;
     if (!days[did]) days[did] = { gid: s.gid, date: m.date, topic: "", hw: "", rows: {} };
-    const { sid: _s, date: _d, nk: _n, pa: _p, ops: _o, ...row } = m;
-    if (!priv) { delete row.by; delete row.at; delete row.nt; if (!own.has(m.sid)) delete row.seen; }
+    const { sid: _s, date: _d, nk: _n, pa: _p, pn: _w, ops: _o, ...row } = m;
+    // a teacher's note reaches only that child's parents and the teachers
+    if (!priv) { delete row.by; delete row.at; delete row.nt; delete row.rt; delete row.v; if (!own.has(m.sid)) { delete row.seen; delete row.izar; delete row.izqu; } }
     days[did].rows[m.sid] = row;
   }
   return { groups, students: st, days, settings, madrasa: priv ? { name: md.name, code: md.code, teacher: md.teacher } : { name: md.name } };
 }
 
-// Move a student's book forward or back by the lessons/lines handed in. Done here, from the stored values,
-// so a phone or tablet that still shows an old copy can never put the lesson number back.
-/* the student's other days that have lessons handed in from a book */
+// ---------- lesson numbers and grades ----------
+// One source for every number. A day's mark keeps which lessons were taken: from af[book], ab[book] lessons in a row, and
+// the grade bg[book] ("y" яхши, "h" чала, "n" топширолмади); for the Quran a list qp of [sura, first line, last line] and
+// the grade qu. rt[book] / rt.qu = when that part of the mark was put. The student keeps only the starting point of each
+// book: tot[book] = { n lessons done, t when, by who corrected it, ok confirmed } (the Quran: { s, l } = sura and lines
+// done in it). How far the child is = the furthest "яхши" put after that point, never less than the point itself. It is
+// worked out again from the marks after every change and stored in lesson / lesson2 / qline / fin, where every version of
+// the app reads it. So filling in an earlier day or removing a mark never moves the numbers of the other marks.
+// ar, arn, arx, qs, ql, qun, qux are kept as before, for the iPhone app that still carries the older page.
 async function marksOf(m: string, sid: string) {
   const { data, error } = await sb.from("kv").select("id,data").eq("coll", C(m, "marks")).like("id", sid + "_%").order("id").range(0, 1999);
   if (error) throw error;
   return (data || []).map((x: any) => x.data).filter((d: any) => d && d.sid === sid && d.date);
 }
-
-/* Days follow each other: when lessons are put on an earlier day, the later days' lesson numbers move on by the same
-   amount, and a new day starts right after the day before it. So days can be filled in any order. */
-async function chainDays(m: string, sid: string, date: string, r: any, bn: number, dl: number, cur: number) {
-  const n = (x: any) => (x && x.ab && Number(x.ab[bn])) || 0;
-  const days = (await marksOf(m, sid)).filter((d: any) => d.date !== date && n(d) > 0);
-  const before = days.filter((d: any) => d.date < date).sort((a: any, b: any) => a.date < b.date ? 1 : -1)[0];
-  const after = days.filter((d: any) => d.date > date).sort((a: any, b: any) => a.date < b.date ? -1 : 1);
-  const now = n(r), was = now - dl;
-  if (now > 0 && was <= 0) {
-    let start = 0;
-    /* the newest day starts at the student's lesson as it is now (a teacher may have corrected it by hand);
-       days follow the day before only when an earlier day is being filled in */
-    if (!after.length) start = cur;
-    else if (before && before.af && before.af[bn]) start = Number(before.af[bn]) + n(before);
-    else if (after[0] && after[0].af && after[0].af[bn]) start = Number(after[0].af[bn]);
-    else if (after.length) start = Math.max(1, cur - after.reduce((s: number, d: any) => s + n(d), 0));
-    if (start >= 1) r.af = { ...(r.af || {}), [bn]: start };
-  }
-  // the later days are moved only once the student's new place is stored (see applyAdv), so a retry never moves them twice
-  const later: Array<() => Promise<void>> = [];
-  for (const d of after) {
-    if (!d.af || !d.af[bn]) continue;
-    later.push(() => upd(C(m, "marks"), d.sid + "_" + d.date, (x) => x && x.af && x.af[bn] ? { ...x, af: { ...x.af, [bn]: Math.max(1, Number(x.af[bn]) + dl) } } : undefined).then(() => {}));
-  }
-  return later;
+const GR = ["y", "h", "n"];
+const int = (v: unknown) => { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; };
+const QSUM: number[] = [0]; for (const x of QL) QSUM.push(QSUM[QSUM.length - 1] + x);
+const QTOT = QSUM[114];
+/* a place in the Quran as one number, counted in the child's own direction (1 → 114, or 114 → 1), and back */
+const qNum = (su: number, ln: number, rev: boolean) => (rev ? QTOT - QSUM[su] : QSUM[su - 1]) + ln;
+function qAt(p: number, rev: boolean): [number, number] {
+  for (let i = 1; i <= 114; i++) { const su = rev ? 115 - i : i, a = qNum(su, 0, rev); if (p < a + QL[su - 1]) return [su, Math.max(0, p - a)]; }
+  return rev ? [1, QL[0]] : [114, QL[113]];
 }
-
-/* op = a one-time number the phone gives each move: the same move sent twice (network trouble) is applied once */
-async function applyAdv(m: string, sid: string, date: string, ar: any, qu: any, op?: unknown) {
-  const id = sid + "_" + date, opId = typeof op === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(op) ? op : "";
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const sv = await getV(C(m, "students"), sid), st = sv.d; if (!st) return null;
-    const rv = await getV(C(m, "marks"), id);
-    const r: any = rv.d || { sid, date };
-    if (opId && Array.isArray(r.ops) && r.ops.includes(opId)) return { student: st, mark: r };
-    const later: Array<() => Promise<void>> = [];
-    const src = ar && typeof ar === "object" ? ar : {};
-    for (const k of Object.keys(src).slice(0, 4)) {
-      const bn = Math.floor(Number(k)), dl = Math.floor(Number(src[k]));
-      if (!(bn >= 1 && bn < QB) || !dl || Math.abs(dl) > 99) continue;
-      const slot = (st.book || 1) === bn ? 1 : st.book2 === bn ? 2 : 0; if (!slot) continue;
-      const lf = slot === 2 ? "lesson2" : "lesson", cur = st[lf] || 1, max = await bookMax(m, bn);
-      const af = { ...(r.af || {}) }, has = r.ab && r.ab[bn];
-      if (!has) delete af[bn]; else if (dl > 0 && !af[bn]) af[bn] = cur;
-      if (Object.keys(af).length) r.af = af; else delete r.af;
-      later.push(...(await chainDays(m, sid, date, r, bn, dl, cur)));
-      // a book with a known number of lessons ends: handing in past the last lesson marks it finished
-      // (fin1 / fin2 = the finished book's number) instead of making up lessons that are not in the book
-      const ff = slot === 2 ? "fin2" : "fin1", pos = cur + (st[ff] === bn ? 1 : 0), np = pos + dl;
-      let nx = Math.max(1, np);
-      if (max) { if (np > max) { st[ff] = bn; nx = max; } else { if (st[ff] === bn) delete st[ff]; nx = Math.max(1, np); } }
-      st[lf] = nx;
+const slotOf = (st: any, bn: number) => (st.book || 1) === bn ? 1 : st.book2 === bn ? 2 : 0;
+const arBooksOf = (st: any): number[] => [st.book || 1, st.book2].filter((x) => x && x !== QB);
+async function maxes(m: string): Promise<(bn: number) => number> {
+  const s = await get(C(m, "settings"), "books"), l = (s && s.list) || [];
+  return (bn) => { const x = l[bn - 1]; return x && x.lessons !== undefined && x.lessons !== null && x.lessons !== "" ? Number(x.lessons) || 0 : (BOOKS[bn - 1] || ["", 0])[1]; };
+}
+/* the starting point of a book that has none yet: where the child stands now */
+function base0(st: any, bn: number, max: number) {
+  const two = slotOf(st, bn) === 2, ls = Math.max(1, (two ? st.lesson2 : st.lesson) || 1);
+  if (bn === QB) { const su = Math.min(114, ls); return { s: su, l: Math.max(0, Math.min(QL[su - 1], st.qline || 0)), t: 0 }; }
+  return { n: (two ? st.fin2 : st.fin1) === bn ? max || ls : ls - 1, t: 0 };
+}
+/* lesson / lesson2 / qline / fin1 / fin2 worked out from the starting points and the marks */
+function setPlace(st: any, marks: any[], maxOf: (bn: number) => number) {
+  for (const slot of [1, 2]) {
+    const bn = slot === 2 ? st.book2 : st.book || 1; if (!bn) continue;
+    const lf = slot === 2 ? "lesson2" : "lesson", ff = slot === 2 ? "fin2" : "fin1", max = maxOf(bn);
+    st.tot = st.tot || {}; const b = st.tot[bn] || (st.tot[bn] = base0(st, bn, max));
+    if (bn === QB) {
+      const rev = st.qdir === "rev"; let p = qNum(b.s, b.l, rev);
+      for (const r of marks) if (r.qu === "y" && Array.isArray(r.qp) && r.rt && r.rt.qu > b.t) for (const x of r.qp) p = Math.max(p, qNum(x[0], x[2], rev));
+      const [su, ln] = qAt(p, rev); st[lf] = su; if (ln) st.qline = ln; else delete st.qline;
+      continue;
     }
-    const dq = Math.floor(Number(qu)) || 0;
-    if (dq && Math.abs(dq) <= 999) {
-      const slot = st.book === QB ? 1 : st.book2 === QB ? 2 : 0;
-      if (slot) {
-        const lf = slot === 2 ? "lesson2" : "lesson";
-        let su = Math.max(1, Math.min(114, st[lf] || 1)), ln = st.qline || 0;
-        if (r.qu === "y" && dq > 0 && !r.qs) { r.qs = su; r.ql = ln; }
-        if (r.qu !== "y") { delete r.qs; delete r.ql; }
-        const dir = st.qdir === "rev" ? -1 : 1; ln += dq;
-        while (ln >= QL[su - 1]) { const nx = su + dir; if (nx < 1 || nx > 114) { ln = QL[su - 1]; break; } ln -= QL[su - 1]; su = nx; }
-        while (ln < 0) { const pv = su - dir; if (pv < 1 || pv > 114) { ln = 0; break; } su = pv; ln += QL[su - 1]; }
-        st[lf] = su; if (ln) st.qline = ln; else delete st.qline;
+    let n = b.n;
+    for (const r of marks) if (r.bg && r.bg[bn] === "y" && r.rt && r.rt[bn] > b.t) n = Math.max(n, r.af[bn] + r.ab[bn] - 1);
+    // a book with a known number of lessons ends (fin1 / fin2 = the finished book's number); no lessons are made up past it
+    if (max && n >= max) { st[ff] = bn; st[lf] = max; } else { if (st[ff] === bn) delete st[ff]; st[lf] = n + 1; }
+  }
+}
+/* bring the student's place up to date; fn may change the starting points first (undefined = leave the student as he is) */
+async function place(m: string, sid: string, fn?: (st: any, maxOf: (bn: number) => number, marks: any[]) => any) {
+  const maxOf = await maxes(m);
+  for (let i = 0; i < 6; i++) {
+    const sv = await getV(C(m, "students"), sid); if (!sv.d) return null;
+    // the marks are read after the student: if another phone changes either meanwhile, the write below is refused and all is read again
+    const marks = await marksOf(m, sid), st = JSON.parse(JSON.stringify(sv.d));
+    setPlace(st, [], maxOf); if (fn && fn(st, maxOf, marks) === undefined) return sv.d;
+    setPlace(st, marks, maxOf);
+    if (JSON.stringify(st) === JSON.stringify(sv.d) || (await cas(C(m, "students"), sid, st, sv.v))) return st;
+  }
+  throw new Error("busy place");
+}
+/* n lines on from a place, as a list of [sura, first line, last line] */
+function qSpan(su: number, ln: number, n: number, rev: boolean) {
+  const out: number[][] = []; let p = qNum(su, ln, rev); const end = Math.min(QTOT, p + n);
+  while (p < end && out.length < 114) { const [s, l] = qAt(p, rev), k = Math.min(QL[s - 1] - l, end - p); out.push([s, l + 1, l + k]); p += k; }
+  return out;
+}
+/* the list of suras a phone sent: real suras, real lines, each sura once */
+function cleanQp(v: unknown) {
+  const seen = new Set<number>(), out: number[][] = [];
+  for (const x of Array.isArray(v) ? v.slice(0, 114) : []) {
+    const su = int(x && x[0]); if (su < 1 || su > 114 || seen.has(su)) continue;
+    const a = Math.max(1, Math.min(QL[su - 1], int(x[1]) || 1)), b = Math.max(a, Math.min(QL[su - 1], int(x[2]) || QL[su - 1]));
+    seen.add(su); out.push([su, a, b]);
+  }
+  return out;
+}
+const qLines = (qp: any) => (Array.isArray(qp) ? qp : []).reduce((s: number, x: number[]) => s + x[2] - x[1] + 1, 0);
+/* a correction is later than every mark it covers, a mark later than the starting point it is put after (two servers' clocks may differ) */
+const afterMarks = (marks: any[], bn: number) => marks.reduce((t, r) => Math.max(t, (r.rt && r.rt[bn === QB ? "qu" : bn]) || 0), Date.now());
+/* put the changed lesson part of a mark into its full form. now2 = the patch came from the new page (grades and numbers);
+   otherwise it is the older page's way («how many lessons», handed in or not): «топширди» becomes «яхши», the lessons
+   start right after the ones already done, and «топширмади» stays "n" */
+function shape(r: any, was: any, patch: any, st: any, maxOf: (bn: number) => number, now2: boolean) {
+  const t = Object.values(st.tot || {}).reduce((x: number, b: any) => Math.max(x, (b.t || 0) + 1), Date.now()), rt: Record<string, number> = { ...(r.rt || {}) };
+  if (["ar", "arn", "arx", "ab", "af", "bg"].some((f) => f in patch)) {
+    const next = (bn: number) => { const max = maxOf(bn), sl = slotOf(st, bn); if (!sl) return 1; const fin = (sl === 2 ? st.fin2 : st.fin1) === bn; const n = (sl === 2 ? st.lesson2 : st.lesson) || 1; return fin ? max || n : n; };
+    const bg: Record<string, string> = {}, ab: Record<string, number> = {}, af: Record<string, number> = {};
+    if (now2) {
+      const g = patch.bg || {}, sn = patch.ab || {}, sf = patch.af || {};
+      for (const k of Object.keys(g).slice(0, 4)) {
+        const bn = int(k); if (bn < 1 || bn >= QB || !GR.includes(g[k])) continue;
+        const max = maxOf(bn); let f = int(sf[k]), n = Math.min(99, int(sn[k])); if (f < 1 || f > 999) f = next(bn); if (n < 1) n = 1;
+        if (max) { f = Math.min(f, max); n = Math.min(n, max - f + 1); }
+        bg[bn] = g[k]; af[bn] = f; ab[bn] = n;
+      }
+    } else if (r.ar === "y") {
+      const src: Record<string, number> = r.ab || { [arBooksOf(st)[0] || 1]: r.arn || 1 };
+      for (const k of Object.keys(src)) {
+        const bn = int(k); if (bn >= QB) continue;
+        bg[bn] = "y"; ab[bn] = src[k];
+        // the same day's lessons only got longer or shorter: they start where they started
+        af[bn] = was && was.ar === "y" && was.ab && was.ab[bn] && was.af && was.af[bn] ? was.af[bn] : next(bn);
       }
     }
-    if (opId) r.ops = [...(Array.isArray(r.ops) ? r.ops : []), opId].slice(-20);
-    if (!(await cas(C(m, "students"), sid, st, sv.v))) continue;     // another phone moved this student meanwhile: start again
-    // the day row: written on top of whatever another phone stored meanwhile, keeping that phone's fields
-    const mine = { af: r.af, qs: r.qs, ql: r.ql, ops: r.ops };
-    const saved = await upd(C(m, "marks"), id, (x) => { const o: any = x || { sid, date }; for (const [k, v] of Object.entries(mine)) { if (v === undefined) delete o[k]; else o[k] = v; } return o; });
-    for (const f of later) await f();
-    return { student: st, mark: saved };
+    const ks = Object.keys(bg);
+    for (const f of ["bg", "ab", "af"]) delete r[f];
+    if (ks.length) {
+      r.bg = bg; r.ab = ab; r.af = af;
+      const gs = ks.map((k) => bg[k]); r.ar = gs.every((x) => x === "y") ? "y" : gs.every((x) => x === "n") ? "n" : "h";
+      const sum = ks.reduce((s, k) => s + ab[k], 0); delete r.arn; delete r.arx; if (r.ar === "y") r.arn = Math.min(99, sum); if (r.ar === "n") r.arx = Math.min(99, sum);
+    } else if (now2) { delete r.ar; delete r.arn; delete r.arx; }
+    for (const k of Object.keys(rt)) if (k !== "qu" && !bg[k]) delete rt[k];
+    for (const k of ks) if (!rt[k] || !was || !was.bg || was.bg[k] !== bg[k] || was.af[k] !== af[k] || was.ab[k] !== ab[k]) rt[k] = t;
   }
-  throw new Error("busy adv");
+  if (["qu", "qun", "qux", "qs", "ql", "qp"].some((f) => f in patch)) {
+    const rev = st.qdir === "rev", sl = slotOf(st, QB), at = (): [number, number] => sl ? [Math.max(1, Math.min(114, (sl === 2 ? st.lesson2 : st.lesson) || 1)), st.qline || 0] : [1, 0];
+    let qp: number[][] = [];
+    if (now2) { qp = r.qu ? cleanQp(patch.qp) : []; if (r.qu && !qp.length) qp = qSpan(...at(), 1, rev); }
+    else if (r.qu === "y" && (sl || r.qs)) {
+      const same = was && was.qu === "y" && was.qs; const [su, ln] = same ? [was.qs, was.ql || 0] : sl ? at() : [r.qs, r.ql || 0];
+      qp = qSpan(su, ln, r.qun || 1, rev);
+    }
+    for (const f of ["qp", "qs", "ql"]) delete r[f];
+    if (now2) { delete r.qun; delete r.qux; }
+    if (qp.length) {
+      r.qp = qp; r.qs = qp[0][0]; r.ql = qp[0][1] - 1;
+      if (now2 && r.qu === "y") r.qun = qLines(qp); if (now2 && r.qu === "n") r.qux = qLines(qp);
+      if (!rt.qu || !was || was.qu !== r.qu || JSON.stringify(was.qp) !== JSON.stringify(qp)) rt.qu = t;
+    } else delete rt.qu;
+  }
+  delete r.rt; if (Object.keys(rt).length) r.rt = rt;
+}
+/* a mark put before this way of counting is part of the starting point. When such a mark is removed or changed and it was
+   the last one, the starting point goes back to before it (a number a teacher corrected by hand is never touched) */
+function undoOld(st: any, was: any, r: any, maxOf: (bn: number) => number) {
+  if (!was) return;
+  if (was.ar === "y" && was.ab && was.af && !was.bg) for (const k of Object.keys(was.ab)) {
+    const bn = int(k), b = st.tot && st.tot[bn], f = was.af[bn], to = f + was.ab[bn] - 1, max = maxOf(bn);
+    if (!b || b.by || !f || (r.ar === "y" && r.ab && r.ab[bn] === was.ab[bn] && r.af && r.af[bn] === f)) continue;
+    if (b.n === to || (max && b.n === max && to >= max)) b.n = f - 1;
+  }
+  const b = st.tot && st.tot[QB], rev = st.qdir === "rev";
+  if (b && !b.by && was.qu === "y" && was.qs && !was.qp && !(r.qu === "y" && r.qs === was.qs && r.ql === was.ql && r.qun === was.qun)) {
+    const a = qNum(was.qs, was.ql || 0, rev); if (qNum(b.s, b.l, rev) === Math.min(QTOT, a + (was.qun || 1))) { const [su, ln] = qAt(a, rev); b.s = su; b.l = ln; }
+  }
 }
 
 /* the subjects a student has: Arabic when one of the books is not the Quran, the Quran when one of them is */
@@ -382,32 +445,50 @@ function subjectsOf(st: any): string[] {
   return o.length ? o : ["ar"];
 }
 
-/* "absent" notices waiting their 2 minutes, kept per madrasa */
-const WAIT_MS = 120000;
+/* notices waiting a little, kept per madrasa: "absent" (when ABSENT_WAIT is on) and, from the new page, the day's lessons:
+   the teacher first puts the grade and then maybe a note, so the one notice goes out when he moves on to the next child
+   ("mark.done") or NOTE_MS after his last change */
+const WAIT_MS = 120000, NOTE_MS = 90000;
 // for now the owner wants "absent" to reach the parent at once; set to true to bring back the 2-minute wait
 const ABSENT_WAIT = false;
 async function addPending(m: string, id: string) {
-  const l: string[] = ((await get("sys", "pend:" + m)) || {}).ids || [];
-  if (!l.includes(id)) l.push(id);
-  await put("sys", "pend:" + m, { ids: l.slice(-500) });
+  await upd("sys", "pend:" + m, (x) => { const l: string[] = (x && x.ids) || []; return l.includes(id) ? undefined : { ids: [...l, id].slice(-500) }; });
 }
 async function flushPending(m: string) {
   const rec = await get("sys", "pend:" + m); const l: string[] = (rec && rec.ids) || []; if (!l.length) return;
-  const keep: string[] = [];
+  const gone: string[] = [];
   for (const id of l) {
     const r = await get(C(m, "marks"), id);
-    if (!r || !r.pa) continue;                       // corrected meanwhile, or already sent
-    if (Date.now() - r.pa < WAIT_MS) { keep.push(id); continue; }
-    delete r.pa;
+    if (r && r.pn) { if (Date.now() - r.pn < NOTE_MS) continue; await sendWaiting(m, id); gone.push(id); continue; }
+    if (!r || !r.pa) { gone.push(id); continue; }                       // corrected meanwhile, or already sent
+    if (Date.now() - r.pa < WAIT_MS) continue;
+    gone.push(id); delete r.pa;
     await put(C(m, "marks"), id, r);
     if (r.a === "a" && r.nk !== "a" && r.date === todayBishkek()) { try { await notify(m, r.sid, r, "a"); } catch (e) { console.error("notify", e); } }
   }
-  await put("sys", "pend:" + m, { ids: keep });
+  if (gone.length) await upd("sys", "pend:" + m, (x) => { const c: string[] = (x && x.ids) || [], k = c.filter((y) => !gone.includes(y)); return k.length === c.length ? undefined : { ids: k }; });
 }
-/* send the waiting notice once its 2 minutes are up, even if no phone asks the server in the meantime */
-function laterFlush(m: string) {
+/* what the parent is told about, in short: the notice goes out once for each such state */
+const sigOf = (r: any, st: any) => { const sj = subjectsOf(st); return r.a === "a" ? "a" : r.a && sj.every((k) => r[k]) ? r.a + sj.map((k) => r[k]).join("") : ""; };
+/* the waiting notice of one day: whoever takes the "waiting" mark off the row sends it, so it never goes out twice */
+async function sendWaiting(m: string, id: string) {
+  const cur = await get(C(m, "marks"), id); if (!cur || !cur.pn) return;
+  const st = await get(C(m, "students"), cur.sid); let row: any = null, sig = "";
+  await upd(C(m, "marks"), id, (x) => {
+    row = null; if (!x || !x.pn) return undefined;
+    delete x.pn; sig = st ? sigOf(x, st) : "";
+    if (sig && sig !== x.nk && x.date === todayBishkek()) row = x;
+    return x;
+  });
+  if (!row) return;
+  try { await notify(m, row.sid, row, sig); }
+  catch (e) { console.error("notify", e); await upd(C(m, "marks"), id, (x) => x ? { ...x, pn: Date.now() } : undefined); await addPending(m, id); }
+  await bumpRev(m);
+}
+/* send the waiting notice once its time is up, even if no phone asks the server in the meantime */
+function laterFlush(m: string, ms = WAIT_MS) {
   const er = (globalThis as any).EdgeRuntime;
-  if (er && er.waitUntil) er.waitUntil(new Promise((ok) => setTimeout(ok, WAIT_MS + 3000)).then(() => flushPending(m)).catch(() => {}));
+  if (er && er.waitUntil) er.waitUntil(new Promise((ok) => setTimeout(ok, ms + 3000)).then(() => flushPending(m)).catch(() => {}));
 }
 
 /* a copy of the madrasa's data (without photos) once a day, kept 30 days; only the owner can bring one back */
@@ -415,9 +496,9 @@ async function dailyBackup(m: string) {
   await oilaDaily();        // the families («Менинг оилам») are copied once a day too, whichever madrasa opens first
   const day = todayBishkek(), mark = await get("sys", "bk:" + m);
   if (mark && mark.day === day) return;
-  const [groups, students, marks, days, settings, madrasa] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings")), get("madrasa", m)]);
+  const [groups, students, marks, days, settings, madrasa, oylik] = await Promise.all([all(C(m, "groups")), all(C(m, "students")), all(C(m, "marks")), all(C(m, "days")), all(C(m, "settings")), get("madrasa", m), all(C(m, "oylik"))]);
   const st: Record<string, any> = {}; for (const id in students) { const { photo: _p, ...x } = students[id]; st[id] = x; }
-  await put("backup:" + m, day, { day, madrasa, groups, students: st, marks, days, settings });
+  await put("backup:" + m, day, { day, madrasa, groups, students: st, marks, days, settings, oylik });
   // "done today" is written only after the copy is stored, so a failed day is tried again on the next check
   await put("sys", "bk:" + m, { day });
   const old = await all("backup:" + m), cut = addDaysStr(day, -30);
@@ -427,42 +508,135 @@ async function dailyBackup(m: string) {
   if (error) throw error;
 }
 
+/* one notice to one phone; a phone that is gone for good is taken off the list */
+async function pushOne(m: string, id: string, s: any, title: string, body: string, tag: string, urgent: boolean, k: any): Promise<boolean> {
+  if (s.apns) {
+    const r = await apnsSend(s.apns.t, s.apns.e, title, body, tag, urgent);
+    if (r.ok) { if (r.env !== s.apns.e) await upd(C(m, "push"), id, (x) => x && x.apns ? { ...x, apns: { ...x.apns, e: r.env } } : undefined); return true; }
+    console.log("apns failed", r.why);
+    if (r.gone) await del(C(m, "push"), id);
+    return false;
+  }
+  try {
+    await webpush.sendNotification(s.sub, JSON.stringify({ title, body, url: SITE }), {
+      vapidDetails: { subject: SITE, publicKey: k.pub, privateKey: k.priv }, TTL: 6 * 3600,
+      urgency: urgent ? "high" : "normal", timeout: 8000,
+    });
+    return true;
+  } catch (e: any) {
+    console.log("push failed", e && e.statusCode, String((e && e.body) || (e && e.message) || "").slice(0, 120));
+    if (e && (e.statusCode === 404 || e.statusCode === 410)) await del(C(m, "push"), id);
+    return false;
+  }
+}
+/* the lesson, the grade and the teacher's note, for a day marked on the new page */
+const GW: Record<string, string> = { y: "яхши", h: "чала", n: "топширолмади" };
+function lessonText(r: any, k: string, names: (bn: number) => string) {
+  const nt = r["iz" + k] ? ` Изоҳ: «${r["iz" + k]}».` : "";
+  if (k === "ar") return " " + (r.bg ? Object.keys(r.bg).map((b) => { const f = r.af[b], to = f + r.ab[b] - 1; return `${names(Number(b))}: ${f === to ? f : f + "–" + to}-дарс, ${GW[r.bg[b]]}.`; }).join(" ") : `Араб тили: ${GW[r.ar]}.`) + nt;
+  const q = r.qp || [], one = q.length === 1 ? q[0] : null;
+  const what = one ? `${one[0]}-сура${one[1] === 1 && one[2] === QL[one[0] - 1] ? "" : `, ${one[1] === one[2] ? one[1] : one[1] + "–" + one[2]}-қатор`}, ` : q.length ? `${q.length} та сура (${q.length < 4 ? q.map((x: number[]) => x[0]).join(", ") : q[0][0] + "–" + q[q.length - 1][0]}), ` : "";
+  return ` Қуръон: ${what}${GW[r.qu]}.${nt}`;
+}
 /* nk = the "already told" mark: stored only after the notices went out, so a failure is retried by the next mark */
 async function notify(m: string, sid: string, row: any, nk?: string) {
   const st = await get(C(m, "students"), sid); if (!st) return;
-  const k = await keys();
+  const k = await keys(), bl = ((await get(C(m, "settings"), "books")) || {}).list || [], names = (bn: number) => (bl[bn - 1] && bl[bn - 1].name) || (BOOKS[bn - 1] || ["Китоб"])[0];
   // owner 2026-12-22: a phone that follows one child gets «Фарзандингиз» (no name on the lock screen);
   // a phone that follows two or more children still gets the name, so the parent knows which child it is
   const text = (who: string) => row.a === "a"
     ? `${who} бугун дарсга келмади.`
-    : `${who} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
+    : `${who} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => row.v === 2 ? lessonText(row, k, names) : ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
   const subs = await all(C(m, "push"));
   let sent = 0, failed = 0;
   const mine = Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid));
   await Promise.all(mine.map(async ([id, s]) => {
     const body = text((s.sids || []).length > 1 ? st.name : "Фарзандингиз");
-    if (s.apns) {
-      const r = await apnsSend(s.apns.t, s.apns.e, "Кундалик", body, sid, row.a === "a");
-      if (r.ok) { sent++; if (r.env !== s.apns.e) await upd(C(m, "push"), id, (x) => x && x.apns ? { ...x, apns: { ...x.apns, e: r.env } } : undefined); return; }
-      failed++; console.log("apns failed", r.why);
-      if (r.gone) await del(C(m, "push"), id);
-      return;
-    }
-    try {
-      await webpush.sendNotification(s.sub, JSON.stringify({ title: "Кундалик", body, url: SITE }), {
-        vapidDetails: { subject: SITE, publicKey: k.pub, privateKey: k.priv }, TTL: 6 * 3600,
-        urgency: row.a === "a" ? "high" : "normal", timeout: 8000,
-      });
-      sent++;
-    } catch (e: any) {
-      failed++;
-      console.log("push failed", e && e.statusCode, String((e && e.body) || (e && e.message) || "").slice(0, 120));
-      if (e && (e.statusCode === 404 || e.statusCode === 410)) await del(C(m, "push"), id);
-    }
+    if (await pushOne(m, id, s, "Кундалик", body, sid, row.a === "a", k)) sent++; else failed++;
   }));
   // what happened is kept on the day, so teachers can see whether the parent was reached
   await upd(C(m, "marks"), sid + "_" + row.date, (r2) => { if (!r2) return undefined; r2.nt = { t: new Date().toISOString(), s: sent, f: failed }; if (nk) r2.nk = nk; return r2; });
   return { sent, failed };
+}
+
+// ---------- the month's rating ----------
+// Score of a month = the average of its grades (яхши 10, чала 5, топширолмади 0) with one decimal; an absent day counts as
+// "not handed in" for each of the child's subjects, as before; while an exam is being prepared only «яхши» counts.
+// The same rules are in the page (monthRows there); the tests compare the two.
+const M0 = "2027-01";                                   // the first month of this rating
+const MN = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const isMonth = (s: unknown) => typeof s === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(s);
+const prevMonth = (ym: string) => addDaysStr(ym + "-01", -1).slice(0, 7);
+const MIN_G = 10;
+const BALL: Record<string, number> = { y: 10, h: 5, n: 0 };
+function monthRows(ym: string, students: Record<string, any>, marks: any[]) {
+  const by: Record<string, any[]> = {};
+  for (const r of marks) if (r && students[r.sid] && r.date.slice(0, 7) <= ym) (by[r.sid] = by[r.sid] || []).push(r);
+  const rows = Object.keys(students).map((sid) => {
+    const st = students[sid], sj = subjectsOf(st), l = (by[sid] || []).sort((a, b) => a.date < b.date ? -1 : 1);
+    let sum = 0, n = 0, g = 0, les = 0, ds = 0, came = 0, all = 0, ex = "";
+    for (const r of l) {
+      const free = r.ex ? r.ex === "start" : ex === "start" || ex === "fail" || ex === "refail"; if (r.ex) ex = r.ex;
+      if (r.date.slice(0, 7) !== ym) continue;
+      if (r.a) { all++; if (r.a !== "a") came++; }
+      if (r.a === "a") { if (!free) { n += sj.length; ds += sj.length; } continue; }
+      for (const k of ["ar", "qu"]) {
+        const gs: string[] = (r[k] ? (k === "ar" && r.bg ? Object.values(r.bg) as string[] : [r[k]]) : []).filter((x) => BALL[x] !== undefined && (!free || x === "y"));
+        if (!gs.length) continue;
+        ds++; for (const x of gs) { sum += BALL[x]; n++; g++; }
+        if (k === "ar") { if (r.bg) { for (const b in r.bg) if (r.bg[b] === "y") les += r.ab[b]; } else if (r.ar === "y") les += r.arn || 1; }
+        else if (r.qu === "y") les += Math.max(1, Math.ceil((r.qun || 1) / 15));
+      }
+    }
+    return { s: sid, b: n ? Math.round(sum / n * 10) / 10 : 0, g, les, at: all ? Math.round(came / all * 1000) / 1000 : 0, w: ds / sj.length, few: false };
+  });
+  // fewer marks than half of the group's average: no place in the list («белгиси кам»)
+  const gr: Record<string, number[]> = {};
+  for (const r of rows) (gr[students[r.s].gid] = gr[students[r.s].gid] || []).push(r.w);
+  for (const r of rows) { const x = gr[students[r.s].gid]; r.few = !r.w || r.w < x.reduce((a, b) => a + b, 0) / x.length / 2; }
+  const nm = (r: any) => String(students[r.s].name || "");
+  return rows.sort((a, b) => Number(a.few) - Number(b.few) || b.b - a.b || b.les - a.les || b.at - a.at || nm(a).localeCompare(nm(b), "uz")).map(({ w: _w, ...r }) => r);
+}
+/* the best student: the first in the list with at least MIN_G graded lessons; "grown most" needs that many in both months */
+const winOf = (rows: any[]) => rows.find((r) => !r.few && r.g >= MIN_G) || null;
+function upOf(rows: any[], old: any[]) {
+  let best: any = null;
+  for (const r of rows) { const o = old.find((x) => x.s === r.s); if (!o || r.g < MIN_G || o.g < MIN_G) continue; const d = Math.round((r.b - o.b) * 10) / 10; if (d > 0 && (!best || d > best.d)) best = { s: r.s, d }; }
+  return best;
+}
+async function monthOf(m: string, ym: string, students?: Record<string, any>) {
+  const kept = await get(C(m, "oylik"), ym), st = students || (await all(C(m, "students")));
+  if (kept) return { ...kept, rows: kept.rows.filter((r: any) => st[r.s]) };
+  const calc = async (x: string) => monthRows(x, st, Object.values(await marksSince(C(m, "marks"), addDaysStr(x + "-01", -60))));
+  const rows = await calc(ym), pm = prevMonth(ym), win = winOf(rows);
+  const old = pm >= M0 ? ((await get(C(m, "oylik"), pm)) || { rows: await calc(pm) }).rows : [];
+  return { month: ym, rows, win: win ? { s: win.s, b: win.b } : null, up: upOf(rows, old) };
+}
+/* On the 1st, by day (from 09:00), the month before is closed: its list is kept as it is and one notice goes to every phone
+   of the madrasa that has notices on. It starts with the first phone that asks the server that day. Each phone is taken
+   with an "insert" before it is written to, so a run that was cut short goes on with the others and nobody gets two. */
+const CLOSED: Record<string, boolean> = {};
+async function closeMonth(m: string) {
+  const now = new Date(Date.now() + 6 * 3600e3), ym = prevMonth(todayBishkek().slice(0, 7)), id = "oy:" + m + ":" + ym, claims = "oyx:" + m + ":" + ym;
+  if (now.getUTCDate() > 7 || now.getUTCHours() < 9 || now.getUTCHours() >= 21 || ym < M0 || CLOSED[id]) return;
+  const t = Date.now(), free = (x: any) => !x || (!x.done && !(x.run > t - 10 * 60000)); let mine = false;
+  const cur = await get("sys", id); if (cur && cur.done) { CLOSED[id] = true; return; }
+  await upd("sys", id, (x) => { mine = free(x); return mine ? { run: t } : undefined; });
+  if (!mine) return;
+  const students = await all(C(m, "students"));
+  await cas(C(m, "oylik"), ym, { ...(await monthOf(m, ym, students)), at: t }, null);     // already kept by a cut-short run: that one stays
+  const r = await get(C(m, "oylik"), ym), who = r.win && students[r.win.s]; let sent = 0, failed = 0;
+  if (who) {
+    const k = await keys(), subs = await all(C(m, "push")), title = MN[Number(ym.slice(5)) - 1] + " ойининг энг яхши ўқувчиси";
+    await Promise.all(Object.entries(subs).map(async ([sid, s]) => { if (!(await cas(claims, sid, { t }, null))) return; if (await pushOne(m, sid, s, title, who.name + ". Табриклаймиз!", "oy", false, k)) sent++; else failed++; }));
+  }
+  await put("sys", id, { done: t, sent, failed }); CLOSED[id] = true;
+  const { error } = await sb.from("kv").delete().eq("coll", claims); if (error) throw error;
+  await bumpRev(m);
+}
+async function monthJob(m: string) {
+  const job = closeMonth(m).catch((e) => console.error("month", e)), er = (globalThis as any).EdgeRuntime;
+  if (er && er.waitUntil) er.waitUntil(job); else await job;
 }
 
 /* take a student off every notification subscription of the madrasa (code changed or student removed) */
@@ -785,6 +959,73 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
   return { error: "unknown" };
 }
 
+// ---------- a day's mark ----------
+async function mark(m: string, b: any): Promise<any> {
+  if (!isId(b.sid) || !isDate(b.date) || !b.patch || typeof b.patch !== "object") return { error: "bad" };
+  const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
+  const id = b.sid + "_" + b.date, now2 = b.v === 2, patch = b.patch, maxOf = await maxes(m);
+  const op = typeof b.op === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(b.op) ? b.op : "";
+  const les = ["ar", "arn", "arx", "ab", "af", "bg", "qu", "qun", "qux", "qs", "ql", "qp"].some((f) => f in patch);
+  let r: any = null, was: any = null, send = false, later = false, sig = "", again = false;
+  for (let attempt = 0; ; attempt++) {
+    const cur = await getV(C(m, "marks"), id); was = cur.d;
+    r = { ...(was || {}), sid: b.sid, date: b.date };
+    // sent twice because the first answer was lost: it is already in, only the answer is given again
+    if (op && Array.isArray(r.ops) && r.ops.includes(op)) { again = true; break; }
+    const wasA = r.a;
+    // the phone says what it saw before the tap; if another teacher changed it meanwhile, nothing is written
+    if (b.prev && typeof b.prev === "object") for (const f of Object.keys(b.prev).slice(0, 16)) {
+      const x = b.prev[f] === undefined ? null : b.prev[f], now = r[f] === undefined ? null : r[f];
+      if (JSON.stringify(x) !== JSON.stringify(now)) return { error: "stale" };
+    }
+    const ok: Record<string, string[]> = { a: ["p", "l", "a"], ...(now2 ? { qu: GR } : { ar: ["y", "n"], qu: ["y", "n"] }) };
+    for (const f of Object.keys(ok)) if (f in patch) { if (ok[f].includes(patch[f])) r[f] = patch[f]; else delete r[f]; }
+    if (!now2) {
+      // how many lessons were handed in / not handed in that day, per subject; lessons per book (book number -> count)
+      for (const f of ["arn", "qun", "arx", "qux"]) if (f in patch) { const n = int(patch[f]); if (n >= 1 && n <= 99) r[f] = n; else delete r[f]; }
+      if ("ab" in patch) { const o: Record<string, number> = {}; const src = patch.ab; if (src && typeof src === "object") for (const k of Object.keys(src).slice(0, 4)) { const bn = int(k), n = int(src[k]); if (bn >= 1 && bn <= 99 && n >= 1 && n <= 99) o[String(bn)] = n; } if (Object.keys(o).length) r.ab = o; else delete r.ab; }
+      if ("qs" in patch) { const n = int(patch.qs); if (n >= 1 && n <= 114) r.qs = n; else delete r.qs; }
+      if ("ql" in patch) { const n = patch.ql === null ? -1 : int(patch.ql); if (n >= 0 && n <= 999) r.ql = n; else delete r.ql; }
+    }
+    if (les) { shape(r, was, patch, st, maxOf, now2); if (now2) r.v = 2; else delete r.v; }
+    // the teacher's note of a subject, for this child's parents and the teachers only
+    for (const f of ["izar", "izqu"]) if (f in patch) { const v = clean(patch[f], 200); if (v) r[f] = v; else delete r[f]; }
+    // exam step recorded on the day it happened
+    if ("ex" in patch) { if (["start", "pass", "fail", "repass", "refail", "cancel"].includes(patch.ex)) r.ex = patch.ex; else delete r.ex; }
+    // an absent day is not stored as "not handed in" (the reports count it so anyway). When the day is changed from
+    // "absent" to "came", the "not handed in" that older pages filled in by themselves is taken away; the ones a
+    // teacher tapped carry a count (arx / qux) and stay
+    if (wasA === "a" && r.a !== "a") for (const k of ["ar", "qu"]) if (r[k] === "n" && !r[k + "x"]) delete r[k];
+    delete r.seen;
+    if (op) r.ops = [...(Array.isArray(r.ops) ? r.ops : []), op].slice(-20);
+    // who marked it and when (the name the phone was given once; the code stays shared)
+    const by = clean(b.by, 40); if (by) r.by = by; r.at = new Date().toISOString();
+    // the parent is told once the day is complete: attendance plus each subject the student actually has
+    sig = sigOf(r, st);
+    send = !!sig && sig !== r.nk && b.date === todayBishkek();
+    later = false; delete r.pa;
+    // "absent" can wait 2 minutes, so a wrong tap that is corrected meanwhile never reaches the parent
+    if (send && sig === "a" && ABSENT_WAIT) { send = false; later = true; r.pa = Date.now(); }
+    // from the new page the lessons wait for the note, see NOTE_MS
+    else if (send && sig !== "a" && now2) { send = false; later = true; r.pn = Date.now(); }
+    else { delete r.pn; if (sig && !send) r.nk = sig; }      // when a notice goes out, nk is stored after it was sent
+    // stored only if no other phone wrote this day meanwhile; otherwise read again and redo (the "prev" check above
+    // then tells whether the other phone changed what this phone saw)
+    if (await cas(C(m, "marks"), id, r, cur.v)) break;
+    if (attempt >= 3) return { error: "stale" };
+  }
+  if (later) await addPending(m, id);
+  // the student's place follows from the marks (done again when a lost answer is asked for a second time)
+  const moved = les ? await place(m, b.sid, (x, mx) => { if (!again) undoOld(x, was, r, mx); return x; }) : null;
+  const rvx = await bumpRev(m);
+  // a notification problem must never make the mark itself fail
+  if (send) { try { await notify(m, b.sid, r, sig); } catch (e) { console.error("notify", e); } }
+  if (later) laterFlush(m, r.pn ? NOTE_MS : WAIT_MS);
+  // the day row as it is now (with the notice result), so the phone that marked can show it without reading everything
+  const fin = await get(C(m, "marks"), id);
+  return { ok: true, notified: send, ...(moved ? { student: moved, mark: fin } : {}), rv: rvx, gid: st.gid, row: teacherRow(fin) };
+}
+
 // ---------- actions ----------
 async function handle(b: any, ip: string) {
   const a = b.a;
@@ -829,7 +1070,7 @@ async function handle(b: any, ip: string) {
     if (!c || !c.m) return { error: "auth" };
     // waiting "absent" notices go out on the next check after their 2 minutes; teachers' first check of a day
     // also keeps a copy of the madrasa's data
-    try { await flushPending(c.m); if (c.p.r === "ustoz") await dailyBackup(c.m); } catch (e) { console.error("daily", e); /* never block reading */ }
+    try { await flushPending(c.m); if (c.p.r === "ustoz") await dailyBackup(c.m); await monthJob(c.m); } catch (e) { console.error("daily", e); /* never block reading */ }
     const rv = await curRev(c.m), extra: any = { role: c.p.r, sids: c.p.s || [], appv: APPV, rev: rv };
     // keep people signed in: a token with less than 60 days left is quietly replaced
     // … but never past a year after the first sign-in: then the person signs in again with the code
@@ -837,6 +1078,8 @@ async function handle(b: any, ip: string) {
     if (b.rev && b.rev === rv) return { same: true, ...extra };
     if (c.p.r === "ustoz") { try { const ps = await all(C(c.m, "push")); const n: Record<string, number> = {}; for (const id in ps) for (const x of (ps[id].sids || [])) n[x] = (n[x] || 0) + 1; extra.pushOn = Object.keys(n); extra.pushN = n; } catch (_e) { /* optional */ } }
     const s: any = await state(c.p, c.m, c.md);
+    // the first week of a month: last month's best student, for the card on top of the rating
+    if (Number(todayBishkek().slice(8)) <= 7) { const x = await get(C(c.m, "oylik"), prevMonth(todayBishkek().slice(0, 7))); if (x) extra.oy = { month: x.month, win: x.win, up: x.up }; }
     if (b.lite) for (const id in s.students) { const ph = s.students[id].photo; if (ph) { s.students[id] = { ...s.students[id], pv: phash(ph) }; delete s.students[id].photo; } }
     return { ...s, ...extra };
   }
@@ -846,6 +1089,11 @@ async function handle(b: any, ip: string) {
     const out: Record<string, string> = {};
     await Promise.all(ids.map(async (id: string) => { const s = await get(C(c.m, "students"), id); if (s && s.photo) out[id] = s.photo; }));
     return { photos: out };
+  }
+  if (a === "rating") {                       // a month's list; everyone who is signed in to the madrasa sees all of it
+    if (!c || !c.m) return { error: "auth" };
+    if (!isMonth(b.month) || b.month < M0 || b.month > todayBishkek().slice(0, 7)) return { error: "bad" };
+    return await monthOf(c.m, b.month);
   }
   if (!c) return { error: "auth" };
   const p = c.p, m: string = c.m;
@@ -934,68 +1182,38 @@ async function handle(b: any, ip: string) {
     await dropPush(m, b.sid); await bumpRev(m);
     return { ok: true };
   }
-  if (a === "mark") {
-    if (!isId(b.sid) || !isDate(b.date) || !b.patch) return { error: "bad" };
-    const st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
-    const id = b.sid + "_" + b.date;
-    let r: any = null, send = false, later = false, sig = "";
-    for (let attempt = 0; ; attempt++) {
-    const cur = await getV(C(m, "marks"), id);
-    r = { ...(cur.d || {}), sid: b.sid, date: b.date };
-    const wasA = r.a;
-    // the phone says what it saw before the tap; if another teacher changed it meanwhile, nothing is written
-    if (b.prev && typeof b.prev === "object") for (const f of Object.keys(b.prev).slice(0, 16)) {
-      const was = b.prev[f] === undefined ? null : b.prev[f], now = r[f] === undefined ? null : r[f];
-      if (JSON.stringify(was) !== JSON.stringify(now)) return { error: "stale" };
-    }
-    const ok: Record<string, string[]> = { a: ["p", "l", "a"], ar: ["y", "n"], qu: ["y", "n"] };
-    for (const f of Object.keys(ok)) if (f in b.patch) { if (ok[f].includes(b.patch[f])) r[f] = b.patch[f]; else delete r[f]; }
-    // how many lessons were handed in / not handed in that day, per subject
-    for (const f of ["arn", "qun", "arx", "qux"]) if (f in b.patch) { const n = Math.floor(Number(b.patch[f])); if (n >= 1 && n <= 99) r[f] = n; else delete r[f]; }
-    // lessons per book (book number -> count) and the sura the Quran lines came from
-    if ("ab" in b.patch) { const o: Record<string, number> = {}; const src = b.patch.ab; if (src && typeof src === "object") for (const k of Object.keys(src).slice(0, 4)) { const bn = Math.floor(Number(k)), n = Math.floor(Number(src[k])); if (bn >= 1 && bn <= 99 && n >= 1 && n <= 99) o[String(bn)] = n; } if (Object.keys(o).length) r.ab = o; else delete r.ab; }
-    // the lesson each book started from that day, and the line the Quran work started from
-    if ("af" in b.patch) { const o: Record<string, number> = {}; const src = b.patch.af; if (src && typeof src === "object") for (const k of Object.keys(src).slice(0, 4)) { const bn = Math.floor(Number(k)), n = Math.floor(Number(src[k])); if (bn >= 1 && bn <= 99 && n >= 1 && n <= 999) o[String(bn)] = n; } if (Object.keys(o).length) r.af = o; else delete r.af; }
-    if ("ql" in b.patch) { const n = b.patch.ql === null ? -1 : Math.floor(Number(b.patch.ql)); if (n >= 0 && n <= 999) r.ql = n; else delete r.ql; }
-    if ("qs" in b.patch) { const n = Math.floor(Number(b.patch.qs)); if (n >= 1 && n <= 114) r.qs = n; else delete r.qs; }
-    // exam step recorded on the day it happened
-    if ("ex" in b.patch) { if (["start", "pass", "fail", "repass", "refail", "cancel"].includes(b.patch.ex)) r.ex = b.patch.ex; else delete r.ex; }
-    // an absent day is not stored as "not handed in" (the reports count it so anyway). When the day is changed from
-    // "absent" to "came", the "not handed in" that older pages filled in by themselves is taken away; the ones a
-    // teacher tapped carry a count (arx / qux) and stay
-    if (wasA === "a" && r.a !== "a") for (const k of ["ar", "qu"]) if (r[k] === "n" && !r[k + "x"]) delete r[k];
-    delete r.seen;
-    // who marked it and when (the name the phone was given once; the code stays shared)
-    const by = clean(b.by, 40); if (by) r.by = by; r.at = new Date().toISOString();
-    // the parent is told once the day is complete: attendance plus each subject the student actually has
-    const subj = subjectsOf(st);
-    sig = r.a === "a" ? "a" : (r.a && subj.every((k) => r[k]) ? r.a + subj.map((k) => r[k]).join("") : "");
-    send = !!sig && sig !== r.nk && b.date === todayBishkek();
-    // "absent" waits 2 minutes, so a wrong tap that is corrected meanwhile never reaches the parent
-    later = false;
-    if (send && sig === "a" && ABSENT_WAIT) { send = false; later = true; r.pa = Date.now(); }
-    else { delete r.pa; if (sig && !send) r.nk = sig; }      // when a notice goes out, nk is stored after it was sent
-    // stored only if no other phone wrote this day meanwhile; otherwise read again and redo (the "prev" check above
-    // then tells whether the other phone changed what this phone saw)
-    if (await cas(C(m, "marks"), id, r, cur.v)) break;
-    if (attempt >= 3) return { error: "stale" };
-    }
-    if (later) await addPending(m, id);
-    let moved: any = null;
-    if (b.adv && typeof b.adv === "object") moved = await applyAdv(m, b.sid, b.date, b.adv.ar, b.adv.qu, b.op);
-    const rvx = await bumpRev(m);
-    // a notification problem must never make the mark itself fail
-    if (send) { try { await notify(m, b.sid, r, sig); } catch (e) { console.error("notify", e); } }
-    if (later) laterFlush(m);
-    // the day row as it is now (with the notice result), so the phone that marked can show it without reading everything
-    const fin = await get(C(m, "marks"), id);
-    return { ok: true, notified: send, ...(moved || {}), rv: rvx, gid: st.gid, row: teacherRow(fin) };
-  }
-  if (a === "adv") {
+  if (a === "mark") return await mark(m, b);
+  if (a === "adv") {                          // an older page moving a book by so many lessons / lines without another change
     if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
-    const res = await applyAdv(m, b.sid, b.date, b.ar, b.qu, b.op); if (!res) return { error: "bad" };
-    const rvx = await bumpRev(m);
-    return { ok: true, ...res, rv: rvx, gid: res.student && res.student.gid, row: teacherRow(await get(C(m, "marks"), b.sid + "_" + b.date)) };
+    const r = (await get(C(m, "marks"), b.sid + "_" + b.date)) || {}, patch: any = {}, prev: any = {};
+    if (b.op && Array.isArray(r.ops) && r.ops.includes(b.op)) return await mark(m, { ...b, patch });
+    const src = b.ar && typeof b.ar === "object" ? b.ar : {}, ab: Record<string, number> = { ...(r.ar === "y" ? r.ab : {}) };
+    for (const k of Object.keys(src).slice(0, 4)) { const n = (ab[k] || 0) + int(src[k]); if (n > 0) ab[k] = n; else delete ab[k]; }
+    if (Object.keys(src).length) { const any = Object.keys(ab).length > 0; patch.ar = any ? "y" : null; patch.ab = any ? ab : null; prev.ab = r.ab; }
+    if (int(b.qu)) { const n = (r.qu === "y" ? r.qun || 1 : 0) + int(b.qu); patch.qu = n > 0 ? "y" : null; patch.qun = n > 0 ? n : null; prev.qun = r.qun; }
+    return await mark(m, { ...b, patch, prev });
+  }
+  if (a === "mark.done") {                    // the teacher went on to the next child: the waiting notice goes out now
+    if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
+    const id = b.sid + "_" + b.date; await sendWaiting(m, id);
+    return { ok: true, row: teacherRow(await get(C(m, "marks"), id)) };
+  }
+  if (a === "total") {
+    // how far the child is, corrected by hand (n lessons done; the Quran: sura s, l lines done in it), or confirmed (ok).
+    // Marks put earlier stay as they are; from here on the count starts at the new number.
+    const bn = int(b.bn); if (!isId(b.sid) || bn < 1 || bn > QB) return { error: "bad" };
+    let err = "bad";
+    const st = await place(m, b.sid, (x, maxOf, marks) => {
+      err = "bad"; if (!slotOf(x, bn)) return undefined;
+      if (b.ok === true) { err = ""; x.tot[bn].ok = true; return x; }
+      const h = { t: afterMarks(marks, bn), by: clean(b.by, 40) || "устоз", ok: true };
+      if (bn === QB) { const su = int(b.s), ln = int(b.l); if (su < 1 || su > 114 || ln < 0 || ln > QL[su - 1]) return undefined; x.tot[bn] = { s: su, l: ln, ...h }; }
+      else { const n = b.n, max = maxOf(bn); if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > (max || 998)) return undefined; x.tot[bn] = { n, ...h }; }
+      err = ""; return x;
+    });
+    if (!st || err) return { error: "bad" };
+    await bumpRev(m);
+    return { ok: true, student: st };
   }
   if (a === "day.put") {
     if (!isId(b.gid) || !isDate(b.date) || !["topic", "hw"].includes(b.f)) return { error: "bad" };
@@ -1031,6 +1249,19 @@ async function handle(b: any, ip: string) {
     // Quran: lines done inside the current sura, and which way the next sura lies
     if ("qline" in d && prog) { const n = Math.floor(Number(d.qline)); if (n >= 1 && n <= 999) st.qline = n; else delete st.qline; }
     if ("qdir" in d && prog) { if (d.qdir === "rev") st.qdir = "rev"; else delete st.qdir; }
+    // a number set by hand (or a new book) is that book's new starting point; the marks stay as they are
+    if (prog) {
+      const by = clean(b.by, 40), hand = !isNew && ["lesson", "lesson2", "qline"].some((f) => f in d);
+      st.tot = { ...(st.tot || {}) };
+      const marks = isNew ? [] : await marksOf(m, sid);
+      for (const slot of [1, 2]) {
+        const bn = slot === 2 ? st.book2 : st.book || 1, ls = slot === 2 ? "lesson2" : "lesson"; if (!bn) continue;
+        const changed = isNew || bn !== (slot === 2 ? ob2 : ob1) || ls in d || (bn === QB && ("qline" in d || "qdir" in d)); if (!changed) continue;
+        if (ls in d || isNew) { if (slot === 2) delete st.fin2; else delete st.fin1; }
+        st.tot[bn] = { ...base0(st, bn, 0), t: afterMarks(marks, bn), ok: true, ...(hand && bn === (slot === 2 ? ob2 : ob1) ? { by: by || "устоз" } : {}) };
+      }
+      setPlace(st, marks, await maxes(m));
+    }
     if ("exam" in d) { if (d.exam && ["prep", "pass", "fail", "repass", "refail"].includes(d.exam.s)) st.exam = { s: d.exam.s, b: Math.floor(Number(d.exam.b)) || 1 }; else delete st.exam; }
     // only a real picture (JPEG, PNG or WebP as base64), nothing else
     if ("photo" in d) { if (typeof d.photo === "string" && d.photo.length < 60000 && PHOTO.test(d.photo)) st.photo = d.photo; else delete st.photo; }
@@ -1058,6 +1289,7 @@ async function handle(b: any, ip: string) {
       const st = await get(C(m, "students"), b.sid);
       if (st && st.code) { const x = await get("pcode", st.code); if (x && x.m === m && x.sid === b.sid) await del("pcode", st.code); }
       await del(C(m, "students"), b.sid);
+      for (const ym of Object.keys(await all(C(m, "oylik")))) await upd(C(m, "oylik"), ym, (x) => x ? { ...x, rows: x.rows.filter((r: any) => r.s !== b.sid), win: x.win && x.win.s === b.sid ? null : x.win, up: x.up && x.up.s === b.sid ? null : x.up } : undefined);
       // the child's day marks and notification subscriptions go too (daily copies keep them 30 days)
       const { error } = await sb.from("kv").delete().eq("coll", C(m, "marks")).like("id", b.sid.replace(/_/g, "\\_") + "\\_%");
       if (error) throw error;
