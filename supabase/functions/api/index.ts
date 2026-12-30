@@ -528,11 +528,193 @@ async function apnsSend(tokn: string, env: string, title: string, body: string, 
 // only the browsers' own push services; anything else is refused (the server must not send requests to any address)
 const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com)$/;
 const MAX_PUSH = 6;
+/* a browser's notification address: https, one of the push services above, keys of the right shape */
+function subOk(sub: any): boolean {
+  if (!sub || typeof sub.endpoint !== "string") return false;
+  const e: string = sub.endpoint, kk = sub.keys;
+  let u: URL | null = null; try { u = new URL(e); } catch { /* not an address */ }
+  return !(!u || u.protocol !== "https:" || u.port || u.username || u.password || !PUSH_HOST.test(u.hostname) || e.length > 600
+    || !kk || typeof kk.p256dh !== "string" || !/^[A-Za-z0-9_-]{20,120}$/.test(kk.p256dh) || typeof kk.auth !== "string" || !/^[A-Za-z0-9_-]{8,60}$/.test(kk.auth));
+}
+
+// ---------- «Менинг оилам»: the family part ----------
+// Nothing to do with the madrasas: a mother marks her children's home lessons, the father (any number of phones) sees
+// them and gets one notice per child. Everything lives in its own collections:
+//   oila / <f>                 { dc: father's code, oc: mother's code, kids: [{ id, name, c }], created }
+//   oila_kod / <code>          { f, r: "dada" | "ona" }
+//   oila_kun:<f> / <kid>_<day> { k, date, m: { q|h|a|n: "y"|"n" }, n: { q|h|a|n: note }, at, sg }
+//   oila_push:<f> / <id>       { sub } or { apns }
+// The family pass is signed over "oila:" + body, so the madrasa part never accepts it and the family part never accepts
+// a madrasa pass. The daily madrasa copy (dailyBackup) does not hold families: a deleted family is gone at once.
+const OL: [string, string][] = [["q", "Қуръон"], ["h", "Уй вазифаси"], ["a", "Араб тили"], ["n", "Намоз"]];
+const O_KIDS = 12, O_PUSH = 10, O_TRIES = 10, O_NEW = 30, O_DAYS = 30;
+async function oToken(f: string, r: string) {
+  const body = b64u(enc.encode(JSON.stringify({ f, r, exp: Date.now() + 180 * 864e5 })).buffer);
+  return body + "." + (await hmac((await keys()).hmac, "oila:" + body));
+}
+async function oRead(t: unknown): Promise<any> {
+  if (!t || typeof t !== "string") return null;
+  const [body, sig] = t.split(".");
+  if (!body || !sig || !same(await hmac((await keys()).hmac, "oila:" + body), sig)) return null;
+  try { const p = JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/"))); return p.exp > Date.now() ? p : null; } catch { return null; }
+}
+/* a free 6-digit code, taken with "insert" so two families can never get the same one */
+async function oCode(f: string, r: string) {
+  for (let i = 0; i < 50; i++) { const c = digits(6); if (await cas("oila_kod", c, { f, r }, null)) return c; }
+  throw new Error("no free code");
+}
+/* everything a family has. The family row itself goes last, so a deletion cut short can be run again */
+async function oWipe(f: string, fam: any) {
+  for (const coll of ["oila_kun:" + f, "oila_push:" + f]) { const { error } = await sb.from("kv").delete().eq("coll", coll); if (error) throw error; }
+  for (const c of [fam.dc, fam.oc]) if (c) await del("oila_kod", c);
+  await del("oila", f);
+}
+/* after a write: if the family (or the child) was deleted in the meantime, the row just written goes too */
+async function oStill(f: string, coll: string, id: string, kid?: string) {
+  const fam = await get("oila", f);
+  if (fam && !fam.off && (!kid || fam.kids.some((x: any) => x.id === kid))) return true;
+  await del(coll, id); return false;
+}
+const oName = (v: unknown) => clean(v, 40).replace(/\s+/g, " ");
+/* the notice: marked lessons in order with ✓ / ✗ and the first note (the rest are read in the app) */
+function oText(m: any, n: any) {
+  const on = OL.filter(([k]) => m[k]), first = on.find(([k]) => n[k]), q = (k: string) => first && first[0] === k ? ` «${n[k]}»` : "";
+  if (on.length === OL.length && on.every(([k]) => m[k] === "y")) return "Тўрталасини ҳам бажарди ✓" + (first ? q(first[0]) : "");
+  return on.map(([k, t]) => `${t} ${m[k] === "y" ? "✓" : "✗"}${q(k)}`).join(" · ");
+}
+async function oNotify(f: string, kid: string, title: string, body: string) {
+  const subs = Object.entries(await all("oila_push:" + f)), k = await keys(), coll = "oila_push:" + f;
+  let sent = 0;
+  await Promise.all(subs.map(async ([id, s]) => {
+    try {
+      if (s.apns) {
+        const r = await apnsSend(s.apns.t, s.apns.e, title, body, kid, true);
+        if (r.ok) { sent++; if (r.env !== s.apns.e) await upd(coll, id, (x) => x && x.apns ? { ...x, apns: { ...x.apns, e: r.env } } : undefined); }
+        else { console.log("oila apns failed", r.why); if (r.gone) await del(coll, id); }
+        return;
+      }
+      await webpush.sendNotification(s.sub, JSON.stringify({ title, body, url: SITE }), { vapidDetails: { subject: SITE, publicKey: k.pub, privateKey: k.priv }, TTL: 6 * 3600, urgency: "high", timeout: 8000 });
+      sent++;
+    } catch (e: any) {
+      console.log("oila push failed", e && e.statusCode);
+      if (e && (e.statusCode === 404 || e.statusCode === 410)) await del(coll, id);
+    }
+  }));
+  return { phones: subs.length, sent };
+}
+async function oila(a: string, b: any, ip: string): Promise<any> {
+  if (a === "oila.new") {
+    const names = (Array.isArray(b.kids) ? b.kids : []).map(oName).filter(Boolean).slice(0, O_KIDS);
+    if (!names.length || typeof b.op !== "string" || !/^[A-Za-z0-9]{20,64}$/.test(b.op)) return { error: "bad" };
+    // the phone's one-time key decides the family's id: sent again after a network failure it opens the same family
+    const f = "f" + (await hmac((await keys()).hmac, "oila-op:" + b.op)).replace(/[-_]/g, "x").slice(0, 24);
+    let fam = await get("oila", f);
+    if (!fam) {
+      if ((await hit("oc:" + ip, 3600)) > O_NEW) return { error: "wait" };
+      const dc = await oCode(f, "dada"), oc = await oCode(f, "ona");
+      fam = { dc, oc, kids: names.map((name: string, c: number) => ({ id: rid("k"), name, c })), created: Date.now() };
+      if (!(await cas("oila", f, fam, null))) { await del("oila_kod", dc); await del("oila_kod", oc); fam = await get("oila", f); }
+    }
+    if (!fam || fam.off) return { error: "bad" };
+    return { token: await oToken(f, "ona"), role: "ona", dc: fam.dc, oc: fam.oc };
+  }
+  if (a === "oila.login") {
+    // Wrong codes per address: every try is counted before the code is checked and right ones are given back, so many
+    // tries sent at once cannot slip through and signing in with one's own code does not clear the wrong ones.
+    // Both counts belong to the same 15-minute slot. All addresses together have a brake too, as in the madrasa part.
+    const slot = Math.floor(Date.now() / (WIN * 1000)), kt = "ot:" + slot + ":" + ip, ko = "oo:" + slot + ":" + ip;
+    if ((await hit(kt)) - (await peek(ko)) > O_TRIES || (await peek("all:oila")) > BRAKE) return { error: "wait" };
+    const code = str(b.code, 12), x = /^\d{6}$/.test(code) ? await get("oila_kod", code) : null, fam = x ? await get("oila", x.f) : null;
+    if (!fam || fam.off) { await hit("all:oila"); return { error: "code" }; }
+    await hit(ko);
+    return { token: await oToken(x.f, x.r), role: x.r };
+  }
+  const p = await oRead(b.t); if (!p) return { error: "auth" };
+  const f: string = p.f, fam = await get("oila", f); if (!fam) return { error: "auth" };
+  const mother = p.r === "ona", days = "oila_kun:" + f, push = "oila_push:" + f, today = todayBishkek();
+  if (a === "oila.del") {
+    if (!mother) return { error: "auth" };
+    await upd("oila", f, (x) => x ? { ...x, off: true } : undefined);     // from here on nobody can write into it
+    await oWipe(f, fam);
+    return { ok: true };
+  }
+  if (fam.off) return { error: "auth" };
+
+  if (a === "oila.state") {
+    const rows = await marksSince(days, addDaysStr(today, -O_DAYS)), out: Record<string, any> = {};
+    for (const id in rows) { const { sg: _s, ...r } = rows[id]; out[id] = r; }
+    const res: any = { role: p.r, kids: fam.kids, days: out, today, appv: APPV };
+    if (mother) { res.dc = fam.dc; res.oc = fam.oc; res.phones = await count(push); }
+    if (p.exp - Date.now() < 60 * 864e5) res.nt = await oToken(f, p.r);
+    return res;
+  }
+  if (a === "oila.push.sub" || a === "oila.push.apns") {
+    if (mother) return { error: "auth" };
+    const web = a === "oila.push.sub";
+    if (web ? !subOk(b.sub) : typeof b.token !== "string" || !APNS_TOK.test(b.token)) return { error: "bad" };
+    const id = web ? (await hmac("push", b.sub.endpoint)).slice(0, 40) : "a" + (await hmac("apns", b.token)).slice(0, 39);
+    const had = await get(push, id);
+    if (!had && (await count(push)) >= O_PUSH) return { error: "oilaMax" };
+    await put(push, id, web ? { sub: { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth } } } : { apns: { t: b.token, e: (had && had.apns && had.apns.e) || "p" } });
+    return (await oStill(f, push, id)) ? { ok: true } : { error: "auth" };
+  }
+  if (a === "oila.push.unsub") {
+    if (typeof b.apns === "string") await del(push, "a" + (await hmac("apns", b.apns)).slice(0, 39));
+    else if (b.endpoint) await del(push, (await hmac("push", String(b.endpoint))).slice(0, 40));
+    return { ok: true };
+  }
+  if (!mother) return { error: "auth" };       // the father only looks
+
+  if (a === "oila.kid") {                      // add a child, or rename one (kid)
+    const name = oName(b.name); if (!name) return { error: "bad" };
+    let err = "", id = "";
+    await upd("oila", f, (x) => {
+      err = ""; id = "";
+      if (!x || x.off) { err = "auth"; return undefined; }
+      if (b.kid) { const k = x.kids.find((y: any) => y.id === b.kid); if (!k) { err = "bad"; return undefined; } k.name = name; id = k.id; return x; }
+      if (x.kids.length >= O_KIDS) { err = "kidsMax"; return undefined; }
+      id = rid("k"); x.kids.push({ id, name, c: 1 + Math.max(-1, ...x.kids.map((y: any) => y.c)) }); return x;
+    });
+    return err ? { error: err } : { ok: true, kid: id };
+  }
+  if (a === "oila.kiddel") {
+    if (!isId(b.kid)) return { error: "bad" };
+    await upd("oila", f, (x) => x && x.kids.some((y: any) => y.id === b.kid) ? { ...x, kids: x.kids.filter((y: any) => y.id !== b.kid) } : undefined);
+    const { error } = await sb.from("kv").delete().eq("coll", days).like("id", b.kid.replace(/_/g, "\\_") + "\\_%");
+    if (error) throw error;
+    return { ok: true };
+  }
+  if (a === "oila.save") {
+    const kid = fam.kids.find((x: any) => x.id === b.kid); if (!kid) return { error: "bad" };
+    // today, or yesterday when the screen stayed open past midnight
+    if (b.date !== today && b.date !== addDaysStr(today, -1)) return { error: "bad" };
+    const id = kid.id + "_" + b.date, m: any = {}, n: any = {}, bm = b.m || {}, bn = b.n || {};
+    for (const [k] of OL) { if (bm[k] === "y" || bm[k] === "n") m[k] = bm[k]; const t = clean(bn[k], 120); if (t) n[k] = t; }
+    const any = Object.keys(m).length > 0;
+    if (!any && !Object.keys(n).length) { await del(days, id); return { ok: true, row: null }; }
+    const old = await get(days, id), sg = JSON.stringify([m, n]);
+    const row: any = { k: kid.id, date: b.date, m, n, at: new Date().toISOString() };
+    // the same marks saved again keep their time and send no second notice
+    if (old && old.sg === sg) { const { sg: _s, ...r } = old; return { ok: true, row: r, same: true }; }
+    await put(days, id, row);
+    if (!(await oStill(f, days, id, kid.id))) return { error: "auth" };
+    let res: any = {};
+    if (any) {
+      try { res = await oNotify(f, kid.id, `${kid.name}нинг ${b.date === today ? "бугунги" : "кечаги"} дарслари`, oText(m, n)); }
+      catch (e) { console.error("oila notify", e); }        // a notice problem must never make the save itself fail
+    }
+    // "already told" is written after the notices went out, and only onto the row they were about
+    await upd(days, id, (x) => x && x.at === row.at ? { ...x, sg } : undefined);
+    return { ok: true, row, ...res };
+  }
+  return { error: "unknown" };
+}
 
 // ---------- actions ----------
 async function handle(b: any, ip: string) {
   const a = b.a;
   if (a === "push.key") return { key: (await keys()).pub };
+  if (a.startsWith("oila.")) return await oila(a, b, ip);
   if (a === "login" || a === "addchild") {
     const role = a === "login" && ["ega", "ustoz", "hujra"].includes(b.role) ? b.role : "p";
     const mc = str(b.mcode, 10);
@@ -638,9 +820,7 @@ async function handle(b: any, ip: string) {
   if (a === "push.sub") {
     if (p.r !== "ota-ona" || !b.sub || typeof b.sub.endpoint !== "string") return { error: "auth" };
     const e: string = b.sub.endpoint, kk = b.sub.keys;
-    let u: URL | null = null; try { u = new URL(e); } catch { /* not an address */ }
-    if (!u || u.protocol !== "https:" || u.port || u.username || u.password || !PUSH_HOST.test(u.hostname) || e.length > 600
-      || !kk || typeof kk.p256dh !== "string" || !/^[A-Za-z0-9_-]{20,120}$/.test(kk.p256dh) || typeof kk.auth !== "string" || !/^[A-Za-z0-9_-]{8,60}$/.test(kk.auth)) return { error: "bad" };
+    if (!subOk(b.sub)) return { error: "bad" };
     const id = (await hmac("push", e)).slice(0, 40);
     const had = await get(C(m, "push"), id);
     if (!had) { const subs = await all(C(m, "push")); const mineN = Object.values(subs).filter((s: any) => (s.sids || []).some((x: string) => p.s.includes(x))).length; if (mineN >= MAX_PUSH) return { error: "pushMax" }; }

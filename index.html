@@ -842,6 +842,87 @@ html{scroll-padding-top:72px}
 html:has(.pnav){scroll-padding-bottom:96px}
 /* the book name gives way, the lesson number «17/52» is never cut */
 .sn small.lprog{display:flex;min-width:0}.sn small.lprog .lbook{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sn small.lprog .lnum{flex:none;white-space:pre}
+/* ---------- «Менинг оилам» (the family part; the owner approved the picture oilam_chizma) ---------- */
+.oi{display:flex;flex-direction:column;gap:16px;max-width:640px;width:100%;margin:0 auto}
+.fhero{border-radius:28px;padding:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,rgba(199,154,62,.35),transparent 55%),linear-gradient(135deg,#0b1130,#24337f);box-shadow:var(--shadow)}
+.fhero h1{font-family:var(--font-display);font-size:22px;line-height:1.25;font-weight:700}
+.fhero h1 em{font-style:normal;background:linear-gradient(90deg,#f3dc9b,#c79a3e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fhero p{margin-top:6px;font-size:15px;opacity:.85}
+.fc{background:var(--surface);border-radius:24px;box-shadow:var(--shadow);padding:16px}
+.fhead{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer;border-radius:16px}
+.fhead .av{width:56px;height:56px;font-size:19px}
+.fhead .nm{flex:1;min-width:0}.fhead .nm b{font-family:var(--font-display);font-size:16px;display:block;line-height:1.3;overflow-wrap:anywhere}
+.fhead .nm.lg b{font-size:14px}
+.fhead .nm small{font-size:13.5px;color:var(--muted);display:block}
+.fhead .nm small.un{color:var(--warn);font-weight:600}
+.oi .prog{display:block;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--track);color:var(--muted);white-space:nowrap}
+.oi .prog.ok{background:var(--good-soft);color:var(--good)}
+.oi .chev{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .2s ease-out}
+.oi [aria-expanded="true"]>.chev{transform:rotate(90deg)}
+.oi .mrow{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:12px}
+.oi .mrow .t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15.5px}
+.oi .mrow .e{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.oi .mrow .e .ic{stroke-width:2}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.yn button{height:46px;min-width:0;padding:0 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font:inherit;font-weight:700;font-size:15px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
+.yn .ic{width:17px;height:17px;stroke-width:2.6}
+.yn button.y{background:var(--ok-fill);border-color:var(--ok-fill);color:#fff}
+.yn button.n{background:var(--bad-fill);border-color:var(--bad-fill);color:#fff}
+.oi input.fnote{margin-top:8px;height:42px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;padding:0 12px;font-size:16px;color:var(--ink)}
+.oi input.fnote::placeholder{color:var(--muted);opacity:1;font-size:14px}
+.oi input.fnote:focus,.oi input.fnote:not(:placeholder-shown){border-style:solid;background:var(--bg)}
+.fsave{width:100%;min-height:54px;border-radius:16px;border:0;background:var(--cta);color:var(--cta-ink);font:inherit;font-weight:700;font-size:16px;margin-top:14px;cursor:pointer;padding:0 12px}
+.fsave[disabled]{opacity:.6;cursor:default}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.tl{border-radius:16px;padding:10px 12px;background:var(--track);min-width:0}
+.tl .l{font-size:13px;color:var(--muted);display:block}
+.tl .v{white-space:nowrap;display:flex;align-items:center;gap:5px;font-weight:700;font-size:15px;margin-top:2px}
+.tl .v .ic{width:16px;height:16px;stroke-width:2.6}
+.tl q{display:block;font-size:13px;color:var(--ink);margin-top:4px;quotes:"«" "»";line-height:1.3;overflow-wrap:anywhere}
+.tl.g{background:var(--good-soft)}.tl.g .v{color:var(--good)}
+.tl.c{background:var(--crit-soft)}.tl.c .v{color:var(--crit)}
+@media (max-width:374px){.tl{padding:10px}.tl .v{font-size:14px;gap:4px}.yn button{font-size:14.5px;gap:4px}}
+.fweek{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.fweek .lb{font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.fdots{display:flex;gap:6px;flex:1;justify-content:flex-end}
+.fdots span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);width:22px}
+.fdots i,.fleg i,.fday i{width:16px;height:16px;border-radius:50%;display:block;background:var(--line);flex:none}
+.oi i.g{background:var(--ok-fill)}.oi i.w{background:#e0a21d}.oi i.c{background:var(--bad-fill)}
+.fdots span.now{color:var(--ink);font-weight:700}.fdots span.now i{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-width:374px){.fdots{gap:2px}.codebox b{font-size:18px;letter-spacing:.08em}}
+@media (max-width:340px){.tl{padding:9px 7px}.tl .v{font-size:13px;gap:3px}.tl .v .ic{width:14px;height:14px}.fhead{gap:10px}.fhead .av{width:46px;height:46px;font-size:16px}.fhead .nm.lg b{font-size:12.5px}}
+.fleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:12px}.fleg span{display:flex;align-items:center;gap:6px}.fleg i{width:12px;height:12px}
+.fday{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.fday h3{display:flex;align-items:center;gap:8px;font-size:15px}
+.fday ul{margin:6px 0 0;padding:0;list-style:none;font-size:14.5px}.fday li{padding:2px 0;overflow-wrap:anywhere}
+.fday li b{font-weight:700}.fday li .g{color:var(--good)}.fday li .c{color:var(--crit)}.fday li .z{color:var(--muted)}
+.big1{display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:0;border-radius:22px;box-shadow:var(--shadow);padding:18px 16px;width:100%;font:inherit;color:var(--ink);cursor:pointer}
+.big1 .bub{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none;color:#fff}
+.big1 .bub .ic{width:26px;height:26px;stroke-width:2}
+.big1 .tx{flex:1;min-width:0}.big1 b{font-size:18px;display:block}.big1 .s{font-size:14px;line-height:1.65;color:var(--muted);display:block}
+.how{border-radius:20px;padding:16px;background:var(--surface);box-shadow:var(--shadow)}
+.how h2{font-size:15px;margin-bottom:10px}
+.how ol{margin:14px 0;padding:0 0 0 40px}
+.how li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin-top:8px;list-style:none}
+.how li i{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-style:normal;font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
+.fc h2{font-size:17px}.fc h2+p,.fc .sub{font-size:14px;color:var(--muted);margin-top:4px}
+.codebox{margin-top:12px;border-radius:16px;background:var(--bg);padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.codebox b{font-family:var(--font-display);font-size:22px;letter-spacing:.14em}
+.codebox span{font-size:13px;color:var(--muted)}
+.fbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.fbtns .btn{flex:1 1 auto;justify-content:center}.fc .fbtns+.sub{margin-top:10px}
+.fform{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.fform input{height:52px;border-radius:14px;font-size:16px}
+.fform input.fcode{font-family:var(--font-display);font-size:22px;letter-spacing:.3em;height:56px;text-align:center}
+.fadd{width:100%;min-height:56px;border-radius:18px;border:2px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.fact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center}
+.flink{border:0;background:none;font:inherit;font-size:14px;color:var(--muted);text-decoration:underline;padding:12px 10px;cursor:pointer}.flink.d{color:var(--crit)}
+.ffoot{text-align:center}.ffoot p{font-size:14px;color:var(--muted)}
+/* pressed buttons answer the finger; a mark that was just put gives one small bounce */
+.oi button,.rolerow{transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
+.oi button:not([disabled]):active,.rolerow:active{transform:scale(.97)}
+@keyframes oipop{0%{transform:scale(.94)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+.yn button.pop{animation:oipop .24s ease-out}
+@media (prefers-reduced-motion:reduce){.oi button,.rolerow,.oi .chev{transition:none}.oi button:active,.rolerow:active{transform:none}.yn button.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -975,7 +1056,8 @@ if(NAT){ const PN=NAT.Plugins.PushNotifications;
   PN.addListener('registration',t=>{ natTok=t&&t.value?String(t.value).toLowerCase():null; const w=natWait; natWait=[]; w.forEach(f=>f(natTok)); });
   PN.addListener('registrationError',()=>{ const w=natWait; natWait=[]; w.forEach(f=>f(null)); });
   PN.addListener('pushNotificationActionPerformed',a=>{ const sid=a&&a.notification&&a.notification.data&&a.notification.data.sid;
-    if(sid&&auth&&auth.role==='ota-ona'&&(auth.sids||[]).indexOf(sid)>=0){ ui.sid=sid; if(location.hash!=='#ota-ona') location.hash='ota-ona'; render(true); refresh(); } });
+    if(sid&&auth&&auth.role==='ota-ona'&&(auth.sids||[]).indexOf(sid)>=0){ ui.sid=sid; if(location.hash!=='#ota-ona') location.hash='ota-ona'; render(true); refresh(); }
+    else if(sid&&oiDada()){ OI.open=sid; render(true); refresh(); } });
 }
 /* Apple's token for this iPhone (asked once per start; waits at most 15 s) */
 function natToken(){ if(natTok) return Promise.resolve(natTok); return new Promise(res=>{ natWait.push(res); setTimeout(()=>res(null),15000); Promise.resolve(NAT.Plugins.PushNotifications.register()).catch(()=>res(null)); }); }
@@ -1024,7 +1106,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=12; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=13; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -1064,6 +1146,10 @@ async function refresh(){
   refBusy=true;
   try{ await refresh0(); } finally{ refBusy=false; if(refAgain){ refAgain=false; scheduleRefresh(); } }
 }
+/* the server knows a newer page: the iPhone app says so, a browser loads it (once) */
+function newerPage(r){ if(NAT&&r.appv&&r.appv>APPV) ui.natUpd=true;
+  else if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return true; }
+  return false; }
 async function refresh0(){
   try{
     const q0=wseq;
@@ -1073,6 +1159,7 @@ async function refresh0(){
       if(!L||L.error) throw new Error('list');
       const sig='ega|'+JSON.stringify(L.list)+'|'+L.fails24; const same=sig===lastSig, we=dbError; lastSig=sig; MADS=L.list; FAILS24=Number(L.fails24)||0; loading=false; dbError=false; if(!same||we) render(); return;
     }
+    if(!auth&&OS){ await oiRefresh(); return; }
     if(!auth||!tok){ loading=false; dbError=false; if(auth&&auth.role!=='hujra'){auth=null;saveAuth();} if(auth&&auth.role==='hujra'){auth=null;saveAuth();ui.lrole=null;} render(); return; }
     let r=await call({a:'state',lite:1,rev:lastRev||undefined});
     if(r&&r.error==='auth'){setTok(null); auth=null; saveAuth(); ui.lrole=null; loading=false; dbError=false; ui.syncing=false; FAILQ=[]; GOODJ=null; render(true); return;}
@@ -1082,8 +1169,7 @@ async function refresh0(){
     if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError, rc=reconcile(); keepText(); loading=false; ui.syncing=false; dbError=false; if(ws||wl||we||rc) render(); return; }
     if(Array.isArray(r.pushOn)) PUSHON=new Set(r.pushOn);
     if(r.pushN&&typeof r.pushN==='object') PUSHN=r.pushN;
-    if(NAT&&r.appv&&r.appv>APPV) ui.natUpd=true;
-    else if(r.appv&&r.appv>APPV&&!sessionStorage.getItem('kundalik-rl'+r.appv)){ try{sessionStorage.setItem('kundalik-rl'+r.appv,'1');}catch(e){} location.reload(); return; }
+    if(newerPage(r)) return;
     const need=[]; const stu=r.students||{};
     for(const id in stu){ const x=stu[id]; if(x.pv){ const c=PH[id]; if(c&&c.pv===x.pv) x.photo=c.photo; else need.push(id); } else if(PH[id]) { delete PH[id]; } }
     { let gone=false; for(const id in PH) if(!stu[id]){ delete PH[id]; gone=true; } if(gone) phSave(); }   // removed students' photos leave this phone
@@ -1098,14 +1184,16 @@ async function refresh0(){
   }catch(e){ ui.syncing=false; if(!dbError){dbError=true;render();} clearTimeout(refT); refT=setTimeout(refresh,5000); }
 }
 function b64key(k){const pad='='.repeat((4-k.length%4)%4), raw=atob((k+pad).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+/* a father's phone («Менинг оилам») signs up for its family's notices with the family pass, a parent's as before */
+const pcall=b=>oiDada()?call(Object.assign({},b,{a:'oila.'+b.a,t:OS.t})):call(b);
 async function pushCheck(){
   if(NAT){ try{ const p=await NAT.Plugins.PushNotifications.checkPermissions(); natDen=p.receive==='denied';
-      if(p.receive==='granted'&&!natOff()){ const tk=await natToken(); pushOn=!!tk; if(tk&&tok) call({a:'push.apns',token:tk}).catch(()=>{}); } else pushOn=false;
+      if(p.receive==='granted'&&!natOff()){ const tk=await natToken(); pushOn=!!tk; if(tk&&(tok||OS)) pcall({a:'push.apns',token:tk}).catch(()=>{}); } else pushOn=false;
     }catch(e){pushOn='no';} render(); return; }
   try{
     if(!swOk||!('PushManager' in window)||!('Notification' in window)){pushOn='no';render();return;}
     const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription();
-    pushOn=!!sub; if(sub&&tok) call({a:'push.sub',sub:sub.toJSON()}).catch(()=>{});
+    pushOn=!!sub; if(sub&&(tok||OS)) pcall({a:'push.sub',sub:sub.toJSON()}).catch(()=>{});
   }catch(e){pushOn='no';}
   render();
 }
@@ -1115,7 +1203,7 @@ async function pushEnable(){
     try{ let p=await PN.checkPermissions(); if(p.receive!=='granted') p=await PN.requestPermissions();
       if(p.receive!=='granted'){ natDen=true; try{localStorage.setItem('kundalik-pushask',String(Date.now()));}catch(x){} render(true); toast('Хабарномага рухсат берилмади. «Созламани очиш»ни босиб, «Уведомления»ни ёқинг.'); return; }
       natDen=false; step='Apple'; const tk=await natToken(); if(!tk) throw new Error('токен йўқ');
-      step='сақлаш'; const r=await call({a:'push.apns',token:tk});
+      step='сақлаш'; const r=await pcall({a:'push.apns',token:tk});
       if(r&&r.ok){ try{localStorage.removeItem('kundalik-natoff');}catch(x){} pushOn=true; toast('Хабарномалар ёқилди.'); } else throw new Error((r&&r.error)||'жавоб йўқ');
     }catch(e){toast('Хабарномани ёқиб бўлмади ('+step+' босқичи). Интернетни текшириб, бир оздан кейин қайта уриниб кўринг.');}
     render(true); return; }
@@ -1135,14 +1223,14 @@ async function pushEnable(){
     for(let i=0;i<3&&!sub;i++){ try{ sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(k.key)}); }catch(e){ lastErr=e; await new Promise(r=>setTimeout(r,i?3000:1200)); try{const o=await reg.pushManager.getSubscription(); if(o) await o.unsubscribe();}catch(x){} } }
     if(!sub){ if(lastErr&&lastErr.name==='AbortError'){ ui.pushHelp=true; render(true); toast('Телефон Google хабар хизматига уланолмади. Пастдаги йўриқномага қаранг.'); return; } throw lastErr||new Error('обуна йўқ'); }
     step='сақлаш';
-    const r=await call({a:'push.sub',sub:sub.toJSON()});
+    const r=await pcall({a:'push.sub',sub:sub.toJSON()});
     if(r&&r.ok){pushOn=true;toast('Хабарномалар ёқилди.');} else throw new Error((r&&r.error)||'жавоб йўқ');
   }catch(e){toast('Хабарномани ёқиб бўлмади ('+step+' босқичи). Интернетни текшириб, бир оздан кейин қайта уриниб кўринг.');}
   render(true);
 }
 async function pushDisable(){
-  if(NAT){ try{ if(natTok) await call({a:'push.unsub',apns:natTok}); try{localStorage.setItem('kundalik-natoff','1');}catch(x){} pushOn=false; toast('Хабарномалар ўчирилди.'); }catch(e){} render(true); return; }
-  try{const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();} pushOn=false; toast('Хабарномалар ўчирилди.');}catch(e){}
+  if(NAT){ try{ if(natTok) await pcall({a:'push.unsub',apns:natTok}); try{localStorage.setItem('kundalik-natoff','1');}catch(x){} pushOn=false; toast('Хабарномалар ўчирилди.'); }catch(e){} render(true); return; }
+  try{const reg=await navigator.serviceWorker.ready, sub=await reg.pushManager.getSubscription(); if(sub){await pcall({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();} pushOn=false; toast('Хабарномалар ўчирилди.');}catch(e){}
   render(true);
 }
 /* parents are asked to turn notifications on as soon as they sign in (again after 3 days if they skip) */
@@ -1155,6 +1243,7 @@ function pushGuide(){
     :IS_IOS?[['«Настройки»ни очинг','Телефоннинг кулранг тишли ғилдирак белгиси.'],['«Уведомления» → «Кундалик»','Иловани экранга ўрнатган бўлсангиз, у шу рўйхатда бўлади.'],['«Допуск уведомлений»ни ёқинг','Кейин иловани ёпиб, қайта очинг.']]
     :[['Манзил ёнидаги белгини босинг','Экран тепасидаги манзил қаторида, чапда (қулф ёки созлама белгиси).'],['«Рухсатлар» → «Хабарномалар»','Агар «Рухсатлар» бўлмаса, «Сайт созламалари»га киринг.'],['«Рухсат бериш»ни танланг','Кейин саҳифани янгилаб, «Хабарномаларни ёқиш»ни босинг.']];
   return '<ol class="pguide">'+st.map((x,i)=>'<li><span class="pgn" aria-hidden="true">'+(i+1)+'</span><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></li>').join('')+'</ol>'; }
+const PUSHHELP='<div class="note" style="margin-top:10px"><b>Хабарнома ёқилмади — телефон Google хабар хизматига уланолмади.</b> Кўпинча Xiaomi / Redmi телефонларида бўлади. Шуни қилинг:<ol style="margin:6px 0 0 18px;padding:0"><li>Созламалар → Иловалар → <b>Chrome</b> → Хабарномалар: <b>ёқилган</b>.</li><li>Ўша жойда: <b>Автозапуск</b> — ёқилган, <b>Батарея (контроль активности)</b> — «Нет ограничений».</li><li>Худди шундай <b>«Электрон кундалик»</b> иловаси учун ҳам.</li><li>VPN бўлса — ўчиринг. Интернет (Wi-Fi ёки мобил) ёқилган бўлсин.</li><li>Play Market\'да <b>Google Play services</b> ва <b>Chrome</b> ни янгиланг.</li><li>Телефонни ўчириб-ёқинг, иловани очиб «Хабарномаларни ёқиш»ни яна босинг.</li></ol></div>';
 function pushPanel(){
   if(!net||!auth||auth.role!=='ota-ona') return '';
   let body;
@@ -1164,7 +1253,7 @@ function pushPanel(){
   else if(pushOn==='no'&&NAT) body='<p class="empty">Хабарнома ишга тушмади, кейинроқ уриниб кўринг.</p>';
   else if(pushOn==='no') body='<p class="empty">Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.</p>';
   else body='<p class="empty">Текширилмоқда…</p>';
-  if(ui.pushHelp&&pushOn!==true) body+='<div class="note" style="margin-top:10px"><b>Хабарнома ёқилмади — телефон Google хабар хизматига уланолмади.</b> Кўпинча Xiaomi / Redmi телефонларида бўлади. Шуни қилинг:<ol style="margin:6px 0 0 18px;padding:0"><li>Созламалар → Иловалар → <b>Chrome</b> → Хабарномалар: <b>ёқилган</b>.</li><li>Ўша жойда: <b>Автозапуск</b> — ёқилган, <b>Батарея (контроль активности)</b> — «Нет ограничений».</li><li>Худди шундай <b>«Электрон кундалик»</b> иловаси учун ҳам.</li><li>VPN бўлса — ўчиринг. Интернет (Wi-Fi ёки мобил) ёқилган бўлсин.</li><li>Play Market\'да <b>Google Play services</b> ва <b>Chrome</b> ни янгиланг.</li><li>Телефонни ўчириб-ёқинг, иловани очиб «Хабарномаларни ёқиш»ни яна босинг.</li></ol></div>';
+  if(ui.pushHelp&&pushOn!==true) body+=PUSHHELP;
   return '<section class="panel"><h2>'+ic('bell')+'Хабарномалар</h2>'+body+'</section>';
 }
 
@@ -1397,6 +1486,11 @@ const IC={
   bed:'<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.800"/>',
   walk:'<circle cx="13" cy="5" r="1.800"/><path d="M9 21l2.500-6-2-2.500 1-4.500 3 2.500 3 1M11.500 15l3 2 1 4M10.500 8l-3 1.500-1 3"/>',
   cup:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.500 20h7"/>',
+  home:'<path d="M3.500 11L12 4l8.500 7"/><path d="M5.500 9.500V20h13V9.500"/><path d="M12 17.300s-3.300-1.900-3.300-4.200a1.750 1.750 0 0 1 3.300-.8 1.750 1.750 0 0 1 3.300.8c0 2.300-3.300 4.200-3.300 4.200z"/>',
+  quran:'<path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/>',
+  hw:'<path d="M5 20l1-4L16 6l3 3-10 10zM14 8l3 3"/>',
+  mosque:'<path d="M12 3v3M8 21V11a4 4 0 0 1 8 0v10M5 21h14M10 21v-4a2 2 0 0 1 4 0v4"/>',
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   key:'<circle cx="8" cy="15" r="3.500"/><path d="M10.500 12.500L19 4M16 7l2.500 2.500M13.500 9.500l2 2"/>'
 };
 const STAR='<path d="M12 3.200l2.700 5.500 6.100.9-4.400 4.300 1 6-5.400-2.800-5.400 2.800 1-6-4.400-4.300 6.100-.9z"/>';
@@ -1905,7 +1999,7 @@ function viewLogin(){
   if(!ui.lrole){
     const row=(r,icn,t,d)=>'<button type="button" class="rolerow" data-act="lrole" data-v="'+r+'"><span class="bub">'+ic(icn)+'</span><span class="tx"><b>'+t+'</b><span>'+d+'</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
     return '<div class="lwrap"><div class="lstep"><span class="n">1-қадам / 2</span><span>Кимлигингиз</span><span class="ln" aria-hidden="true"></span><span>Код</span></div><h1 class="lhead">Ким бўлиб кирасиз?</h1>'+
-      '<div class="rolerows">'+row('ustoz','book','Устозман','Давомат ва дарсни белгилайман')+row('ota-ona','users','Ота-онаман','Фарзандим қандай ўқиётганини кўраман')+row('hujra','cup','Умумий ҳолат','Мадраса бўйича рейтинг')+'</div>'+
+      '<div class="rolerows">'+row('ustoz','book','Устозман','Давомат ва дарсни белгилайман')+row('ota-ona','users','Ота-онаман','Фарзандим қандай ўқиётганини кўраман')+row('oila','home','Менинг оилам','Уйда она белгилайди, дада кўради')+row('hujra','cup','Умумий ҳолат','Мадраса бўйича рейтинг')+'</div>'+
       '<p class="lnote">Кейинги қадамда кириш кодингизни ёзасиз.</p>'+(net?'<div class="egalink"><a href="privacy.html" '+(NAT?'data-act="privacy"':'target="_blank" rel="noopener"')+'>Махфийлик сиёсати</a> · <button type="button" data-act="lrole" data-v="ega">Мадрасалар эгаси</button></div>':'')+'</div>';
   }
   const r=ui.lrole, ts=teachers();
@@ -1922,6 +2016,202 @@ function emptyState(){
   return '<section class="panel"><h2>Ҳали маълумот йўқ</h2><p class="empty" style="margin-bottom:14px">Устоз гуруҳ ва талабаларни қўшгандан кейин бу ерда маълумот чиқади.</p>'+(auth&&auth.role==='rahbar'?'<div class="chips"><a class="btn primary" href="#rahbar">'+ic('plus')+'Гуруҳ қўшиш</a><button class="btn" type="button" data-act="reset-yes">Намуна маълумотларни юклаш</button></div>':'')+'</section>';
 }
 
+/* ---------- «Менинг оилам»: the family part ----------
+   A mother marks her children's home lessons, the father sees them on his own phone and gets a notice. It has its own
+   sign-in (OS), its own data (OI.d) and its own server actions («oila.…»); nothing of the madrasa part is used or shown.
+   OS = {t: pass, r: 'ona'|'dada'}; OI = what the screen shows now; OD = marks put but not saved yet, kept on this phone. */
+let OS=null; try{ const x=JSON.parse(localStorage.getItem('kundalik-oila')||'null'); if(x&&x.t&&(x.r==='ona'||x.r==='dada')) OS=x; }catch(e){}
+let OD={}; try{ OD=JSON.parse(localStorage.getItem('kundalik-oila-d')||'{}')||{}; }catch(e){ OD={}; }
+const OI={d:null,open:undefined,step:'start',f:{},n:1,err:'',busy:'',modal:null,lay:0,pop:''};
+const OLES=[['q','quran','Қуръон','Қуръон','Ўқиди','Ўқимади'],['h','hw','Уй вазифаси','Уй вазифаси','Бажарди','Бажармади'],['a','book','Араб тили / дарс такрори','Араб тили','Такрорлади','Такрорламади'],['n','mosque','Намоз','Намоз','Ўқиди','Ўқимади']];
+const OHUE=[['#0a7a50','#14a071'],['#c79a3e','#ecb04a'],['#2f43c0','#5868ef'],['#7a3fc0','#b07cf2'],['#b02a55','#ea6a8f'],['#126c8c','#3fb4d6']];
+const OWD=['Якшанба','Душанба','Сешанба','Чоршанба','Пайшанба','Жума','Шанба'], OWS=['Як','Дш','Сш','Чр','Пш','Жм','Шн'], OMN=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const oiDada=()=>!auth&&!!OS&&OS.r==='dada', oiOn=()=>!auth&&(!!OS||ui.lrole==='oila');
+const oiChev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function oiSet(s){ OS=s; try{ if(s) localStorage.setItem('kundalik-oila',JSON.stringify(s)); else { localStorage.removeItem('kundalik-oila'); localStorage.removeItem('kundalik-oila-d'); } }catch(e){} if(!s){ OD={}; OI.d=null; OI.open=undefined; } }
+function oiDraft(){ try{ localStorage.setItem('kundalik-oila-d',JSON.stringify(OD)); }catch(e){} }
+/* the phone's «Орқага» goes back one step inside the family part, as everywhere in the app */
+function oiLayer(){ OI.lay++; pushLayer(); }
+function oiUnlayer(){ const n=OI.lay; OI.lay=0; if(n) try{ popSkip++; history.go(-n); }catch(e){} }
+function oiGo(step){ ui.lrole='oila'; OI.step=step; OI.err=''; OI.f={}; OI.n=1; oiLayer(); render(true); window.scrollTo(0,0); const x=document.querySelector('.fform input'); if(x) x.focus({preventScroll:true}); }
+function oiBack(){ OI.lay=Math.max(0,OI.lay-1); OI.err='';
+  if(OI.modal) OI.modal=null;
+  else if(OS) return false;
+  else if(OI.step!=='start') OI.step='start';
+  else ui.lrole=null;
+  render(true); return true; }
+function oiModal(m){ OI.modal=m; OI.f.kname=m.name||''; OI.err=''; oiLayer(); render(true); const x=document.querySelector('.modal input,.modal [data-oi="mno"]'); if(x) x.focus(); }
+const oiErr=e=>e==='wait'?'Кўп марта хато код ёзилди. 15 дақиқадан кейин уриниб кўринг.':e==='code'?'Код нотўғри. 6 та рақамни қайта текшириб ёзинг.':e==='kidsMax'?'Битта оилада 12 тагача фарзанд бўлади.':e==='oilaMax'?'Бу оилада хабарнома 10 та телефонда ёқилган.':e==='server'?'Сервер ҳозир жавоб бермади. Бир оздан кейин қайта уриниб кўринг.':'Бажарилмади. Қайта уриниб кўринг.';
+const oiNet=e=>e&&e.name==='AbortError'?'Сервер жавоб бермади. Қайта уриниб кўринг.':'Интернет йўқ. Уланиш қайтгач яна босинг.';
+function oiGone(){ oiUnlayer(); oiSet(null); OI.modal=null; OI.step='start'; ui.lrole='oila'; pushOn=null; render(true); toast('Бу оила ўчирилган ёки кириш муддати тугаган. Код билан қайта киринг.'); }
+async function oiRefresh(){
+  const s=OS, r=await call({a:'oila.state',t:s.t});
+  if(OS!==s||OI.busy) return;
+  if(r&&r.error==='auth'){ loading=false; dbError=false; oiGone(); return; }
+  if(!r||r.error) throw new Error('oila');
+  if(r.nt) oiSet({t:r.nt,r:s.r});
+  if(newerPage(r)) return;
+  const same=!loading&&!dbError&&jn(r)===jn(OI.d); loading=false; dbError=false; OI.d=r;
+  for(const k in OD) if(!r.kids.some(x=>x.id===k)||OD[k].date<addDays(r.today,-1)) delete OD[k];
+  oiDraft(); if(!same) render(); }
+/* one action: the button waits, a refusal is said in words, the family is read again afterwards */
+function oiCall(name,b,done){ if(OI.busy) return; OI.busy=name; OI.err=''; const s=OS; render(true);
+  call(Object.assign({t:s?s.t:null},b)).then(r=>{ OI.busy=''; if(OS!==s) return;
+    if(r&&r.error==='auth'&&s){ oiGone(); return; }
+    if(!r||r.error){ OI.err=oiErr(r&&r.error); if(!document.querySelector('.modal,.fform')) toast(OI.err); render(true); return; }
+    done(r); }).catch(e=>{ OI.busy=''; OI.err=oiNet(e); if(!document.querySelector('.modal,.fform')) toast(OI.err); render(true); }); }
+
+/* ---- the day of one child ---- */
+const oiRow=(k,date)=>(OI.d.days||{})[k+'_'+date]||null;
+/* the day a mother marks: today, or the day her unsaved marks belong to when midnight passed meanwhile */
+const oiDate=k=>OD[k]?OD[k].date:TODAY;
+function oiVal(k){ return OD[k]||oiRow(k,TODAY)||{m:{},n:{}}; }
+function oiEdit(k,fn){ if(!OD[k]){ const v=oiVal(k); OD[k]={date:TODAY,m:Object.assign({},v.m),n:Object.assign({},v.n)}; } fn(OD[k]);
+  const o=oiRow(k,OD[k].date)||{m:{},n:{}}, sg=x=>JSON.stringify(OLES.map(l=>[x.m[l[0]]||'',(x.n[l[0]]||'').trim()])); if(sg(o)===sg(OD[k])) delete OD[k]; oiDraft(); }
+const oiCount=v=>OLES.filter(l=>v.m[l[0]]).length;
+/* green: all four done; yellow: some; red: marked and none done; grey: nothing marked */
+function oiState(r){ const n=r?oiCount(r):0, y=r?OLES.filter(l=>r.m[l[0]]==='y').length:0; return !n?'':y===4?'g':y?'w':'c'; }
+const OSN={g:'ҳаммасини бажарди',w:'бир қисмини бажарди',c:'ҳеч бирини бажармади','':'белгиланмаган'};
+const oiWd=d=>parse(d).getDay(), oiDay=d=>OWD[oiWd(d)]+', '+Number(d.slice(8))+' '+OMN[Number(d.slice(5,7))-1];
+const oiTime=at=>new Date(Date.parse(at)+6*36e5).toISOString().slice(11,16);
+const oiAv=k=>{ const c=OHUE[(k.c||0)%OHUE.length]; return '<span class="av" style="background:linear-gradient(135deg,'+c[0]+','+c[1]+')" aria-hidden="true">'+esc(initials(k.name))+'</span>'; };
+/* a name with a very long word is set smaller, so it is not cut in the middle */
+const oiNm=k=>'<span class="nm'+(/\S{12}/.test(k.name)?' lg':'')+'"><b>'+esc(k.name)+'</b>';
+const oiHero=(a,b,p)=>'<section class="fhero"><h1>'+a+' <em>'+b+'</em></h1><p>'+p+'</p></section>';
+const oiNote=()=>OI.err?'<div class="note crit" role="alert">'+esc(OI.err)+'</div>':'';
+
+/* ---- screens ---- */
+function oiStart(){
+  const big=(v,icn,g,t,d)=>'<button type="button" class="big1" data-oi="go" data-v="'+v+'"><span class="bub" style="background:linear-gradient(135deg,'+g+')">'+ic(icn)+'</span><span class="tx"><b>'+t+'</b><span class="s">'+d+'</span></span>'+oiChev+'</button>';
+  return oiHero('Менинг','оилам','Она уйда фарзандларнинг дарсини белгилайди. Дада ишда, сафарда бўлса ҳам телефонидан кўриб туради.')+
+    big('new','pen','#0a7a50,#14a071','Оила очаман','Онаман — фарзандларимнинг дарсини белгилайман')+
+    big('join','key','#0b1130,#24337f','Оила кодим бор','Дадаман — код билан кириб кўраман')+
+    '<section class="how"><h2>Қандай ишлайди</h2><ol>'+['Она оила очади, фарзандларини қўшади','Илова дадага 6 рақамли оила кодини беради','Дада кодни ёзади. Шундан кейин она белгилаган ҳамма нарса унга хабар бўлиб келади'].map((x,i)=>'<li><i aria-hidden="true">'+(i+1)+'</i><span>'+x+'</span></li>').join('')+'</ol></section>'; }
+function oiNew(){
+  let f=''; for(let i=0;i<OI.n;i++) f+='<div class="field"><label for="oi-k'+i+'">'+(i+1)+'-фарзанднинг исми</label><input type="text" id="oi-k'+i+'" data-oif="k'+i+'" maxlength="40" autocomplete="off" placeholder="масалан Абдуллоҳ" value="'+esc(OI.f['k'+i]||'')+'"></div>';
+  return oiHero('Оила','очамиз','Фарзандларингизнинг исмини ёзинг. Кейин ҳам қўшса бўлади.')+
+    '<section class="fc"><form data-form="oi-new" class="fform" style="margin-top:0">'+f+(OI.n<12?'<button type="button" class="fadd" data-oi="more">+ Яна фарзанд</button>':'')+oiNote()+
+    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Очиляпти…':'Оилани очиш')+'</button><button type="button" class="flink" data-oi="back">Орқага</button></form></section>'; }
+function oiJoin(){
+  return oiHero('Оила','коди','6 та рақамни ёзинг. Кодни онаси юборади.')+
+    '<section class="fc"><form data-form="oi-join" class="fform" style="margin-top:0"><div class="field"><label for="oi-code">Оила коди</label><input class="fcode" type="text" id="oi-code" data-oif="code" inputmode="numeric" autocomplete="off" maxlength="6" value="'+esc(OI.f.code||'')+'"></div>'+oiNote()+
+    '<button class="fsave" style="margin-top:0" type="submit"'+(OI.busy?' disabled':'')+'>'+(OI.busy?'Текшириляпти…':'Кириш')+'</button><p class="sub">Она телефонини алмаштирган бўлса, ўзининг «Она коди»ни шу ерга ёзади.</p><button type="button" class="flink" data-oi="back">Орқага</button></form></section>'; }
+const oiMsg=()=>'Ассалому алайкум! Фарзандларимизнинг уйдаги дарсини шу иловада белгиляпман. Кўриш учун: «Электрон кундалик» → «Менинг оилам» → «Оила кодим бор». Код: '+OI.d.dc;
+function oiCodes(first){
+  return '<section class="fc"><h2>'+(first?'Оила очилди. Дадасига шу кодни юборинг':'Оила кодлари')+'</h2>'+
+    '<div class="codebox"><span>Дада коди<br>дадага ва қариндошларга</span><b>'+esc(OI.d.dc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="dc">Нусха олиш</button><a class="btn primary" data-oi="wa" href="https://wa.me/?text='+esc(encodeURIComponent(oiMsg()))+'" target="_blank" rel="noopener">WhatsApp\'да юбориш</a></div>'+
+    '<div class="codebox"><span>Она коди<br>фақат ўзингиз учун</span><b>'+esc(OI.d.oc)+'</b></div><div class="fbtns"><button type="button" class="btn" data-oi="copy" data-v="oc">Нусха олиш</button></div>'+
+    '<p class="sub">Бошқа телефонга ўтсангиз, «Она коди» билан қайтиб кирасиз. Уни ёзиб қўйинг ва ҳеч кимга берманг.</p>'+
+    (OI.d.phones?'<p class="sub">Хабарнома ёқилган телефонлар: '+OI.d.phones+'</p>':'')+
+    (first?'<button type="button" class="fsave" data-oi="firstok">Дарсларни белгилашга ўтиш</button>':'')+'</section>'; }
+function oiMother(){
+  const kids=OI.d.kids; if(OI.first) return oiHero('Менинг','оилам','Иккита код тайёр: бири дадасига, бири ўзингизга.')+oiCodes(true);
+  if(OI.open===undefined) OI.open=(kids.find(k=>oiCount(oiVal(k.id))<4)||kids[0]||{}).id||null;
+  let h=oiHero('Бугунги','дарслар',OWD[oiWd(TODAY)]+' · белгилаганингизни дадаси дарров кўради');
+  if(!kids.length) h+='<section class="fc"><h2>Ҳали фарзанд қўшилмаган</h2><p>Пастдаги «+ Фарзанд қўшиш»ни босиб, фарзандингиз исмини ёзинг.</p></section>';
+  kids.forEach(k=>{ const v=oiVal(k.id), n=oiCount(v), on=OI.open===k.id, un=!!OD[k.id], old=oiDate(k.id)!==TODAY;
+    h+='<section class="fc"><button type="button" class="fhead" data-oi="open" data-k="'+esc(k.id)+'" aria-expanded="'+on+'">'+oiAv(k)+oiNm(k)+'<small'+(un&&!on?' class="un"':'')+'>'+(old?'Кечаги белгилар ҳали сақланмаган':un&&!on?'Ҳали сақланмаган ва юборилмаган':n===4?'Ҳаммаси белгиланди':n?'4 тасидан '+n+' таси белгиланди':'Ҳали белгиланмади')+'</small></span><span class="prog'+(n===4?' ok':'')+'">'+n+' / 4</span>'+(on?'':oiChev)+'</button>';
+    if(on){
+      OLES.forEach(l=>{ const m=v.m[l[0]], id='oin-'+k.id+'-'+l[0], bt=(x,icn,t)=>'<button type="button" class="'+(m===x?x+(OI.pop===k.id+l[0]?' pop':''):'')+'" data-oi="mark" data-k="'+esc(k.id)+'" data-l="'+l[0]+'" data-v="'+x+'" aria-pressed="'+(m===x)+'">'+ic(icn)+t+'</button>';
+        h+='<div class="mrow" role="group" aria-label="'+l[2]+'"><div class="t"><span class="e">'+ic(l[1])+'</span>'+l[2]+'</div><div class="yn">'+bt('y','check',l[4])+bt('n','x',l[5])+'</div><input type="text" class="fnote" id="'+esc(id)+'" data-oin="'+l[0]+'" data-k="'+esc(k.id)+'" maxlength="120" autocomplete="off" aria-label="'+l[2]+': изоҳ" placeholder="+ Бир оғиз изоҳ (шарт эмас)" value="'+esc(v.n[l[0]]||'')+'"></div>'; });
+      h+='<button type="button" class="fsave" data-oi="save" data-k="'+esc(k.id)+'"'+(OI.busy?' disabled':'')+'>'+(OI.busy==='save'?'Сақланяпти…':'Сақлаш ва дадасига юбориш')+'</button>'+
+        '<div class="fact"><button type="button" class="flink" data-oi="ren" data-k="'+esc(k.id)+'">Исмини ўзгартириш</button><button type="button" class="flink d" data-oi="kdel" data-k="'+esc(k.id)+'">Фарзандни ўчириш</button></div>'; }
+    h+='</section>'; });
+  if(kids.length<12) h+='<button type="button" class="fadd" data-oi="kadd">+ Фарзанд қўшиш</button>';
+  return h+oiCodes(false); }
+function oiTiles(r){ return '<div class="tiles">'+OLES.map(l=>{ const m=r.m[l[0]], t=r.n[l[0]]; return '<div class="tl '+(m==='y'?'g':m==='n'?'c':'')+'"><span class="l">'+l[3]+'</span><span class="v">'+(m==='y'?ic('check')+l[4]:m==='n'?ic('x')+l[5]:'Белгиланмаган')+'</span>'+(t?'<q>'+esc(t)+'</q>':'')+'</div>'; }).join('')+'</div>'; }
+function oiFather(){
+  let h=oiHero('Фарзандларим','бугун',OWD[oiWd(TODAY)]+' · онаси белгилаганлари')+oiPush();
+  if(!OI.d.kids.length) h+='<section class="fc"><h2>Ҳали фарзанд қўшилмаган</h2><p>Онаси фарзандларни қўшгач, шу ерда кўринади.</p></section>';
+  OI.d.kids.forEach(k=>{ const r=oiRow(k.id,TODAY), on=OI.open===k.id;
+    h+='<section class="fc"><button type="button" class="fhead" data-oi="open" data-k="'+esc(k.id)+'" aria-expanded="'+on+'">'+oiAv(k)+oiNm(k)+'<small>'+(r?'Онаси соат '+oiTime(r.at)+' да белгилади':'Онаси бугун ҳали белгиламади')+'</small></span>'+oiChev+'</button>'+(r?oiTiles(r):'')+
+      '<div class="fweek"><span class="lb">Охирги 7 кун</span><span class="fdots" role="list">'+[6,5,4,3,2,1,0].map(i=>{ const d=addDays(TODAY,-i), c=oiState(oiRow(k.id,d)); return '<span role="listitem" aria-label="'+oiDay(d)+': '+OSN[c]+'"'+(i?'':' class="now"')+'><i class="'+c+'"></i>'+OWS[oiWd(d)]+'</span>'; }).join('')+'</span></div>';
+    if(on){ const ds=Object.values(OI.d.days).filter(x=>x.k===k.id&&x.date<TODAY).sort((a,b)=>a.date<b.date?1:-1);
+      h+='<div class="fleg">'+['g','w','c',''].map(c=>'<span><i class="'+c+'"></i>'+OSN[c]+'</span>').join('')+'</div>'+(ds.length?'':'<p class="sub" style="margin-top:12px">Ўтган кунларда белги йўқ.</p>')+
+        ds.map(x=>'<div class="fday"><h3><i class="'+oiState(x)+'" aria-hidden="true"></i>'+oiDay(x.date)+'</h3><ul>'+OLES.map(l=>{ const m=x.m[l[0]], t=x.n[l[0]]; return '<li>'+l[3]+': '+(m?'<b class="'+(m==='y'?'g':'c')+'">'+(m==='y'?'✓ '+l[4]:'✗ '+l[5])+'</b>':'<span class="z">белгиланмаган</span>')+(t?' «'+esc(t)+'»':'')+'</li>'; }).join('')+'</ul></div>').join(''); }
+    h+='</section>'; });
+  return h; }
+/* notifications on the father's phone: on → one quiet line at the bottom of the page (oiFoot), otherwise a card on top */
+function oiPush(){
+  if(pushOn===true||pushOn===null) return '';
+  let b; if(pushOn==='no') b='<p>'+(NAT?'Хабарнома ишга тушмади, кейинроқ уриниб кўринг.':'Бу браузерда хабарнома ишламайди. iPhone\'да аввал иловани экранга ўрнатинг («Поделиться» → «На экран Домой») ва шу белги орқали очинг.')+'</p>';
+  else if(notifDenied()) b='<p>Хабарномага рухсат берилмаган. Уни телефон созламасида ёқиш керак.</p>'+(NAT?'<div class="fbtns"><button class="btn primary" type="button" data-act="nat-settings">Созламани очиш</button></div><p class="sub">Очилган ойнада «Уведомления»ни босиб, «Допуск уведомлений»ни ёқинг ва иловага қайтинг.</p>':(IN_APP?'<div class="fbtns"><a class="btn primary" href="'+esc(NOTIF_SETTINGS)+'" data-act="notif-settings">Созламани очиш</a></div>':'')+(!IN_APP||ui.pushGuide?pushGuide():''));
+  else b='<p>Онаси белгилаган заҳоти шу телефонга хабар келади. Кейинги ойнада «Рухсат бериш»ни босинг.</p><div class="fbtns"><button class="btn primary" type="button" data-act="push-on">'+ic('bell')+'Хабарномаларни ёқиш</button></div>';
+  return '<section class="fc"><h2>Хабарномалар ўчиқ</h2>'+b+(ui.pushHelp?PUSHHELP:'')+'</section>'; }
+function oiFoot(){ return '<div class="ffoot">'+(pushOn===true&&oiDada()?'<p class="sub">Хабарномалар ёқилган <button type="button" class="flink" data-act="push-off">Ўчириш</button></p>':'')+
+  (OS&&OS.r==='ona'&&OI.d&&!OI.first?'<button type="button" class="flink d" data-oi="fdel">Оилани ўчириш</button>':'')+'<a class="flink" href="privacy.html" '+(NAT?'data-act="privacy"':'target="_blank" rel="noopener"')+'>Махфийлик сиёсати</a></div>'; }
+function oiModalView(){ const m=OI.modal; if(!m) return ''; const k=m.k&&OI.d?OI.d.kids.find(x=>x.id===m.k):null, nm=k?esc(k.name):'';
+  const T={kadd:['Фарзанд қўшиш','','Қўшиш'],ren:['Исмини ўзгартириш','','Сақлаш'],kdel:[nm+' ўчирилсинми?','Унинг ҳамма белги ва изоҳлари ҳам ўчади. Қайтариб бўлмайди.','Ҳа, ўчираман'],
+    fdel:['Оила ўчирилсинми?','Ҳамма фарзандлар, белгилар, изоҳлар ва кодлар серверда ҳам ўчади. Дадасининг телефонида ҳам кўринмай қолади. Қайтариб бўлмайди.','Ҳа, ўчираман'],
+    out:['Чиқишни хоҳлайсизми?',OS&&OS.r==='ona'?'Қайта кириш учун «Она коди» керак бўлади. Уни ёзиб олганмисиз?'+(OI.d?' Кодингиз: <b>'+esc(OI.d.oc)+'</b>':''):'Қайта кириш учун оила кодини яна ёзасиз ва хабарномалар келмай қолади.','Ҳа, чиқаман']}[m.t], ed=m.t==='kadd'||m.t==='ren';
+  const no='<button class="btn" type="button" data-oi="mno">'+(ed?'Бекор қилиш':'Йўқ')+'</button>', dis=OI.busy?' disabled':'';
+  return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="oi-mh"><div class="box"><h2 id="oi-mh">'+T[0]+'</h2>'+(T[1]?'<p>'+T[1]+'</p>':'')+
+    (ed?'<form data-form="oi-kid"><div class="field" style="margin-bottom:14px"><label for="oi-kn">Фарзанднинг исми</label><input type="text" id="oi-kn" data-oif="kname" maxlength="40" autocomplete="off" value="'+esc(OI.f.kname||'')+'"></div>'+oiNote()+'<div class="row">'+no+'<button class="btn primary" type="submit"'+dis+'>'+T[2]+'</button></div></form>'
+      :oiNote()+'<div class="row">'+no+'<button class="btn '+(m.t==='out'?'primary':'danger')+'" type="button" data-oi="myes"'+dis+'>'+T[2]+'</button></div>')+'</div></div>'; }
+function oiRender(){
+  document.body.classList.remove('tab'); $('#tabs').hidden=true; $('#tside').hidden=true; $('#mode').textContent='';
+  const me=$('#me'); me.hidden=false; me.innerHTML='<span class="chip">Менинг оилам'+(OS?OS.r==='ona'?' · Она':' · Дада':'')+'</span>'+OUTBTN.replace('data-act="logout"','data-oi="out"');
+  let h='<div class="oi">';
+  if(NAT&&ui.natUpd) h+='<div class="note" role="status"><b>Илованинг янги версияси чиқди.</b> App Store\'да «Электрон кундалик»ни янгиланг.</div>';
+  if(dbError) h+='<div class="note crit" role="alert"><b>Интернетга уланиб бўлмади.</b> Уланиш қайтиши билан илова ўзи янгиланади.</div>';
+  else if(offNow) h+='<div class="note crit" role="status"><b>Интернет узилди.</b> Уланиш қайтгунча янги белгилар сақланмайди.</div>';
+  if(!OS) h+=OI.step==='new'?oiNew():OI.step==='join'?oiJoin():oiStart();
+  else if(!OI.d) h+=dbError?'':'<div class="note">Юкланмоқда…</div>';
+  else h+=OS.r==='ona'?oiMother():oiFather();
+  h+=oiFoot()+'</div>'+oiModalView();
+  /* the field or button that had the focus keeps it */
+  const app=$('#app'), a=document.activeElement, mine=a&&app.contains(a), id=mine&&a.id, q=mine&&!id&&a.dataset.oi?['oi','k','l','v'].filter(x=>a.dataset[x]!==undefined).map(x=>'[data-'+x+'="'+a.dataset[x]+'"]').join(''):'', pos=id&&a.type==='text'?a.selectionStart:null;
+  app.innerHTML=h; OI.pop='';
+  const el=id?document.getElementById(id):q?app.querySelector(q):null; if(el){ el.focus({preventScroll:true}); if(pos!==null) try{ el.setSelectionRange(pos,pos); }catch(e){} } }
+
+/* ---- actions ---- */
+function oiEnter(r){ oiUnlayer(); oiSet({t:r.token,r:r.role}); OI.step='start'; OI.f={}; OI.modal=null; ui.lrole=null; loading=true; pushOn=null; render(true); window.scrollTo(0,0); return refresh().then(()=>{ if(oiDada()) pushCheck(); }); }
+function oiSubmit(form,fd){
+  if(form==='oi-new'){ const l=[]; for(let i=0;i<OI.n;i++){ const x=(OI.f['k'+i]||'').trim(); if(x) l.push(x); }
+    if(!l.length){ OI.err='Камида битта фарзанднинг исмини ёзинг.'; render(true); return; }
+    /* the same one-time key goes with every try, so a lost answer never leaves a second family behind */
+    if(!OI.op) OI.op=Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>x.toString(16).padStart(2,'0')).join('');
+    oiCall('new',{a:'oila.new',kids:l,op:OI.op},r=>{ OI.op=''; OI.first=true; oiEnter(r); }); return; }
+  if(form==='oi-join'){ const c=(OI.f.code||'').replace(/\D/g,''); if(c.length!==6){ OI.err='Код 6 та рақамдан иборат.'; render(true); return; }
+    oiCall('join',{a:'oila.login',code:c},r=>{ OI.first=false; oiEnter(r); }); return; }
+  if(form==='oi-kid'){ const n=(OI.f.kname||'').trim(), m=OI.modal; if(!m) return; if(!n){ OI.err='Исмини ёзинг.'; render(true); return; }
+    oiCall('kid',{a:'oila.kid',name:n,kid:m.k},r=>{ OI.modal=null; oiUnlayer(); const k=OI.d.kids.find(x=>x.id===r.kid); if(k) k.name=n; else { OI.d.kids.push({id:r.kid,name:n,c:0}); OI.open=r.kid; } render(true); toast(m.k?'Исми ўзгарди.':n+' қўшилди.'); refresh(); }); } }
+function oiOut(){ const s=OS; Promise.race([(async()=>{ if(!oiDada()) return; if(NAT){ if(natTok) await pcall({a:'push.unsub',apns:natTok}); return; }
+    const reg=swOk&&await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){ await pcall({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe(); } })(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(()=>{ if(OS===s){ oiSet(null); pushOn=null; OI.modal=null; ui.lrole=null; render(true); window.scrollTo(0,0); } }); }
+document.addEventListener('click',e=>{ if(!oiOn()) return;
+  if(OI.modal&&e.target.classList.contains('modal')){ oiUnlayer(); OI.modal=null; render(true); return; }
+  const b=e.target.closest('[data-oi]'); if(!b) return; const a=b.dataset.oi, k=b.dataset.k;
+  if(a==='go') oiGo(b.dataset.v);
+  else if(a==='back'){ if(OI.lay) history.back(); else oiBack(); }
+  else if(a==='more'){ OI.n++; OI.err=''; render(true); const x=document.getElementById('oi-k'+(OI.n-1)); if(x) x.focus(); }
+  else if(a==='out'){ if(OS) oiModal({t:'out'}); else { oiUnlayer(); OI.step='start'; ui.lrole=null; render(true); } }
+  else if(a==='mno'){ oiUnlayer(); OI.modal=null; render(true); }
+  else if(a==='open'){ OI.open=OI.open===k?null:k; render(true); }
+  else if(a==='mark'){ const l=b.dataset.l, v=b.dataset.v; oiEdit(k,d=>{ if(d.m[l]===v) delete d.m[l]; else d.m[l]=v; }); OI.pop=k+l; try{ if(navigator.vibrate) navigator.vibrate(12); }catch(x){} render(true); }
+  else if(a==='save'){ const v=oiVal(k), dt=oiDate(k); if(!OD[k]){ toast(oiCount(v)?'Бу белгилар аллақачон сақланган.':'Аввал дарсларни белгиланг.'); return; }
+    if(!oiCount(v)&&!oiRow(k,dt)){ toast('Аввал камида битта дарсни белгиланг.'); return; }
+    const sent=JSON.stringify(OD[k]);
+    oiCall('save',{a:'oila.save',kid:k,date:dt,m:v.m,n:v.n},r=>{ if(r.row) OI.d.days[k+'_'+dt]=r.row; else delete OI.d.days[k+'_'+dt]; if(JSON.stringify(OD[k])===sent) delete OD[k]; oiDraft(); render(true);
+      toast(!r.phones?'Сақланди.'+(r.phones===0?' Дадасининг телефонида хабарнома ҳали ёқилмаган, лекин у иловада кўради.':''):r.sent?'Сақланди. Дадасига хабар кетди.':'Сақланди, лекин хабар етиб бормади. Дадаси иловада кўради.'); refresh(); }); }
+  else if(a==='kadd') oiModal({t:'kadd'});
+  else if(a==='ren') oiModal({t:'ren',k:k,name:(OI.d.kids.find(x=>x.id===k)||{}).name});
+  else if(a==='kdel'||a==='fdel') oiModal({t:a,k:k});
+  else if(a==='firstok'){ OI.first=false; render(true); window.scrollTo(0,0); }
+  else if(a==='copy'){ try{ navigator.clipboard.writeText(b.dataset.v==='dc'?oiMsg():OI.d.oc).then(()=>toast(b.dataset.v==='dc'?'Дада коди ва тушунтириш нусхаланди.':'Она коди нусхаланди.'),()=>toast('Нусха олинмади.')); }catch(x){ toast('Нусха олинмади.'); } }
+  else if(a==='wa'){ const L=NAT&&NAT.Plugins.AppLauncher; if(L){ e.preventDefault(); L.openUrl({url:b.href}).catch(()=>toast('WhatsApp очилмади. «Нусха олиш»ни босинг.')); } }
+  else if(a==='myes'){ const m=OI.modal; if(!m) return;
+    if(m.t==='out'){ oiUnlayer(); oiOut(); }
+    else if(m.t==='kdel') oiCall('kdel',{a:'oila.kiddel',kid:m.k},()=>{ oiUnlayer(); OI.modal=null; delete OD[m.k]; oiDraft(); OI.d.kids=OI.d.kids.filter(x=>x.id!==m.k); OI.open=undefined; render(true); toast('Ўчирилди.'); refresh(); });
+    else if(m.t==='fdel') oiCall('fdel',{a:'oila.del'},()=>{ oiUnlayer(); oiSet(null); OI.modal=null; OI.step='start'; ui.lrole=null; render(true); window.scrollTo(0,0); toast('Оила ва унинг ҳамма маълумоти ўчирилди.'); }); }
+});
+document.addEventListener('input',e=>{ const t=e.target; if(!oiOn()||!t.dataset) return;
+  if(t.dataset.oif){ if(t.dataset.oif==='code') t.value=t.value.replace(/\D/g,''); OI.f[t.dataset.oif]=t.value; }
+  else if(t.dataset.oin) oiEdit(t.dataset.k,d=>{ const v=t.value.replace(/[<>"`]/g,''); if(v) d.n[t.dataset.oin]=v; else delete d.n[t.dataset.oin]; }); });
+document.addEventListener('keydown',e=>{ if(!oiOn()||!OI.modal) return;
+  if(e.key==='Escape'){ e.preventDefault(); oiUnlayer(); OI.modal=null; render(true); }
+  else if(e.key==='Tab'){ const f=[...document.querySelectorAll('.modal button,.modal input')], i=f.indexOf(document.activeElement); if(!f.length) return;
+    if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i<0||i===f.length-1)){ e.preventDefault(); f[0].focus(); } } });
+
 /* ---------- render ---------- */
 function typing(){const a=document.activeElement;return a&&$('#app').contains(a)&&(a.tagName==='INPUT'&&a.type!=='date'||a.tagName==='TEXTAREA')}
 let skipKeep=false;
@@ -1930,6 +2220,7 @@ function render(force){
   if(LDR||LRS) return;
   if(!force&&typing()){dirty=true;return;}
   dirty=false;
+  if(oiOn()){ oiRender(); return; }
   const gids=groupIds(), as=allowedStudents();
   if(as.indexOf(ui.sid)<0) ui.sid=as[0]||null;
   const allow=auth?ALLOW[auth.role]:[];
@@ -2112,6 +2403,7 @@ document.addEventListener('click',e=>{
   else if(act==='exam'){const st=S.students[sid], v=b.dataset.v; if(st){const c=Object.assign({},st); if(v==='clear') delete c.exam; else c.exam={s:v,b:v==='prep'?(st.book||1):((st.exam&&st.exam.b)||st.book||1)}; refocus='[data-act="topen"][data-sid="'+esc(sid)+'"]'; putDoc('students',sid,c); const xv=v==='prep'?'start':v==='clear'?'cancel':v; editDay(st.gid,workDate(sid),'',d=>{const r=Object.assign({},d.rows[sid]); r.ex=xv; d.rows[sid]=r;});}}
   else if(act==='ropen'){ if(ui.open===sid) dropLayer(); else if(!ui.open) pushLayer(); ui.open=ui.open===sid?null:sid;refocus='[data-act="ropen"][data-sid="'+esc(sid)+'"]';render(true);}
   else if(act==='rf'){ui.rf=b.dataset.v;refocus='[data-act="rf"][data-v="'+ui.rf+'"]';render(true);}
+  else if(act==='lrole'&&b.dataset.v==='oila') oiGo('start');
   else if(act==='lrole'){
     if(b.dataset.v==='hujra'&&!net){auth={role:'hujra'};saveAuth();ui.role='hujra';ui.lrole=null;ui.lerr='';render(true);}
     else{ui.lrole=b.dataset.v;ui.lerr='';refocus=(b.dataset.v==='ustoz'&&net&&!MCODE)?'#lg-m':'#lg-c';render(true);}
@@ -2170,6 +2462,7 @@ document.addEventListener('touchstart',e=>{ if(e.touches.length!==1||ui.out){sw=
   sw=blocked?null:{x:t.clientX,y:t.clientY,t:Date.now()}; },{passive:true});
 document.addEventListener('touchend',e=>{ if(!sw) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y, dt=Date.now()-sw.t; sw=null;
   if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||dt>700) return;
+  if(oiOn()) return;
   if(!auth){ if(dx>0&&ui.lrole){ui.lrole=null;ui.lerr='';render(true);} return; }
   const al=ROLES.filter(r=>ALLOW[auth.role].indexOf(r)>=0&&(TAB||r!=='hisobot')), i=al.indexOf(ui.role), j=i+(dx<0?1:-1);
   if(i<0||j<0||j>=al.length) return; location.hash=al[j]; window.scrollTo(0,0); },{passive:true});
@@ -2180,6 +2473,7 @@ function submitForm(e){
   const f=e.target.closest('[data-form]'); if(!f) return; e.preventDefault();
   const fd=new FormData(f);
   if(document.activeElement) document.activeElement.blur();
+  if(/^oi-/.test(f.dataset.form)){ oiSubmit(f.dataset.form,fd); return; }
   if(f.dataset.form==='who'){ const n=String(fd.get('n')||'').trim().slice(0,40); if(!n){toast('Исмингизни ёзинг.');return;} WHO=n; ui.whoEdit=false; try{localStorage.setItem('kundalik-who',n);}catch(x){} toast('Раҳмат, '+n+'. Энди белгилашингиз мумкин.'); render(); return; }
   if(f.dataset.form==='login'||f.dataset.form==='addchild'){
     const code=String(fd.get('code')||'').trim();
@@ -2244,6 +2538,7 @@ function pushLayer(){ try{ LAYER++; history.pushState({layer:LAYER},'',location.
 function dropLayer(){ try{ if(history.state&&history.state.layer){ popSkip++; history.back(); } }catch(e){} }
 function closeOut(){ ui.out=false; render(true); const b=document.querySelector('.tside .tsout,[data-act="logout"]'); if(b) b.focus(); }
 function closeTop(){
+  if(oiOn()) return oiBack();
   if(auth&&ui.out){ closeOut(); return true; }
   if(auth&&ui.open){ ui.open=null; render(true); return true; }
   if(auth&&ui.rtile){ ui.rtile=null; render(true); return true; }
@@ -2300,7 +2595,7 @@ function connect(){
   });
 }
 function tick(){const t=bkToday(); if(t!==TODAY){ if(ui.date===TODAY) ui.date=t; TODAY=t; render(true); }}
-setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden){ tick(); if(auth&&auth.role==='ota-ona'&&pushOn!==true) pushCheck(); }});
+setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden){ tick(); if(((auth&&auth.role==='ota-ona')||oiDada())&&pushOn!==true) pushCheck(); }});
 route();
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').then(()=>{swOk=true;}).catch(()=>{});}catch(e){}}
 if(!(window.claude&&typeof window.claude.use==='function')){
@@ -2308,7 +2603,7 @@ if(!(window.claude&&typeof window.claude.use==='function')){
   net=true; mode='db'; loading=true; S={groups:{},students:{},days:{},settings:{}}; lastRev=null;
   if(auth&&!tok){auth=null;saveAuth();}
   render(true);
-  refresh().then(()=>{if(auth&&auth.role==='ota-ona') pushCheck();});
+  refresh().then(()=>{if((auth&&auth.role==='ota-ona')||oiDada()) pushCheck();});
   setInterval(()=>{if(!document.hidden) refresh();},60000);   // once a minute (owner's choice); taps and coming back to the app refresh at once
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){hiddenAt=Date.now();return;} if(hiddenAt&&Date.now()-hiddenAt>15000&&auth&&auth.role==='ustoz'){ui.syncing=true;render();} refresh(); });
   window.addEventListener('online',()=>{offNow=false; render(); refresh();});
