@@ -2607,6 +2607,7 @@ function render(force){
   if(as.indexOf(ui.sid)<0) ui.sid=as[0]||null;
   const allow=auth?ALLOW[auth.role]:[];
   if(auth&&allow.indexOf(ui.role)<0) ui.role=allow.indexOf(auth.role)>=0?auth.role:allow[0];
+  try{ history.scrollRestoration=auth&&ui.role==='hujra'?'manual':'auto'; }catch(e){}   // after a reload the browser must not jump to the middle of the rating
   document.querySelectorAll('.tabs a').forEach(a=>{a.hidden=allow.indexOf(a.dataset.role)<0;const on=a.dataset.role===ui.role;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   $('#mode').textContent=mode==='db'?'':'Намуна режими';
   $('#tabs').hidden=allow.length<2;
@@ -2950,7 +2951,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('click',e=>{ if(auth&&ui.out&&e.target.classList&&e.target.classList.contains('modal')){ dropLayer(); closeOut(); } });
 function toEga(){ if(egaTok){setTok(egaTok); auth={role:'ega'}; saveAuth(); ui.role='ega'; RT={}; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ega'; render(true); refresh();} }
-function route(){curHash=location.hash; const r=location.hash.replace('#',''); if(r==='ega'&&auth&&auth.role!=='ega'&&egaTok){ toEga(); return; } ui.role=ROLES.indexOf(r)>=0?r:(auth?auth.role:'ustoz'); if(!auth&&!ui.lrole&&['ustoz','ota-ona','hujra'].indexOf(r)>=0) ui.lrole=r;ui.del=null;ui.reset=false;render(true);}
+function route(){curHash=location.hash; const r=location.hash.replace('#',''); if(r==='ega'&&auth&&auth.role!=='ega'&&egaTok){ toEga(); return; } ui.role=ROLES.indexOf(r)>=0?r:(auth?auth.role:'ustoz'); if(!auth&&!ui.lrole&&['ustoz','ota-ona','hujra'].indexOf(r)>=0) ui.lrole=r;ui.del=null;ui.reset=false;render(true); if(ui.role==='hujra'){ window.scrollTo(0,0); requestAnimationFrame(()=>window.scrollTo(0,0)); }}   // the rating always opens at its top, also after «back»
 window.addEventListener('hashchange',route);
 
 async function seed(){
