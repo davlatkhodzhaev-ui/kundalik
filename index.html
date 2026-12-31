@@ -968,7 +968,7 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .xbtn{width:46px;height:46px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none}.xbtn .ic{width:16px;height:16px}
 /* choosing */
 .seg{display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.seg.gr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(124px,1.25fr)}
+.seg.gr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(max-content,1.25fr)}.seg.att .opt{flex-wrap:wrap;gap:2px 8px}
 .seg .opt{height:auto;min-height:52px;min-width:0;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:600 15.5px/1.15 var(--font-body);display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 2px;cursor:pointer;white-space:nowrap;overflow-wrap:normal}
 .seg .opt .ic{display:block;width:19px;height:19px}
 .seg.gr .opt{min-height:66px;flex-direction:column;gap:5px;font-size:15px}.seg.gr .opt .ic{width:22px;height:22px}
@@ -976,12 +976,11 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .seg .opt.g.on{background:var(--ok-fill);border-color:var(--ok-fill);color:#fff}.seg.gr .opt.g.on .ic{color:#fff;--gd:var(--ok-fill)}
 .seg .opt.w.on{background:#f2c230;border-color:#f2c230;color:#2b2100}.seg.gr .opt.w.on .ic{color:#2b2100}.seg .opt.w.on .ic{--gd:#2b2100}
 .seg .opt.c.on{background:var(--bad-fill);border-color:var(--bad-fill);color:#fff}.seg.gr .opt.c.on .ic{color:#fff}
-@media (max-width:374px){.seg.att .opt{gap:5px;font-size:15px}.seg.att .opt .ic{width:16px;height:16px}.seg.gr{gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 122px}.seg.gr .opt{font-size:14.5px}}
+@media (max-width:374px){.seg.att .opt{gap:2px 5px;font-size:15px}.seg.att .opt .ic{width:16px;height:16px}.seg.gr{gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content}.seg.gr .opt{padding:4px 5px}.seg.gr .opt{font-size:14.5px}}
 /* a child's screen */
 .kidv{display:flex;flex-direction:column;gap:12px}
 .kid{display:flex;align-items:center;gap:10px}
 .kid .av{width:52px;height:52px;font-size:18px;flex:none}
-.kidb{flex:1;min-width:0;display:flex;align-items:center;gap:11px;border:0;background:none;color:inherit;text-align:left;padding:0;min-height:52px;cursor:pointer;font:inherit}
 .kn{flex:1;min-width:0;display:flex;flex-direction:column}
 .kn b{font-size:19px;line-height:1.2;font-weight:600}.kn small{font-size:15px;color:var(--muted);line-height:1.3}
 .hday,.kday{border:0;background:none;color:var(--muted);font:500 15px/1.2 var(--font-body);display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;cursor:pointer}
@@ -996,14 +995,20 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .tot{border:0;background:none;color:inherit;font:inherit;text-align:right;padding:2px 0;min-height:44px;min-width:44px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;flex:none}
 button.tot{cursor:pointer}.tot span{font-size:14.5px;color:var(--muted);line-height:1.25}.tot u{text-decoration:none;font-size:17px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}.tot .ic{width:16px;height:16px;color:var(--muted)}
 .q{font-size:15px;font-weight:600;color:var(--muted)}.les>.q{display:block}
-.stp{display:flex;gap:8px}
-.stp .b{width:54px;height:56px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font-size:27px;font-weight:600;line-height:1;cursor:pointer;flex:none}.stp .b[disabled]{opacity:.35}
-.stp .v,.ft .v{flex:1;min-width:0;height:56px;border:2px solid var(--nv);border-radius:12px;background:var(--surface);color:var(--ink);font-family:var(--font-display);font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;padding:0 6px}
-.stp .v i{font:500 15px/1 var(--font-body);color:var(--muted)}.stp .v .ic{width:15px;height:15px;color:var(--muted)}
+.ft .v{flex:1;min-width:0;height:56px;border:2px solid var(--nv);border-radius:12px;background:var(--surface);color:var(--ink);font-family:var(--font-display);font-size:21px;font-weight:700;padding:0 6px}
+/* lesson numbers: handed in (green, ticked), to choose from, chosen (dark) */
+.lnr{display:flex;flex-direction:column;gap:7px}
+.ln5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.lt{min-width:0;min-height:54px;border:1.5px solid var(--ln2);border-radius:12px;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 0;cursor:pointer}
+.lt b{font-family:var(--font-display);font-size:17px;line-height:1.15;font-weight:700}.lt .ic{width:13px;height:13px;display:block}
+.lt.dn{background:var(--good-soft);border-color:var(--good-soft);color:var(--good)}.lt.on{background:var(--nv);border-color:var(--nv);color:var(--nvi)}
+.ln0{margin:0;font-size:15.5px;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.oth{border:0;border-bottom:1px solid var(--line);background:none;color:var(--muted);font:600 15.5px/1.2 var(--font-body);min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;width:100%;padding:0 8px;margin-top:-5px}.oth .ic{width:14px;height:14px}
+.rtk{display:block;font-size:15px;font-weight:600;color:var(--good);margin-top:3px}
 .addr{border:1.5px dashed var(--ln2);border-radius:12px;background:none;color:var(--ink);min-height:48px;font:600 15.5px/1.2 var(--font-body);cursor:pointer;width:100%;padding:6px 10px}.addr[disabled]{opacity:.4}
 .sel{display:flex;align-items:center;gap:10px;min-height:52px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);padding:0 14px;font:inherit;width:100%;cursor:pointer;text-align:left}.sel b{font-size:16.5px;font-weight:600}.sel>.ic{width:15px;height:15px;margin-left:auto;color:var(--muted)}
 .arn{font-size:21px;line-height:1.4;overflow-wrap:normal}.sel .arn{font-size:22px}
-.ft{display:flex;align-items:center;gap:8px}.ft .v{flex:0 1 84px;width:84px;text-align:center;min-width:62px}.ft span{font-size:15px;font-weight:600;color:var(--muted);flex:1;white-space:nowrap}
+.ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ft .v{flex:0 1 84px;width:84px;text-align:center;min-width:62px}.ft span{font-size:15px;font-weight:600;color:var(--muted);flex:1;white-space:nowrap}
 @media (max-width:374px){.ft{gap:6px}.ft .v{flex-basis:64px;font-size:19px}.ft span{font-size:14.5px}}
 .srs{border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .sr{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 2px 0 11px;border-bottom:1px solid var(--line)}.sr:last-child{border:0}
@@ -1024,14 +1029,20 @@ button.tot{cursor:pointer}.tot span{font-size:14.5px;color:var(--muted);line-hei
 .kbot{display:flex;align-items:center;gap:12px;background:var(--surface);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
 .kbot>span{font-size:16px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}.kbot .ic{width:17px;height:17px}.kbot .ok{color:var(--good)}.kbot .sv{color:var(--muted)}.kbot .er{color:var(--crit)}.kbot .mainb{flex:1;width:auto}
 body.kidon .kbot{position:fixed;left:0;right:0;bottom:0;z-index:50}
-body.kidon #app{padding-bottom:108px!important}
+body.kidon #app{padding-bottom:138px!important}
+body.kidon .kbot{flex-wrap:wrap;gap:8px 12px;padding-top:10px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+body.kidon .kbot>span{flex:1 0 100%;justify-content:center;font-size:14.5px;min-height:20px}body.kidon .kbot>span .ic{width:14px;height:14px}
+body.kidon .kbot>span.er{font-size:16px;background:var(--crit-soft);border-radius:10px;padding:5px 10px}
+.prvb{flex:0 0 auto;min-width:98px;min-height:56px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:600 15.5px/1.2 var(--font-body);padding:0 12px;cursor:pointer}.prvb[disabled]{opacity:.4;cursor:default}
+.bkb{min-height:46px;border:1.5px solid var(--ln2);border-radius:23px;background:var(--surface);color:var(--ink);font:600 16.5px/1.2 var(--font-body);display:flex;align-items:center;gap:6px;padding:0 20px 2px 12px;box-shadow:inset 0 -3px 0 var(--sh2);cursor:pointer;flex:none}.bkb .ic{width:21px;height:21px}
+body.kidon .brand,body.kidon .mode{display:none}
 body.kidon .totopw{display:none}
 body.kidon main{padding-top:14px}
 @media (max-width:620px){body.kidon .wrap{padding-left:12px;padding-right:12px}}
-body.kidon .top .wrap{flex-wrap:nowrap;min-height:58px}body.kidon .me{margin-left:auto}
-body.kidon .toast{bottom:calc(100px + env(safe-area-inset-bottom))}body.kidon .failbar{bottom:calc(94px + env(safe-area-inset-bottom))}body.kidon:has(.failbar) .toast{bottom:calc(170px + env(safe-area-inset-bottom))}body.kidon:has(.failbar) #app{padding-bottom:180px!important}
+body.kidon header.top{position:sticky}body.kidon .top .wrap{flex-wrap:nowrap;min-height:62px;padding-top:8px;padding-bottom:8px}body.kidon .top .wrap>.me{margin:0;flex:1;min-width:0;justify-content:space-between}
+body.kidon .toast{bottom:calc(128px + env(safe-area-inset-bottom))}body.kidon .failbar{bottom:calc(122px + env(safe-area-inset-bottom))}body.kidon:has(.failbar) .toast{bottom:calc(198px + env(safe-area-inset-bottom))}body.kidon:has(.failbar) #app{padding-bottom:210px!important}
 body.kidon.kb .kbot{position:static;margin:0 -12px}
-html:has(body.kidon){scroll-padding-bottom:110px}
+html:has(body.kidon){scroll-padding-top:74px;scroll-padding-bottom:138px}
 /* sheets */
 .shback{position:fixed;inset:0;z-index:60;background:rgba(13,20,48,.45)}
 .sheet{position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:calc(100dvh - 60px - env(safe-area-inset-top));background:var(--surface);color:var(--ink);border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(10,15,46,.25)}
@@ -1120,7 +1131,7 @@ body.tab .kidv{gap:14px}
 body.tab .kid{flex-wrap:wrap}body.tab .kid .kn{flex:1 1 180px}body.tab .kid .seg.att{flex:0 1 400px}
 body.tab .kid .kday{min-height:44px;margin:-8px 0 -12px;font-size:15.5px}
 @media (min-width:1001px){body.tab .lesg{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
-@media (min-width:1001px) and (max-width:1300px){body.tab .les{padding:14px 12px}body.tab .stp .b{width:48px}body.tab .seg.gr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 124px;gap:6px}}
+@media (min-width:1001px) and (max-width:1300px){body.tab .les{padding:14px 12px}body.tab .ln5{gap:5px}body.tab .seg.gr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content;gap:6px}}
 body.tab .kbot{position:sticky;bottom:12px;z-index:4;border:1px solid var(--line);border-radius:18px;padding:12px 14px;justify-content:space-between;box-shadow:0 10px 30px -18px rgba(13,20,48,.5)}body.tab .kbot .mainb{flex:0 1 280px}
 body.tab .calbox{max-width:560px}
 @media (max-width:1000px){.tw{grid-template-columns:minmax(0,1fr)}.tl2{position:static;height:46dvh;min-height:420px;border-right:0;border-bottom:1px solid var(--line)}body.tab .dscroll{max-height:none}}
@@ -1174,8 +1185,8 @@ input[type="text"],input[type="number"],input[type="date"],select{min-height:48p
 @media (max-width:620px){.panel>h2 small{font-size:14px}}
 .tbl th,.tbl td,.kring,.kring *,.rbc small,.rbc>span,.rbc,.rday small,.panel>.sub,.panel .sub,.tsum .chip,.chip.code,.person .chip.code,.person .chip,.mini>span,.mini span,.bookrow .rk,.lastday .txt small,.chart text,.chart .val{font-size:14px!important}
 textarea[data-act="dayfield"]{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;font-size:16px}
-.brand,.hday{white-space:nowrap}body.kidon .top .wrap{gap:8px}@media (max-width:374px){body.kidon .brand{font-size:14px;letter-spacing:-.03em;gap:6px;min-width:0;overflow:hidden}body.kidon .top .wrap{gap:4px;padding-left:10px;padding-right:8px}body.kidon .hday{padding-left:4px;padding-right:2px;gap:4px}}
-.wkl i.gd{border-radius:50%}.seg .opt.on{box-shadow:none}.ntx:focus{outline:0;border-color:var(--blue)}.stp .v:focus-visible,.ft .v:focus-visible{outline-offset:1px}
+.brand,.hday{white-space:nowrap}
+.wkl i.gd{border-radius:50%}.seg .opt.on{box-shadow:none}.ntx:focus{outline:0;border-color:var(--blue)}.ft .v:focus-visible{outline-offset:1px}
 .dl .ic{width:17px;height:17px;vertical-align:-3px;margin-right:6px}.nob,.pbell.off{position:relative;display:inline-block;font-style:normal;color:var(--crit)}.nob::after,.pbell.off::after{content:"";position:absolute;left:-1px;top:9px;width:20px;height:2px;background:currentColor;transform:rotate(-45deg)}.pbell .ic{width:20px;height:20px;display:block}.pbell.on{color:var(--good)}.pbell.off{opacity:1;filter:none}
 .chip.code *{font-size:14px!important}.ring text{font-size:16px!important}.ring{flex:none}.stats .ring,.stat .ring{width:74px!important;height:74px!important;min-width:74px}.stat .ring text,.stats .ring text{font-size:16.5px!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg.gr .opt.w:not(.on) .ic{color:#f2c230}:root:not([data-theme="light"]) .seg.gr .opt.g:not(.on) .ic{color:#4fd1a0;--gd:#0b1026}}.ringbox small{font-size:14px!important}
 body.tab #app>.seg2{width:auto}body.tab .lrs{right:-17px}.hero small,.hero span,.hero .chip,.ring text,.ring b,.donut text,.donut b,.jr small,.jour small{font-size:14px}
@@ -1366,7 +1377,7 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=16; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=17; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
@@ -1423,7 +1434,7 @@ async function refresh0(){
     if(!r||r.error) throw new Error('state');
     if(pendingWrites>0||q0!==wseq){scheduleRefresh();return;}
     if(r.nt) setTok(r.nt);
-    if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError, rc=reconcile(); keepText(); loading=false; ui.syncing=false; dbError=false; if(ws||wl||we||rc) render(); return; }
+    if(r.same){ lastRev=r.rev; const ws=ui.syncing, wl=loading, we=dbError, rc=reconcile(); keepText(); loading=false; ui.syncing=false; dbError=false; if(ws||wl||we||rc) render(); noteFlush(); return; }
     if(Array.isArray(r.pushOn)) PUSHON=new Set(r.pushOn);
     if(r.pushN&&typeof r.pushN==='object') PUSHN=r.pushN;
     if(newerPage(r)) return;
@@ -1437,7 +1448,7 @@ async function refresh0(){
     srv.students=Object.assign({},S.students); srv.groups=Object.assign({},S.groups);
     if(auth&&r.role!==auth.role){auth=null;setTok(null);saveAuth();ui.lrole=null;}
     if(auth&&auth.role==='ota-ona') auth.sids=r.sids||[];
-    loading=false; dbError=false; if(!same||wsy||rc) render();
+    loading=false; dbError=false; if(!same||wsy||rc) render(); noteFlush();
   }catch(e){ ui.syncing=false; if(!dbError){dbError=true;render();} clearTimeout(refT); refT=setTimeout(refresh,5000); }
 }
 function b64key(k){const pad='='.repeat((4-k.length%4)%4), raw=atob((k+pad).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(raw,c=>c.charCodeAt(0));}
@@ -1649,7 +1660,8 @@ function setQp(sid,ds,qp){ const rev=(S.students[sid]||{}).qdir==='rev'; qp=qp.s
   if(r&&r.qu) lesEdit(sid,ds,QB,c=>({g:c.g,qp:qp})); else render(true); }
 /* the parent's one notice waits for the teacher's note; it goes when he leaves the child (or by itself after 1.5 minutes) */
 const WAITN={}; function waitNote(sid,ds){ if(ds===TODAY) WAITN[sid]=ds; }
-function leaveKid(){ ui.nted=null; ui.calo=false; ui.sh=null; ui.dr={}; for(const sid in WAITN){ const ds=WAITN[sid]; delete WAITN[sid]; if(net&&ds===TODAY) sendQ=sendQ.then(()=>call({a:'mark.done',sid:sid,date:ds}).then(()=>scheduleRefresh()).catch(()=>{})); } }
+function leaveKid(){ const a=document.activeElement; if(a&&typing()) a.blur();   /* what is being written is saved first, as when another button is tapped */
+  ui.nted=null; ui.calo=false; ui.sh=null; ui.dr={}; for(const sid in WAITN){ const ds=WAITN[sid]; delete WAITN[sid]; if(net&&ds===TODAY) sendQ=sendQ.then(()=>call({a:'mark.done',sid:sid,date:ds}).then(()=>scheduleRefresh()).catch(()=>{})); } }
 function calDetail(sid,ds){ const r=rowOf(sid,ds)||{}, ex=exOn(exList(sid),ds); let h='<div class="cdet"><b>'+esc(nice(ds))+'</b>';
   if(ex) h+='<div class="chips"><span class="chip acc">'+ic('book')+'Имтиҳон: '+EXD[ex][0].toLowerCase()+'</span></div>';
   if(!(r.a||r.ar||r.qu)) return h+(ex?'':'<span class="sub">Бу куни белги қўйилмаган.</span>')+'</div>';
@@ -1830,7 +1842,7 @@ const pill=p=>'<span class="chip '+tone(p)+'">'+p+'%</span>';
 function stat(graphic,k,v,s){return '<div class="stat">'+graphic+'<div><div class="k">'+k+'</div><div class="v">'+esc(v)+'</div><div class="s">'+esc(s)+'</div></div></div>'}
 function count(cls,icon,n,label){return '<div class="count '+cls+'"><span class="bub">'+icon+'</span><div><b>'+n+'</b><span>'+label+'</span></div></div>'}
 function attSeg(sid,cur,ds){ return '<div class="seg att" role="group" aria-label="Дарсга келдими?">'+[['p','Келди','g','check'],['l','Кечикди','w','clock'],['a','Келмади','c','x']].map(o=>{ const on=cur===o[0]; return '<button type="button" class="opt '+o[2]+(on?' on':'')+'" aria-pressed="'+on+'" data-act="mark" data-sid="'+esc(sid)+'" data-date="'+ds+'" data-f="a" data-v="'+o[0]+'">'+ic(o[3])+o[1]+'</button>'; }).join('')+'</div>'; }
-function grSeg(sid,bn,cur,ds){ return '<div class="q">Қандай топширди?</div><div class="seg gr" role="group" aria-label="Қандай топширди?">'+[['y','g'],['h','w'],['n','c']].map(o=>{ const on=cur===o[0]; return '<button type="button" class="opt '+o[1]+(on?' on':'')+'" aria-pressed="'+on+'" data-act="gr" data-sid="'+esc(sid)+'" data-date="'+ds+'" data-b="'+bn+'" data-v="'+o[0]+'">'+ic(gic(o[0]))+LES[o[0]][0]+'</button>'; }).join('')+'</div>'; }
+function grSeg(sid,bn,cur,ds,ask,sub){ ask=ask||'Қандай топширди?'; return '<div class="q">'+ask+(sub?'<small class="rtk">'+sub+'</small>':'')+'</div><div class="seg gr" role="group" aria-label="'+ask+'">'+[['y','g'],['h','w'],['n','c']].map(o=>{ const on=cur===o[0]; return '<button type="button" class="opt '+o[1]+(on?' on':'')+'" aria-pressed="'+on+'" data-act="gr" data-sid="'+esc(sid)+'" data-date="'+ds+'" data-b="'+bn+'" data-v="'+o[0]+'">'+ic(gic(o[0]))+LES[o[0]][0]+'</button>'; }).join('')+'</div>'; }
 /* an absent day is not marked "not handed in" by itself (reports count it so anyway). When "absent" is changed to
    "came", a "not handed in" that was filled in by itself earlier is taken away; one a teacher tapped has a count */
 /* under a day: whether the parent got the message */
@@ -1868,18 +1880,36 @@ function groupTable(gid,admin){
 /* ---------- teacher ---------- */
 /* ready words for a note: the button is short, the note gets the whole sentence */
 const PHR=[['Қайта ўқисин','Қайта ўқисин.'],['Талаффузи','Талаффузи устида ишласин.'],['Ҳаракатлари','Ҳаракатларга эътибор берсин.']];
-function noteBlock(s,ds,k,r){ const f='iz'+k, v=r[f]||'', ed=ui.nted===s+'|'+ds+'|'+k, at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-k="'+k+'"';
+/* a note written without internet stays in its field and is saved when the internet is back */
+const NDR={}; function noteFlush(){ if(dbError||navigator.onLine===false) return; for(const k in NDR){ const v=NDR[k], q=k.split('|'), a=document.activeElement; if(a&&a.id==='nt-'+q[2]) continue; delete NDR[k]; saveNote(q[0],q[1],q[2],v.trim().replace(/\s+/g,' ').slice(0,200)); } }
+function noteBlock(s,ds,k,r){ const f='iz'+k, dk=s+'|'+ds+'|'+k, dr=NDR[dk], v=dr!==undefined?dr:r[f]||'', ed=dr!==undefined||ui.nted===dk, at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-k="'+k+'"';
   return (ed?'<label class="srh" for="nt-'+k+'">Изоҳ</label><textarea class="ntx" id="nt-'+k+'" rows="3" maxlength="200" enterkeyhint="done" data-act="izoh"'+at+' placeholder="Фақат шу боланинг ота-онаси ва устозлар кўради">'+esc(v)+'</textarea>'
     :'<button type="button" class="nt'+(v?'':' e')+'" data-act="nted"'+at+'>'+ic('note')+'<span>'+(v?esc(v):'Изоҳ ёзиш')+'</span></button>')+
     (ed||(!v&&r[k])?'<div class="phr">'+PHR.map((p,i)=>'<button type="button" data-act="phr"'+at+' data-v="'+i+'" aria-label="Изоҳга қўшиш: '+p[1]+'">'+p[0]+'</button>').join('')+'</div>':''); }
 /* at the first opening after the change the teacher confirms where the child is, once */
 function askTot(s,st,bn){ if(!st.tot||!st.tot[bn]||!st.tot[bn].ok){ const q=bn===QB?qpos(st):null; return '<div class="askt" role="group"><b>'+(q?'Ҳозир '+sura(q.sura)+', '+q.line+'-қатор, тўғрими?':'Жами '+totOf(st,bn)+' дарс, тўғрими?')+'</b><div><button type="button" class="btn small" data-act="totok" data-sid="'+esc(s)+'" data-b="'+bn+'">Ҳа, тўғри</button><button type="button" class="btn small" data-act="toted" data-sid="'+esc(s)+'" data-b="'+bn+'">'+ic('pen')+'Тузатиш</button></div></div>'; } return ''; }
-function lesCard(s,ds,bn,r,last){ const st=S.students[s], l=lesDef(s,ds,bn), max=maxOf(bn), tot=totOf(st,bn), at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-b="'+bn+'"', fin=(slotOf(st,bn)===2?st.fin2:st.fin1)===bn;
+/* lessons handed in without the mark of this day: today's grade moves the total, but the rows of numbers stay where they were */
+function totBase(sid,ds,bn){ const st=S.students[sid], tot=totOf(st,bn), g=gOf(rowOf(sid,ds),st,bn), r=rowOf(sid,ds), b=(st.tot||{})[bn]; if(!g||g.g!=='y'||!g.f||tot!==g.f+g.n-1||!b||!r.rt||!(r.rt[bn]>b.t)) return tot;
+  let n=b.n; for(const id in S.days){ const d=S.days[id], x=d&&!d.teacher&&d.date!==ds&&d.rows&&d.rows[sid]; if(x&&x.a!=='a'&&x.bg&&x.bg[bn]==='y'&&x.rt&&x.rt[bn]>b.t) n=Math.max(n,x.af[bn]+x.ab[bn]-1); } return Math.min(tot,n); }
+/* the two rows: [the last five handed in], [the five to choose from]; a number far away brings its own neighbours */
+function lesRows(sid,ds,bn,l){ const base=totBase(sid,ds,bn), max=maxOf(bn)||998, g0=Math.max(1,base-4), a=l.f, z=l.f+l.n-1, seq=(x,y)=>Array.from({length:Math.max(0,y-x+1)},(_,i)=>x+i);
+  let lo=base+1; const out=x=>(x<g0||x>base)&&(x<base+1||x>base+5);
+  if(out(a)||out(z)){ const w=l.n>=5?a:a-Math.floor((5-l.n)/2); lo=a>base?Math.max(base+1,Math.min(w,max-4)):a<g0?Math.max(1,Math.min(w,g0-5)):base+1; }
+  const hi=lo<=base?Math.min(lo+4,g0-1):Math.min(max,lo+4); return {base:base,done:seq(g0,base),next:seq(lo,hi)}; }
+const lesQ=l=>(l.n===1?l.f+'-дарсни':l.n===2?l.f+', '+(l.f+1)+'-дарсни':rng(l.f,l.f+l.n-1)+'-дарсларни')+' қандай топширди?';
+/* a tap on a number: a neighbour joins, the end one goes away, another one is taken alone; handed-in and new lessons do not join by a tap */
+function tapLes(sid,ds,bn,n){ const l=lesDef(sid,ds,bn), a=l.f, z=l.f+l.n-1, base=totBase(sid,ds,bn), same=(n<=base)===(a<=base)&&(n<=base)===(z<=base);
+  if(n===a&&l.n>1) setLes(sid,ds,bn,a+1,l.n-1); else if(n===z&&l.n>1) setLes(sid,ds,bn,a,l.n-1); else if(n===a&&l.n===1) return;
+  else if(same&&n===a-1) setLes(sid,ds,bn,n,l.n+1); else if(same&&n===z+1) setLes(sid,ds,bn,a,l.n+1); else setLes(sid,ds,bn,n,1); }
+function lesCard(s,ds,bn,r,last){ const st=S.students[s], l=lesDef(s,ds,bn), max=maxOf(bn), tot=totOf(st,bn), at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-b="'+bn+'"', fin=(slotOf(st,bn)===2?st.fin2:st.fin1)===bn, R=lesRows(s,ds,bn,l), z=l.f+l.n-1,
+    tile=n=>{ const on=n>=l.f&&n<=z, dn=n<=R.base; return '<button type="button" class="lt'+(on?' on':dn?' dn':'')+'" data-act="lnum"'+at+' data-n="'+n+'" aria-pressed="'+on+'" aria-label="'+n+'-дарс'+(dn?', топширилган':'')+'">'+(dn?ic('check'):'')+'<b>'+n+'</b></button>'; },
+    re=l.f<=R.base&&(!l.g||ds===TODAY)?rng(l.f,Math.min(z,R.base))+'-дарс қайта топшириляпти':'';
   return '<section class="les"><div class="lh">'+ic('book')+'<div class="t"><b>'+esc(bname(bn))+'</b><small>Араб тили</small></div><button type="button" class="tot" data-act="toted"'+at+' aria-label="Жами '+tot+' дарс, тузатиш"><span>Жами</span><u>'+tot+(max?' / '+max:'')+ic('pen')+'</u></button></div>'+askTot(s,st,bn)+
     (fin?'<div class="finrow"><b>Китоб тугади 🎉</b>'+(st.exam?'':'<button type="button" class="btn small" data-act="exam" data-sid="'+esc(s)+'" data-v="prep">Имтиҳонга тайёрлаш</button>')+'</div>':'')+
-    '<div class="q">Қайси дарсни топширяпти?</div><div class="stp"><button type="button" class="b" data-act="lstep"'+at+' data-v="-1" aria-label="Олдинги дарс"'+(l.f<=1?' disabled':'')+'>−</button><button type="button" class="v" data-act="shl"'+at+' aria-label="'+rng(l.f,l.f+l.n-1)+'-дарс, рўйхатдан танлаш">'+rng(l.f,l.f+l.n-1)+' <i>дарс</i>'+ic('down')+'</button><button type="button" class="b" data-act="lstep"'+at+' data-v="1" aria-label="Кейинги дарс"'+(max&&l.f+l.n-1>=max?' disabled':'')+'>+</button></div>'+
-    '<button type="button" class="addr" data-act="lmore"'+at+(max&&l.f+l.n-1>=max?' disabled':'')+'>＋ Яна дарс</button>'+
-    (l.again?'<p class="hint">Ўтган сафар шу дарс чала қолган ёки топширилмаган.</p>':'')+grSeg(s,bn,l.g,ds)+
+    '<div class="lnr"><div class="q" id="lt-'+bn+'">Топширган</div>'+(R.done.length?'<div class="ln5" role="group" aria-labelledby="lt-'+bn+'">'+R.done.map(tile).join('')+'</div>':'<p class="ln0">Ҳали дарс топширмаган</p>')+'</div>'+
+    (R.next.length?'<div class="lnr"><div class="q" id="ln-'+bn+'">'+(ds===TODAY?'Бугун қайси дарс?':'Шу куни қайси дарс?')+'</div><div class="ln5" role="group" aria-labelledby="ln-'+bn+'">'+R.next.map(tile).join('')+'</div></div>':'')+
+    '<button type="button" class="oth" data-act="shl"'+at+'>Бошқа дарс'+ic('r')+'</button>'+
+    (l.again?'<p class="hint">Ўтган сафар шу дарс чала қолган ёки топширилмаган.</p>':'')+grSeg(s,bn,l.g,ds,lesQ(l),re)+
     (l.g==='h'?'<p class="hint">Чала бўлса, шу дарс кейинги сафар яна сўралади, жами ҳисоб силжимайди.</p>':'')+(last?noteBlock(s,ds,'ar',r):'')+'</section>'; }
 function quCard(s,ds,r){ const st=S.students[s], d=qDef(s,ds), qp=d.qp, q=qpos(st), one=qp.length===1?qp[0]:null, at=' data-sid="'+esc(s)+'" data-date="'+ds+'"';
   const inp=(i,lab)=>'<input class="v" type="text" inputmode="numeric" maxlength="3" enterkeyhint="done" id="ql-'+i+'" data-act="qln"'+at+' data-i="'+i+'" value="'+one[i]+'" aria-label="'+lab+'">';
@@ -1893,14 +1923,15 @@ let ORD=null; function ordIds(fresh){ const all=[].concat.apply([],groupIds().ma
 const dayShort=ds=>{ const d=parse(ds); return (ds===TODAY?'Бугун':DOW[d.getDay()])+', '+d.getDate()+'-'+MON[d.getMonth()].slice(0,3); };
 function kidView(s){ const st=S.students[s], ds=workDate(s), r=rowOf(s,ds)||{}, L=TAB?tabIds():ordIds(), i=L.indexOf(s), sj=subjOf(st), ab=arBooks(st);
   const nm='<b>'+esc(st.name)+'</b>', top=TAB?'<div class="kid">'+avatar(st.name,'',st)+'<div class="kn">'+nm+'<button type="button" class="kday" data-act="calo" data-sid="'+esc(s)+'" aria-expanded="'+!!ui.calo+'">'+DOW[parse(ds).getDay()]+', '+parse(ds).getDate()+'-'+MON[parse(ds).getMonth()]+ic('down')+'</button></div>'+attSeg(s,r.a,ds)+'</div>'
-    :'<div class="kid"><button type="button" class="navb" data-act="knav" data-v="-1" aria-label="Олдинги бола"'+(i<=0?' disabled':'')+'>'+ic('l')+'</button><button type="button" class="kidb" data-act="klist" aria-label="'+esc(st.name)+'. Рўйхатга қайтиш">'+avatar(st.name,'',st)+'<span class="kn">'+nm+'<small>'+(i+1)+'-бола, жами '+L.length+' та</small></span></button><button type="button" class="navb" data-act="knav" data-v="1" aria-label="Кейинги бола"'+(i>=L.length-1?' disabled':'')+'>'+ic('r')+'</button></div>';
+    :'<div class="kid">'+avatar(st.name,'',st)+'<div class="kn">'+nm+'<small>'+(i+1)+'-бола, жами '+L.length+' та</small></div></div>';
   let h='<div class="kidv">'+(WHO&&!ui.whoEdit?'':whoPanel())+top+(ui.calo?'<div class="calbox">'+calBlock(s,3,'t')+'</div>':'')+
     (ds!==TODAY?'<div class="pastd"><b>Белгиланаётган кун: '+esc(nice(ds))+'</b><button type="button" class="btn small" data-act="calnow">Бугун</button></div>':'')+(TAB?'':attSeg(s,r.a,ds))+(st.exam?'<div class="chips">'+examChip(st)+'</div>':'');
   h+=r.a==='a'?'<section class="les"><p class="empty">Келмаган кунга дарс белгиланмайди. Кейинги дарсда шу жойидан давом этади.</p></section>'
     :'<div class="lesg">'+(sj.indexOf('ar')>=0?ab.map((x,j)=>lesCard(s,ds,x[1],r,j===ab.length-1)).join(''):'')+(sj.indexOf('qu')>=0?quCard(s,ds,r):'')+'</div>';
   h+='<div class="kinf">'+(r.by||r.at?'<div class="dl sub">Белгилади: '+esc(r.by||'номаълум')+(r.at?', '+esc(hhmm(r.at)):'')+'</div>':'')+(ds===TODAY||r.nt?pushLine(s,r):'')+(r.ex?'<button type="button" class="btn small" data-act="cex" data-sid="'+esc(s)+'" data-date="'+ds+'">'+ic('x')+'Имтиҳон белгисини ўчириш</button>':'')+'</div>'+
     '<button type="button" class="morebtn" data-act="tmore" data-sid="'+esc(s)+'" aria-expanded="'+(ui.more===s)+'">'+ic(ui.more===s?'down':'r')+'Қўшимча: китоб, имтиҳон, код, расм</button>'+(ui.more===s?'<section class="les dextra">'+(TAB?groupDayFields(st.gid):'')+tParts(s).extra(0)+'</section>':'');
-  return h+'<div class="kbot"><span class="'+(pendingWrites?'sv':saveFail?'er':'ok')+'" role="status">'+(pendingWrites?'Сақланмоқда…':saveFail?'Сақланмади!':ic('check')+'Сақланди')+'</span><button type="button" class="mainb" data-act="knav" data-v="next">Кейинги бола'+ic('r')+'</button></div></div>'; }
+  const sv='<span class="'+(pendingWrites?'sv':saveFail?'er':'ok')+'" role="status">'+(pendingWrites?'Сақланмоқда…':saveFail?'Сақланмади!':ic('check')+'Сақланди')+'</span>', nx='<button type="button" class="mainb" data-act="knav" data-v="next">Кейинги бола'+ic('r')+'</button>';
+  return h+'<div class="kbot">'+(TAB?sv+nx:'<button type="button" class="prvb" data-act="knav" data-v="-1" aria-label="Олдинги бола"'+(i<=0?' disabled':'')+'>Олдинги</button>'+(i>=L.length-1?'<button type="button" class="mainb" data-act="klist">Рўйхатга қайтиш</button>':nx)+sv)+'</div></div>'; }
 /* ---------- sheets over the screen: lesson number, suras, correcting the total ---------- */
 function sheetView(){ const x=ui.sh; if(!x||!S.students[x.sid]) return ''; const st=S.students[x.sid]; let t='',p='',b='',f='';
   if(x.t==='les'){ const tot=totOf(st,x.bn), max=maxOf(x.bn), top=max||Math.max(tot+30,x.b+12), c=(st.tot||{})[x.bn]||{}, last=prevHalf(x.sid,x.bn);
@@ -2620,7 +2651,8 @@ function render(force){
   me.innerHTML=auth?(egaTok&&auth.role!=='ega'?'<button type="button" class="btn small" data-act="toega">← Мадрасалар</button>':'')+'<span class="chip">'+RNAME[auth.role]+(auth.teacher?' · '+esc(auth.teacher):'')+(S.madrasa&&auth.role!=='ega'?' · '+esc(S.madrasa.name):'')+'</span>'+OUTBTN:'';
   /* phone: with a child open the header has only the day; tapping it opens the calendar */
   const kidOn=!TAB&&!!auth&&ui.role==='ustoz'&&(ui.ptab||'mark')==='mark'&&!!ui.topen&&!!S.students[ui.topen]; document.body.classList.toggle('kidon',kidOn); if(ui.sh&&!(auth&&ui.role==='ustoz')) ui.sh=null; document.body.classList.toggle('shon',!!ui.sh);
-  if(kidOn){ $('#tabs').hidden=true; me.innerHTML='<button type="button" class="hday" data-act="calo" data-sid="'+esc(ui.topen)+'" aria-expanded="'+!!ui.calo+'">'+dayShort(workDate(ui.topen))+ic('down')+'</button>'; }
+  if(kidOn&&!(history.state&&history.state.layer)&&!popSkip&&!popWait) pushLayer();   // a child opened again after a restart: «back» must lead to the list, not out
+  if(kidOn){ $('#tabs').hidden=true; me.innerHTML='<button type="button" class="bkb" data-act="klist" aria-label="Рўйхатга қайтиш">'+ic('l')+'Рўйхат</button><button type="button" class="hday" data-act="calo" data-sid="'+esc(ui.topen)+'" aria-expanded="'+!!ui.calo+'">'+dayShort(workDate(ui.topen))+ic('down')+'</button>'; }
   if(auth&&ROLES.indexOf(location.hash.slice(1))>=0&&location.hash!=='#'+ui.role){ try{ history.replaceState(history.state,'','#'+ui.role); curHash=location.hash; }catch(e){} }
   try{ sessionStorage.setItem('kundalik-ui',JSON.stringify({ptab:ui.ptab||null,topen:ui.topen||null,open:ui.open||null})); }catch(e){}
   const tabOn=TAB&&!!auth, side=$('#tside'); document.body.classList.toggle('tab',tabOn); side.hidden=!tabOn;
@@ -2707,15 +2739,14 @@ document.addEventListener('click',e=>{
   /* no internet: nothing is marked on the screen that could not be stored */
   if(act==='retryfail'){ if(dbError||navigator.onLine===false){toast('Интернет ҳали йўқ. Уланиш қайтгач яна босинг.');return;} const q=FAILQ.filter(x=>x.a==='day.put'||!applied(x)); FAILQ=[]; saveFail=false; if(!q.length){toast('Текширилди: серверда сақланган экан.');render(true);return;} toast('Қайта юборилмоқда…'); q.forEach(x=>send(x)); return; }
   if(net&&(dbError||navigator.onLine===false)&&act==='del-yes'){ui.del=null;render(true);}
-  if(net&&(dbError||navigator.onLine===false)&&/^(mark|gr|lstep|lmore|qdel|shok|phr|totok|totsave|cex|exam|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast(/^(mark|gr)$/.test(act)?'Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.':'Интернет йўқ — ҳозир сақланмайди.');return;}
-  if(ui.syncing&&/^(mark|gr|lstep|lmore|qdel|shok|phr|totok|totsave)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
+  if(net&&(dbError||navigator.onLine===false)&&/^(mark|gr|lnum|qdel|shok|phr|totok|totsave|cex|exam|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast(/^(mark|gr)$/.test(act)?'Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.':'Интернет йўқ — ҳозир сақланмайди.');return;}
+  if(ui.syncing&&/^(mark|gr|lnum|qdel|shok|phr|totok|totsave)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
   if(!WHO&&auth&&auth.role==='ustoz'&&/^(mark|gr|phr|nted|totok|toted)$/.test(act)){ toast('Аввал тепада исмингизни ёзинг — ҳар белгида ким қўйгани сақланади.'); window.scrollTo(0,0); const w=document.getElementById('who-n'); if(w) w.focus(); return; }
   const ds=b.dataset.date, bk=Number(b.dataset.b)||0;
   if(act==='mark'){ const v=b.dataset.v, mst=S.students[sid]; if(!mst) return; const rf=refocus='[data-act="mark"][data-sid="'+esc(sid)+'"][data-v="'+v+'"]', wdm=ds||workDate(sid);
     editDay(mst.gid,wdm,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.a===v) delete r.a; else r.a=v; delete r.seen; d.rows[sid]=r;}); waitNote(sid,wdm); refocus=rf; render(true); }
   else if(act==='gr'){ if(bk===QB&&!qDef(sid,ds).qp.length){toast('Аввал сурани танланг.');return;} refocus='[data-act="gr"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; setGrade(sid,ds,bk,b.dataset.v); }
-  else if(act==='lstep'){ const l=lesDef(sid,ds,bk); refocus='[data-act="lstep"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; setLes(sid,ds,bk,l.f+Number(b.dataset.v),l.n); }
-  else if(act==='lmore'){ const l=lesDef(sid,ds,bk); refocus='[data-act="lmore"][data-b="'+bk+'"]'; setLes(sid,ds,bk,l.f,l.n+1); }
+  else if(act==='lnum'){ const n=Number(b.dataset.n); refocus='[data-act="lnum"][data-b="'+bk+'"][data-n="'+n+'"]'; tapLes(sid,ds,bk,n); }
   else if(act==='shl'){ const l=lesDef(sid,ds,bk); openSheet({t:'les',sid:sid,ds:ds,bn:bk,a:l.f,b:l.f+l.n-1}); }
   else if(act==='shn'){ const x=ui.sh, n=Number(b.dataset.n); if(!x) return; if(x.one&&n!==x.a){ const lo=Math.min(x.a,n), hi=Math.max(x.a,n); x.a=lo; x.b=Math.min(hi,lo+98); x.one=false; } else { x.a=x.b=n; x.one=true; } refocus='[data-act="shn"][data-n="'+n+'"]'; render(true); }
   else if(act==='shq'){ openSheet({t:'sur',sid:sid,ds:ds,qp:clone(qDef(sid,ds).qp),q:''}); }
@@ -2738,7 +2769,7 @@ document.addEventListener('click',e=>{
   else if(act==='knav'){ const L=TAB?tabIds():ordIds(), i=L.indexOf(ui.topen), n=i+(b.dataset.v==='-1'?-1:1); if(n<0) return;
     leaveKid(); ui.cal=null; ui.more=null; ui.del=null; if(n>=L.length){ toast('Рўйхат тугади.'); if(!TAB){ ui.topen=null; dropLayer(); } render(true); window.scrollTo(0,0); return; }
     ui.topen=L[n]; refocus='[data-act="knav"][data-v="'+b.dataset.v+'"]'; render(true); window.scrollTo(0,0); if(TAB){ const r=document.querySelector('.drow.sel'), sc=document.querySelector('.dscroll'); if(r&&sc&&(r.offsetTop<sc.scrollTop+sc.offsetTop||r.offsetTop+r.offsetHeight>sc.scrollTop+sc.offsetTop+sc.clientHeight)) sc.scrollTop=r.offsetTop-sc.offsetTop-80; } }
-  else if(act==='klist'){ const was=ui.topen; leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; dropLayer(); refocus='[data-act="topen"][data-sid="'+esc(was)+'"]'; render(true); const x=document.activeElement; if(x&&x.dataset&&x.dataset.act==='topen') x.scrollIntoView({block:'center'}); }
+  else if(act==='klist'){ toList(); dropLayer(); }
   else if(act==='calo'){ ui.calo=!ui.calo; refocus='[data-act="calo"]'; render(true); if(ui.calo&&!TAB) window.scrollTo(0,0); }
   else if(act==='calnow'){ ui.cal=null; ui.date=TODAY; ui.nted=null; render(true); }
   else if(act==='mon'&&!b.dataset.mid){ ui.mon=b.dataset.v; ui.open=null; refocus='[data-act="mon"][aria-label="'+(b.getAttribute('aria-label')||'')+'"]'; render(true); if(!b.getAttribute('aria-label')) window.scrollTo(0,0); }
@@ -2819,8 +2850,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target, act=t.dataset&&t.dataset.act; if(!act) return;
   if(act==='izoh'||act==='qln'||act==='shrn'){ const sid=t.dataset.sid, ds=t.dataset.date, i=Number(t.dataset.i);
-    if(act!=='shrn'&&net&&(dbError||navigator.onLine===false)){toast('Интернет йўқ — ҳозир сақланмайди. Ёзганингиз жойида турибди.');return;}
-    if(act==='izoh') quiet(()=>{ const v=t.value.trim().replace(/\s+/g,' ').slice(0,200); saveNote(sid,ds,t.dataset.k,v); ui.nted=null; });
+    if(act!=='shrn'&&net&&(dbError||navigator.onLine===false)){ if(act==='izoh') NDR[sid+'|'+ds+'|'+t.dataset.k]=t.value; toast('Интернет йўқ — ҳозир сақланмайди. Ёзганингиз жойида турибди.');return;}
+    if(act==='izoh') quiet(()=>{ delete NDR[sid+'|'+ds+'|'+t.dataset.k]; const v=t.value.trim().replace(/\s+/g,' ').slice(0,200); saveNote(sid,ds,t.dataset.k,v); ui.nted=null; });
     else { const x=ui.sh, qp=act==='qln'?clone(qDef(sid,ds).qp):x&&x.qp, q=act==='qln'?qp[0]:qp&&qp.find(y=>y[0]===Number(t.dataset.n)); if(!q) return; const mx=QL[q[0]-1], v=Math.max(1,Math.min(mx,Number(t.value.replace(/\D/g,''))||1)); q[i]=v; if(q[1]>q[2]) q[3-i]=v; quiet(()=>{ if(act==='qln') setQp(sid,ds,qp); }); }
     return; }
   if(net&&(dbError||navigator.onLine===false)&&/^(sphoto|scode|sqdir|sbook|snoad)$/.test(act)){toast('Интернет йўқ — ҳозир сақланмайди.');render(true);return;}
@@ -2845,20 +2876,21 @@ function famRestore(code,sid){ let f=null; try{f=JSON.parse(localStorage.getItem
 function doLogout(){FAILQ=[]; GOODJ=null; saveFail=false; 
   /* 5-савол: a parent with several children signs out; the phone remembers the family (its sign-in, not a code), so signing in again with one of these children's codes brings all of them back */
   try{ if(auth&&auth.role==='ota-ona'&&tok&&(auth.sids||[]).length>1) localStorage.setItem('kundalik-fam',JSON.stringify({t:tok,s:auth.sids})); }catch(e){}
-  const fin=()=>{auth=null;RT={};ORD=null;ui.sh=null;ui.dr={};setTok(null);setEgaTok(null);PH={};try{localStorage.removeItem('kundalik-ph');}catch(e){}S={groups:{},students:{},days:{},settings:{}};MADS=null;newMad=null;lastSig='';lastRev=null;pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
+  const fin=()=>{for(const k in NDR) delete NDR[k]; auth=null;RT={};ORD=null;ui.sh=null;ui.dr={};setTok(null);setEgaTok(null);PH={};try{localStorage.removeItem('kundalik-ph');}catch(e){}S={groups:{},students:{},days:{},settings:{}};MADS=null;newMad=null;lastSig='';lastRev=null;pushOn=null;saveAuth();ui.out=false;ui.lrole=null;ui.lerr='';render(true);};
   if(net&&auth&&auth.role==='ota-ona'&&NAT&&natTok){ Promise.race([call({a:'push.unsub',apns:natTok}),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
   else if(net&&auth&&auth.role==='ota-ona'&&swOk){ Promise.race([(async()=>{const reg=await navigator.serviceWorker.getRegistration(), sub=reg&&await reg.pushManager.getSubscription(); if(sub){await call({a:'push.unsub',endpoint:sub.endpoint}); await sub.unsubscribe();}})(),new Promise(r=>setTimeout(r,3000))]).catch(()=>{}).then(fin); }
   else fin();
 }
 /* swipe left / right to move between sections */
-let sw=null;
-document.addEventListener('touchstart',e=>{ if(e.touches.length!==1||ui.out||ui.sh||document.body.classList.contains('kidon')){sw=null;return;} const t=e.touches[0]; let n=e.target, blocked=false;
+let sw=null; document.addEventListener('touchcancel',()=>{ sw=null; },{passive:true});
+document.addEventListener('touchstart',e=>{ if(e.touches.length!==1||ui.out||ui.sh||document.querySelector('.modal,.privm')){sw=null;return;} const t=e.touches[0], kid=document.body.classList.contains('kidon'); let n=e.target, blocked=false;
   while(n&&n!==document.body){ if(n.tagName==='INPUT'||n.tagName==='SELECT'||n.tagName==='TEXTAREA'||(n.scrollWidth>n.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))){blocked=true;break;} n=n.parentNode; }
-  const EDGE=28, w=window.innerWidth; if(t.clientX<EDGE||t.clientX>w-EDGE) blocked=true;
+  const EDGE=28, w=window.innerWidth; if((t.clientX<EDGE&&!(kid&&NAT))||t.clientX>w-EDGE) blocked=true;
   sw=blocked?null:{x:t.clientX,y:t.clientY,t:Date.now()}; },{passive:true});
 document.addEventListener('touchend',e=>{ if(!sw) return; const t=e.changedTouches[0], dx=t.clientX-sw.x, dy=t.clientY-sw.y, dt=Date.now()-sw.t; sw=null;
   if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||dt>700) return;
   if(oiOn()) return;
+  if(document.body.classList.contains('kidon')){ if(dx>0){ toList(); dropLayer(); } return; }   // with a child open: left to right = the list, right to left nothing
   if(!auth){ if(dx>0&&ui.lrole){ui.lrole=null;ui.lerr='';render(true);} return; }
   const al=ROLES.filter(r=>ALLOW[auth.role].indexOf(r)>=0&&(TAB||r!=='hisobot')), i=al.indexOf(ui.role), j=i+(dx<0?1:-1);
   if(i<0||j<0||j>=al.length) return; location.hash=al[j]; window.scrollTo(0,0); },{passive:true});
@@ -2870,7 +2902,7 @@ if(window.visualViewport){ const v=window.visualViewport, B=document.body; let w
 /* «↑» only on a page clearly longer than the screen (its own height without the space at the end is what counts) */
 { let ph=0; const f=()=>{ document.getElementById('totop').hidden=ph<window.innerHeight+400; };
   if(window.ResizeObserver) new ResizeObserver(e=>{ ph=e[0].contentRect.height; f(); }).observe($('#app')); window.addEventListener('resize',f); }
-document.addEventListener('focusout',()=>{setTimeout(()=>{if(dirty) render();},0)});
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(dirty) render(); noteFlush();},0)});
 function submitForm(e){
   const f=e.target.closest('[data-form]'); if(!f) return; e.preventDefault();
   const fd=new FormData(f);
@@ -2936,8 +2968,14 @@ function privOpen(){ if(document.getElementById('privm')) return; const d=docume
   document.body.appendChild(d); c.focus(); }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('privm')){ e.preventDefault(); privClose(); } });
 let LAYER=(history.state&&history.state.layer)||0, popSkip=0;
-function pushLayer(){ try{ LAYER++; history.pushState({layer:LAYER},'',location.href); }catch(e){} }
-function dropLayer(){ try{ if(history.state&&history.state.layer){ popSkip++; history.back(); } }catch(e){} }
+/* a step back is not done at once: a layer opened meanwhile waits for it, otherwise the phone's next «back» would do nothing */
+let popWait=0; function pushLayer(){ if(popSkip>0){ popWait++; return; } try{ LAYER++; history.pushState({layer:LAYER},'',location.href); }catch(e){} }
+function dropLayer(){ if(popWait>0){ popWait--; return; } try{ if(history.state&&history.state.layer){ popSkip++; history.back(); } }catch(e){} }
+/* phone: from a child to the list, at the place of that child; the browser puts back its own scroll after a step back, so the place is set once more */
+let BKT=0; function toList(){ const was=ui.topen; if(!was) return; leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; ui.del=null; refocus='[data-act="topen"][data-sid="'+esc(was)+'"]'; render(true);
+  const y0=ui.lsy||0, put=first=>{ if(ui.topen||TAB) return; const x=document.querySelector('[data-act="topen"][data-sid="'+esc(was)+'"]'); if(first) window.scrollTo(0,y0); if(!x) return; const q=x.getBoundingClientRect(); if(q.top<70||q.bottom>window.innerHeight-90) x.scrollIntoView({block:'center'}); };
+  put(true); const y=window.scrollY; clearTimeout(BKT); BKT=setTimeout(()=>{ if(!ui.topen&&!TAB&&Math.abs(window.scrollY-y)>4&&Date.now()-LSCR>150) window.scrollTo(0,y); put(false); },90); }
+let LSCR=0; ['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{ LSCR=Date.now(); },{passive:true}));
 function closeOut(){ ui.out=false; render(true); const b=document.querySelector('.tside .tsout,[data-act="logout"]'); if(b) b.focus(); }
 function closeTop(){
   if(oiOn()) return oiBack();
@@ -2945,12 +2983,12 @@ function closeTop(){
   if(ui.sh){ ui.sh=null; render(true); return true; }
   if(auth&&ui.open){ ui.open=null; render(true); return true; }
   if(auth&&ui.rtile){ ui.rtile=null; render(true); return true; }
-  if(auth&&!TAB&&ui.role==='ustoz'&&(ui.ptab||'mark')==='mark'&&ui.topen){ leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; render(true); window.scrollTo(0,ui.lsy||0); return true; }
+  if(auth&&!TAB&&ui.role==='ustoz'&&(ui.ptab||'mark')==='mark'&&ui.topen){ toList(); return true; }
   if(auth&&!TAB&&ui.role==='ustoz'&&ui.ptab&&ui.ptab!=='mark'){ ui.ptab='mark'; render(true); window.scrollTo(0,0); return true; }
   return false;
 }
 let curHash=location.hash;
-window.addEventListener('popstate',e=>{ const n=(e.state&&e.state.layer)||0; if(location.hash!==curHash){ curHash=location.hash; LAYER=n; return; } if(n<LAYER){ LAYER=n; if(popSkip>0){popSkip--;return;} closeTop(); } else LAYER=n; });
+window.addEventListener('popstate',e=>{ const n=(e.state&&e.state.layer)||0; if(location.hash!==curHash){ curHash=location.hash; LAYER=n; popSkip=0; popWait=0; return; } if(n<LAYER){ LAYER=n; if(popSkip>0){popSkip--; if(!popSkip) while(popWait>0){ popWait--; pushLayer(); } return;} closeTop(); } else LAYER=n; });
 /* the sign-out window: Escape and a tap outside close it; the keyboard stays inside it while it is open */
 document.addEventListener('keydown',e=>{
   if(!(auth&&ui.out)) return;
