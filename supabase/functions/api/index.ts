@@ -147,7 +147,7 @@ async function bumpRev(m: string): Promise<[string | null, string]> {
   return [null, nv];          // could not tell what came before: the phone reads everything again, as before
 }
 /* the day row as "state" gives it to a teacher (same fields left out) */
-function teacherRow(x: any) { if (!x) return null; const { sid: _s, date: _d, nk: _n, pa: _p, pn: _w, ops: _o, ...row } = x; return row; }
+function teacherRow(x: any) { if (!x) return null; const { sid: _s, date: _d, nk: _n, tl: _t, pa: _p, pn: _w, ops: _o, ...row } = x; return row; }
 function phash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 
 // the newest app version: pages still running an older one reload themselves
@@ -240,7 +240,7 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 // text shown on other people's screens: the app escapes it anyway, this keeps markup characters out of storage too
 const clean = (v: unknown, max = 200) => str(String(v ?? "").replace(/[<>"`\u0000-\u001f]/g, ""), max);
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-function pubStudent(st: any) { const { code: _c, parent: _p, tot: _t, noad: _n, ...r } = st; return r; }
+function pubStudent(st: any) { const { code: _c, parent: _p, tot: _t, noad: _n, stay: _s, pb: _b, ...r } = st; return r; }
 async function freeCode(m: string, want?: string, except?: string) {
   if (want) {
     if (!/^\d{4,6}$/.test(want)) return null;
@@ -275,9 +275,9 @@ async function state(p: any, m: string, md: any) {
     if (from && m.date < from) continue;
     const did = s.gid + "_" + m.date;
     if (!days[did]) days[did] = { gid: s.gid, date: m.date, topic: "", hw: "", rows: {} };
-    const { sid: _s, date: _d, nk: _n, pa: _p, pn: _w, ops: _o, ...row } = m;
+    const { sid: _s, date: _d, nk: _n, tl: _t, pa: _p, pn: _w, ops: _o, ...row } = m;
     // a teacher's note reaches only that child's parents and the teachers
-    if (!priv) { delete row.by; delete row.at; delete row.nt; delete row.rt; delete row.v; if (!own.has(m.sid)) { delete row.seen; delete row.izar; delete row.izqu; } }
+    if (!priv) { delete row.by; delete row.at; delete row.nt; delete row.rt; delete row.v; delete row.dn; if (!own.has(m.sid)) { delete row.seen; delete row.izar; delete row.izqu; } }
     days[did].rows[m.sid] = row;
   }
   return { groups, students: st, days, settings, madrasa: priv ? { name: md.name, code: md.code, teacher: md.teacher } : { name: md.name } };
@@ -470,20 +470,81 @@ async function flushPending(m: string) {
 }
 /* what the parent is told about, in short: the notice goes out once for each such state */
 const sigOf = (r: any, st: any) => { const sj = subjectsOf(st); return r.a === "a" ? "a" : r.a && sj.every((k) => r[k]) ? r.a + sj.map((k) => r[k]).join("") : ""; };
+/* Days marked on page 18 and later («Тайёр»): dn = 0 while the child is not finished, or the time «Тайёр» was pressed.
+   tl = what the parent has been told already, piece by piece: a, qu, and every Arabic book by its number (ar on days
+   without books). Only pieces that are new or changed are told, so no grade goes out twice. */
+const byPiece = (r: any) => r.dn !== undefined || !!r.tl;
+const marked = (r: any) => !!(r && (r.a || r.ar || r.qu));
+function piecesOf(r: any): Record<string, string> {
+  if (r.a === "a") return {};
+  const o: Record<string, string> = {};
+  if (r.bg) for (const b in r.bg) o[b] = r.bg[b]; else if (r.ar) o.ar = r.ar;
+  if (r.qu) o.qu = r.qu;
+  return o;
+}
+function toldOf(r: any, st: any): Record<string, string> {
+  if (r.tl) return r.tl;
+  if (!r.nk) return {};
+  // told by the way before this one (nk = attendance and one letter for each subject)
+  const o: Record<string, string> = { a: r.nk[0] }, p = piecesOf(r);
+  subjectsOf(st).forEach((k, i) => { const g = r.nk[i + 1]; if (g) for (const u in p) if ((u === "qu") === (k === "qu")) o[u] = r[k] === g ? p[u] : g; });
+  return o;
+}
+/* what is still to be told: { a: attendance changed, p: pieces, was: the parent was told something about it before } */
+function newsOf(r: any, st: any) {
+  const t = toldOf(r, st), p = piecesOf(r), l = Object.keys(p).filter((u) => t[u] !== p[u]);
+  const aNew = !!r.a && t.a !== r.a;
+  if (!(r.a && (r.a === "a" ? aNew : l.length || (t.a && aNew)))) return null;
+  return { a: aNew, p: l, chg: !aNew && l.every((u) => !!t[u]), tl: { ...t, a: r.a, ...p } };
+}
 /* the waiting notice of one day: whoever takes the "waiting" mark off the row sends it, so it never goes out twice */
 async function sendWaiting(m: string, id: string) {
   const cur = await get(C(m, "marks"), id); if (!cur || !cur.pn) return;
-  const st = await get(C(m, "students"), cur.sid); let row: any = null, sig = "";
+  const st = await get(C(m, "students"), cur.sid); let row: any = null, sig = "", news: any = null;
   await upd(C(m, "marks"), id, (x) => {
-    row = null; if (!x || !x.pn) return undefined;
-    delete x.pn; sig = st ? sigOf(x, st) : "";
-    if (sig && sig !== x.nk && x.date === todayBishkek()) row = x;
+    row = null; news = null; if (!x || !x.pn) return undefined;
+    delete x.pn; sig = st ? sigOf(x, st) : ""; if (!sig || x.date !== todayBishkek()) return x;
+    if (byPiece(x)) { news = newsOf(x, st); if (news) { row = JSON.parse(JSON.stringify(x)); x.tl = news.tl; } }
+    else if (sig !== x.nk) row = x;
     return x;
   });
   if (!row) return;
+  if (news) { await tell(m, id, row, news); await bumpRev(m); return; }
   try { await notify(m, row.sid, row, sig); }
   catch (e) { console.error("notify", e); await upd(C(m, "marks"), id, (x) => x ? { ...x, pn: Date.now() } : undefined); await addPending(m, id); }
   await bumpRev(m);
+}
+/* send what was just taken for telling (tl is already written on the day, so another phone does not send it too);
+   when sending breaks down, tl goes back to what it was and the notice waits again */
+async function tell(m: string, id: string, row: any, news: any) {
+  try { return await notify(m, row.sid, row, undefined, news); }
+  catch (e) {
+    console.error("notify", e);
+    await upd(C(m, "marks"), id, (x) => { if (!x) return undefined; if (JSON.stringify(x.tl) === JSON.stringify(news.tl)) { if (row.tl) x.tl = row.tl; else delete x.tl; } x.pn = Date.now(); return x; });
+    await addPending(m, id); return null;
+  }
+}
+/* «Тайёр»: the child is finished for this day. Grades put so far are told at once, without waiting for the other subject */
+async function finish(m: string, b: any): Promise<any> {
+  const id = b.sid + "_" + b.date, st = await get(C(m, "students"), b.sid); if (!st) return { error: "bad" };
+  let row: any = null, news: any = null, empty = false;
+  await upd(C(m, "marks"), id, (x) => {
+    row = news = null; empty = !marked(x); if (empty) return undefined;
+    if (!x.a) x.a = "p";
+    x.dn = Date.now(); delete x.pn; const by = clean(b.by, 40); if (by) x.by = by;
+    if (x.date === todayBishkek()) { news = newsOf(x, st); if (news) { row = JSON.parse(JSON.stringify(x)); x.tl = news.tl; } }
+    return x;
+  });
+  if (empty) return { error: "empty" };
+  let will = false; const rvx = await bumpRev(m);
+  if (news) {
+    will = Object.values(await all(C(m, "push"))).some((s: any) => (s.sids || []).includes(b.sid));
+    // the phone gets its answer after 1.5 seconds at the latest; a slow push service goes on in the background
+    const job = tell(m, id, row, news).then(() => bumpRev(m)), er = (globalThis as any).EdgeRuntime;
+    if (er && er.waitUntil) { er.waitUntil(job.catch(() => {})); await Promise.race([job.catch(() => {}), new Promise((ok) => setTimeout(ok, 1500))]); return { ok: true, will, row: teacherRow(await get(C(m, "marks"), id)) }; }
+    await job; return { ok: true, will, row: teacherRow(await get(C(m, "marks"), id)) };
+  }
+  return { ok: true, will, rv: rvx, gid: st.gid, row: teacherRow(await get(C(m, "marks"), id)) };
 }
 /* send the waiting notice once its time is up, even if no phone asks the server in the meantime */
 function laterFlush(m: string, ms = WAIT_MS) {
@@ -531,22 +592,25 @@ async function pushOne(m: string, id: string, s: any, title: string, body: strin
 }
 /* the lesson, the grade and the teacher's note, for a day marked on the new page */
 const GW: Record<string, string> = { y: "яхши", h: "чала", n: "топширолмади" };
-function lessonText(r: any, k: string, names: (bn: number) => string) {
+function lessonText(r: any, k: string, names: (bn: number) => string, only?: string[]) {
   const nt = r["iz" + k] ? ` Изоҳ: «${r["iz" + k]}».` : "";
-  if (k === "ar") return " " + (r.bg ? Object.keys(r.bg).map((b) => { const f = r.af[b], to = f + r.ab[b] - 1; return `${names(Number(b))}: ${f === to ? f : f + "–" + to}-дарс, ${GW[r.bg[b]]}.`; }).join(" ") : `Араб тили: ${GW[r.ar]}.`) + nt;
+  if (k === "ar") return " " + (r.bg ? Object.keys(r.bg).filter((b) => !only || only.includes(b)).map((b) => { const f = r.af[b], to = f + r.ab[b] - 1; return `${names(Number(b))}: ${f === to ? f : f + "–" + to}-дарс, ${GW[r.bg[b]]}.`; }).join(" ") : `Араб тили: ${GW[r.ar]}.`) + nt;
   const q = r.qp || [], one = q.length === 1 ? q[0] : null;
   const what = one ? `${one[0]}-сура${one[1] === 1 && one[2] === QL[one[0] - 1] ? "" : `, ${one[1] === one[2] ? one[1] : one[1] + "–" + one[2]}-қатор`}, ` : q.length ? `${q.length} та сура (${q.length < 4 ? q.map((x: number[]) => x[0]).join(", ") : q[0][0] + "–" + q[q.length - 1][0]}), ` : "";
   return ` Қуръон: ${what}${GW[r.qu]}.${nt}`;
 }
 /* nk = the "already told" mark: stored only after the notices went out, so a failure is retried by the next mark */
-async function notify(m: string, sid: string, row: any, nk?: string) {
+async function notify(m: string, sid: string, row: any, nk?: string, news?: any) {
   const st = await get(C(m, "students"), sid); if (!st) return;
   const k = await keys(), bl = ((await get(C(m, "settings"), "books")) || {}).list || [], names = (bn: number) => (bl[bn - 1] && bl[bn - 1].name) || (BOOKS[bn - 1] || ["Китоб"])[0];
   // owner 2026-12-22: a phone that follows one child gets «Фарзандингиз» (no name on the lock screen);
   // a phone that follows two or more children still gets the name, so the parent knows which child it is
-  const text = (who: string) => row.a === "a"
+  const les = (k: string, only?: string[]) => row.v === 2 ? lessonText(row, k, names, only) : ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`;
+  const text = (who: string) => news && row.a !== "a"
+    ? (news.a ? `${who} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` : `${who}нинг ${news.chg ? "баҳоси ўзгарди" : "бугунги дарси"}.`) + (news.p.some((u: string) => u !== "qu") ? les("ar", news.p) : "") + (news.p.includes("qu") ? les("qu") : "")
+    : row.a === "a"
     ? `${who} бугун дарсга келмади.`
-    : `${who} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => row.v === 2 ? lessonText(row, k, names) : ` ${k === "ar" ? "Араб тили" : "Қуръон"}: ${row[k] === "y" ? "топширди" : "топширмади"}.`).join("");
+    : `${who} дарсга ${row.a === "l" ? "кечикиб келди" : "келди"}.` + subjectsOf(st).map((k) => les(k)).join("");
   const subs = await all(C(m, "push"));
   let sent = 0, failed = 0;
   const mine = Object.entries(subs).filter(([, s]) => (s.sids || []).includes(sid));
@@ -574,9 +638,12 @@ function monthRows(ym: string, students: Record<string, any>, marks: any[]) {
   for (const r of marks) if (r && students[r.sid] && r.date.slice(0, 7) <= ym) (by[r.sid] = by[r.sid] || []).push(r);
   const rows = Object.keys(students).map((sid) => {
     const st = students[sid], sj = subjectsOf(st), l = (by[sid] || []).sort((a, b) => a.date < b.date ? -1 : 1);
-    let sum = 0, n = 0, g = 0, les = 0, ds = 0, came = 0, all = 0, ex = "";
+    let sum = 0, n = 0, g = 0, les = 0, ds = 0, came = 0, all = 0; const ex: Record<string, string> = {};
     for (const r of l) {
-      const free = r.ex ? r.ex === "start" : ex === "start" || ex === "fail" || ex === "refail"; if (r.ex) ex = r.ex;
+      // an exam is on: from "start" until it is passed, each book by itself (older days do not say the book: "?")
+      const now: Record<string, string> = r.exb || (r.ex ? { "?": r.ex } : {}); if (r.exb) delete ex["?"];
+      const free = Object.keys({ ...ex, ...now }).some((k) => now[k] ? now[k] === "start" : ex[k] === "start" || ex[k] === "fail" || ex[k] === "refail");
+      Object.assign(ex, now);
       if (r.date.slice(0, 7) !== ym) continue;
       if (r.a) { all++; if (r.a !== "a") came++; }
       if (r.a === "a") { if (!free) { n += sj.length; ds += sj.length; } continue; }
@@ -962,26 +1029,31 @@ async function oila(a: string, b: any, ip: string): Promise<any> {
 }
 
 // ---------- a day's mark ----------
+const EXS = ["start", "pass", "fail", "repass", "refail", "cancel"];
 async function mark(m: string, b: any): Promise<any> {
   if (!isId(b.sid) || !isDate(b.date) || !b.patch || typeof b.patch !== "object") return { error: "bad" };
   const [st, maxOf] = await Promise.all([get(C(m, "students"), b.sid), maxes(m)]); if (!st) return { error: "bad" };
   const id = b.sid + "_" + b.date, now2 = b.v === 2, patch = b.patch;
+  const dn2 = b.dn === 1, soft: string[] = Array.isArray(b.soft) ? b.soft : [];        // dn: the page has «Тайёр» (18 and later)
   const op = typeof b.op === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(b.op) ? b.op : "";
   const les = ["ar", "arn", "arx", "ab", "af", "bg", "qu", "qun", "qux", "qs", "ql", "qp"].some((f) => f in patch);
-  let r: any = null, was: any = null, send = false, later = false, sig = "", again = false;
+  let r: any = null, was: any = null, send = false, later = false, sig = "", again = false, news: any = null;
   for (let attempt = 0; ; attempt++) {
     const cur = await getV(C(m, "marks"), id); was = cur.d;
     r = { ...(was || {}), sid: b.sid, date: b.date };
     // sent twice because the first answer was lost: it is already in, only the answer is given again
     if (op && Array.isArray(r.ops) && r.ops.includes(op)) { again = true; break; }
-    const wasA = r.a;
+    const wasA = r.a, wasFull = !!was && subjectsOf(st).every((k) => was[k]), keep = new Set<string>();
     // the phone says what it saw before the tap; if another teacher changed it meanwhile, nothing is written
     if (b.prev && typeof b.prev === "object") for (const f of Object.keys(b.prev).slice(0, 16)) {
       const x = b.prev[f] === undefined ? null : b.prev[f], now = r[f] === undefined ? null : r[f];
-      if (JSON.stringify(x) !== JSON.stringify(now)) return { error: "stale" };
+      if (JSON.stringify(x) === JSON.stringify(now)) continue;
+      // «Келди» that came by itself with a grade gives way to what another teacher put («Кечикди»), only not to «Келмади»
+      if (f === "a" && soft.includes("a") && now && now !== "a") { keep.add(f); continue; }
+      return { error: "stale" };
     }
     const ok: Record<string, string[]> = { a: ["p", "l", "a"], ...(now2 ? { qu: GR } : { ar: ["y", "n"], qu: ["y", "n"] }) };
-    for (const f of Object.keys(ok)) if (f in patch) { if (ok[f].includes(patch[f])) r[f] = patch[f]; else delete r[f]; }
+    for (const f of Object.keys(ok)) if (f in patch && !keep.has(f)) { if (ok[f].includes(patch[f])) r[f] = patch[f]; else delete r[f]; }
     if (!now2) {
       // how many lessons were handed in / not handed in that day, per subject; lessons per book (book number -> count)
       for (const f of ["arn", "qun", "arx", "qux"]) if (f in patch) { const n = int(patch[f]); if (n >= 1 && n <= 99) r[f] = n; else delete r[f]; }
@@ -993,24 +1065,36 @@ async function mark(m: string, b: any): Promise<any> {
     // the teacher's note of a subject, for this child's parents and the teachers only
     for (const f of ["izar", "izqu"]) if (f in patch) { const v = clean(patch[f], 200); if (v) r[f] = v; else delete r[f]; }
     // exam step recorded on the day it happened
-    if ("ex" in patch) { if (["start", "pass", "fail", "repass", "refail", "cancel"].includes(patch.ex)) r.ex = patch.ex; else delete r.ex; }
+    if ("ex" in patch) { if (EXS.includes(patch.ex)) r.ex = patch.ex; else { delete r.ex; delete r.exb; } }
+    // … and of which book: every book's exam goes on by itself. An older page does not say the book
+    if (r.ex && ("exb" in patch || "ex" in patch)) {
+      const o: Record<string, string> = {}; const src = patch.exb && typeof patch.exb === "object" ? patch.exb : { ...(r.exb || {}), [(patch.ex !== "start" && st.exam && st.exam.b) || st.book || 1]: patch.ex };
+      for (const k of Object.keys(src).slice(0, 6)) if (/^\d{1,2}$/.test(k) && int(k) >= 1 && int(k) <= QB && EXS.includes(src[k])) o[k] = src[k];
+      if (Object.keys(o).length) r.exb = o; else delete r.exb;
+    }
     // an absent day is not stored as "not handed in" (the reports count it so anyway). When the day is changed from
     // "absent" to "came", the "not handed in" that older pages filled in by themselves is taken away; the ones a
     // teacher tapped carry a count (arx / qux) and stay
     if (wasA === "a" && r.a !== "a") for (const k of ["ar", "qu"]) if (r[k] === "n" && !r[k + "x"]) delete r[k];
+    // «Тайёр»: a day marked here for the first time is not finished yet; one that was complete before «Тайёр» existed stays so
+    if (!marked(r)) delete r.dn;
+    else if (dn2) { if (r.dn === undefined) r.dn = wasFull && wasA !== "a" ? Date.now() : 0; }
+    else if (r.dn === 0) delete r.dn;
     delete r.seen;
     if (op) r.ops = [...(Array.isArray(r.ops) ? r.ops : []), op].slice(-20);
     // who marked it and when (the name the phone was given once; the code stays shared)
     const by = clean(b.by, 40); if (by) r.by = by; r.at = new Date().toISOString();
     // the parent is told once the day is complete: attendance plus each subject the student actually has
     sig = sigOf(r, st);
-    send = !!sig && sig !== r.nk && b.date === todayBishkek();
+    news = byPiece(r) ? newsOf(r, st) : null;
+    send = !!sig && b.date === todayBishkek() && (byPiece(r) ? !!news : sig !== r.nk);
     later = false; delete r.pa;
     // "absent" can wait 2 minutes, so a wrong tap that is corrected meanwhile never reaches the parent
     if (send && sig === "a" && ABSENT_WAIT) { send = false; later = true; r.pa = Date.now(); }
     // from the new page the lessons wait for the note, see NOTE_MS
     else if (send && sig !== "a" && now2) { send = false; later = true; r.pn = Date.now(); }
-    else { delete r.pn; if (sig && !send) r.nk = sig; }      // when a notice goes out, nk is stored after it was sent
+    else { delete r.pn; if (sig && !send && !byPiece(r)) r.nk = sig; }      // when a notice goes out, nk is stored after it was sent
+    const row0 = send && news ? JSON.parse(JSON.stringify(r)) : null; if (row0) { r.tl = news.tl; news = { ...news, row: row0 }; }
     // stored only if no other phone wrote this day meanwhile; otherwise read again and redo (the "prev" check above
     // then tells whether the other phone changed what this phone saw)
     if (await cas(C(m, "marks"), id, r, cur.v)) break;
@@ -1021,7 +1105,8 @@ async function mark(m: string, b: any): Promise<any> {
   const moved = les ? await place(m, b.sid, (x, mx) => { if (!again) undoOld(x, was, r, mx); return x; }) : null;
   const rvx = await bumpRev(m);
   // a notification problem must never make the mark itself fail
-  if (send) { try { await notify(m, b.sid, r, sig); } catch (e) { console.error("notify", e); } }
+  if (send && news) await tell(m, id, news.row, news);
+  else if (send) { try { await notify(m, b.sid, r, sig); } catch (e) { console.error("notify", e); } }
   if (later) laterFlush(m, r.pn ? NOTE_MS : WAIT_MS);
   // the day row as it is now (with the notice result), so the phone that marked can show it without reading everything
   const fin = await get(C(m, "marks"), id);
@@ -1197,6 +1282,7 @@ async function handle(b: any, ip: string) {
   }
   if (a === "mark.done") {                    // the teacher went on to the next child: the waiting notice goes out now
     if (!isId(b.sid) || !isDate(b.date)) return { error: "bad" };
+    if (b.fin === 1) return await finish(m, b);      // «Тайёр» (page 18); an older page only says that it went on
     const id = b.sid + "_" + b.date; await sendWaiting(m, id);
     return { ok: true, row: teacherRow(await get(C(m, "marks"), id)) };
   }
@@ -1231,7 +1317,7 @@ async function handle(b: any, ip: string) {
     const d = b.data && typeof b.data === "object" ? b.data : {};
     const isNew = !b.sid; const sid = isNew ? rid("s") : b.sid;
     if (!isId(sid)) return { error: "bad" };
-    const old = isNew ? null : await get(C(m, "students"), sid);
+    const sv = isNew ? { d: null, v: null } : await getV(C(m, "students"), sid), old = sv.d;
     if (!isNew && !old) return { error: "bad" };
     const st: any = { ...(old || {}) };
     if ("name" in d) st.name = clean(d.name, 80);
@@ -1264,7 +1350,22 @@ async function handle(b: any, ip: string) {
       }
       setPlace(st, marks, await maxes(m));
     }
-    if ("exam" in d) { if (d.exam && ["prep", "pass", "fail", "repass", "refail"].includes(d.exam.s)) st.exam = { s: d.exam.s, b: Math.floor(Number(d.exam.b)) || 1 }; else delete st.exam; }
+    // exams = every book's own exam: { s step, p being prepared since, n times failed, d day of this step }.
+    // exam = the last one touched, as older pages know it
+    if ("exam" in d) {
+      const x: Record<string, any> = st.exams ? { ...st.exams } : st.exam ? { [st.exam.b || 1]: { s: st.exam.s, ...(st.exam.s === "fail" ? { n: 1 } : st.exam.s === "refail" ? { n: 2 } : {}) } } : {};
+      if (d.exam && ["prep", "pass", "fail", "repass", "refail"].includes(d.exam.s)) {
+        const bn = Math.floor(Number(d.exam.b)) || 1, s = d.exam.s, day = isDate(d.exam.d) ? d.exam.d : todayBishkek(), o = s === "prep" ? null : x[bn], p = s === "prep" ? day : o && o.p, n = ((o && o.n) || 0) + (s === "fail" || s === "refail" ? 1 : 0);
+        x[bn] = { s, ...(p ? { p } : {}), ...(n ? { n } : {}), d: day }; st.exam = { s, b: bn };
+      } else {
+        const bn = Math.floor(Number(d.examb)) || (st.exam && st.exam.b) || 0; delete x[bn];
+        if (st.exam && st.exam.b === bn) { const k = Object.keys(x).sort((a, c) => String(x[c].d || "") < String(x[a].d || "") ? -1 : 1)[0]; if (k) st.exam = { s: x[k].s, b: Number(k) }; else delete st.exam; }
+      }
+      if (Object.keys(x).length) st.exams = x; else delete st.exams;
+    }
+    // «ҳозирча шу китобда қолади»: the question about the next book is not asked again; pb = the book before a new one
+    if (d.stay && typeof d.stay === "object") { const o = { ...(st.stay || {}) }, k = int(d.stay.b); if (d.stay.on === true && k >= 1 && k <= QB) o[k] = true; else delete o[k]; if (Object.keys(o).length) st.stay = o; else delete st.stay; }
+    if (d.pb && typeof d.pb === "object") { const n = int(d.pb.n), k = int(d.pb.b); if (n >= 1 && n <= QB && k >= 1 && k <= QB && n !== k) st.pb = { ...(st.pb || {}), [n]: k }; }
     // only a real picture (JPEG, PNG or WebP as base64), nothing else
     if ("photo" in d) { if (typeof d.photo === "string" && d.photo.length < 60000 && PHOTO.test(d.photo)) st.photo = d.photo; else delete st.photo; }
     if ("noad" in d) { if (d.noad === true) st.noad = true; else delete st.noad; }
@@ -1278,7 +1379,8 @@ async function handle(b: any, ip: string) {
       if (error && error.code === "23505") { const x = await get("pcode", st.code); if (!x || x.m !== m || x.sid !== sid) return { error: "codeTaken" }; }
       else if (error) throw error;
     }
-    await put(C(m, "students"), sid, st);
+    // another phone (a mark, or another change of this child) wrote meanwhile: read again and do it again
+    if (!(await cas(C(m, "students"), sid, st, sv.v))) { const n = (Number(b._n) || 0) + 1; if (n > 5) return { error: "stale" }; return await handle({ ...b, _n: n }, ip); }
     // the mark was changed after a month was closed: the card on top of the rating follows it
     if (!!st.noad !== !!(old && old.noad)) {
       const kids = await all(C(m, "students")), kept = await all(C(m, "oylik"));

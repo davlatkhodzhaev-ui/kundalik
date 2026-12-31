@@ -944,9 +944,9 @@ html:has(.pnav){scroll-padding-bottom:96px}
 /* ---------- page 15: marking by lesson number, grades, the month's rating; one set of icons and buttons ----------
    Round buttons do something (one navy one on a screen, the others white with a line); square ones choose.
    Red is only for warnings and «топширолмади». Every target is at least 44 x 44, every text at least 14. */
-:root{--muted:#596180;--line:#dde1ec;--bg:#f1f2f7;--nv:#141d4d;--nvi:#fff;--nv2:#0a0f2e;--gd:#c7922e;--ln2:#bfc5d6;--sh2:#e3e6ef;--warnt:#5c4300;--warns:#fcf1cc;--good-soft:#dcf1e7;--crit-soft:#f9e1e5;--sel:#e6e9f6}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#a6aecb;--line:#29325a;--bg:#080c1b;--nv:#dfe4ff;--nvi:#0e1433;--nv2:#8f9bd8;--gd:#e2bf6c;--ln2:#48538a;--sh2:#0a0f24;--warnt:#f7d774;--warns:#372c0c;--good-soft:#0f3327;--crit-soft:#431a23;--sel:#1f2852}}
-:root[data-theme="dark"]{--muted:#a6aecb;--line:#29325a;--bg:#080c1b;--nv:#dfe4ff;--nvi:#0e1433;--nv2:#8f9bd8;--gd:#e2bf6c;--ln2:#48538a;--sh2:#0a0f24;--warnt:#f7d774;--warns:#372c0c;--good-soft:#0f3327;--crit-soft:#431a23;--sel:#1f2852}
+:root{--muted:#596180;--line:#dde1ec;--bg:#f1f2f7;--nv:#141d4d;--nvi:#fff;--nv2:#0a0f2e;--gd:#c7922e;--ln2:#bfc5d6;--sh2:#e3e6ef;--warnt:#5c4300;--warns:#fcf1cc;--gbg:#f6ecd3;--gtx:#4a3a12;--good-soft:#dcf1e7;--crit-soft:#f9e1e5;--sel:#e6e9f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#a6aecb;--line:#29325a;--bg:#080c1b;--nv:#dfe4ff;--nvi:#0e1433;--nv2:#8f9bd8;--gd:#e2bf6c;--ln2:#48538a;--sh2:#0a0f24;--warnt:#f7d774;--warns:#372c0c;--gbg:#372c0c;--gtx:#e9d9ae;--good-soft:#0f3327;--crit-soft:#431a23;--sel:#1f2852}}
+:root[data-theme="dark"]{--muted:#a6aecb;--line:#29325a;--bg:#080c1b;--nv:#dfe4ff;--nvi:#0e1433;--nv2:#8f9bd8;--gd:#e2bf6c;--ln2:#48538a;--sh2:#0a0f24;--warnt:#f7d774;--warns:#372c0c;--gbg:#372c0c;--gtx:#e9d9ae;--good-soft:#0f3327;--crit-soft:#431a23;--sel:#1f2852}
 .ic.ik{stroke:none;stroke-width:0;width:22px;height:22px}
 [hidden]{display:none!important}
 /* buttons */
@@ -976,7 +976,7 @@ html:has(.pnav){scroll-padding-bottom:96px}
 .seg .opt.g.on{background:var(--ok-fill);border-color:var(--ok-fill);color:#fff}.seg.gr .opt.g.on .ic{color:#fff;--gd:var(--ok-fill)}
 .seg .opt.w.on{background:#f2c230;border-color:#f2c230;color:#2b2100}.seg.gr .opt.w.on .ic{color:#2b2100}.seg .opt.w.on .ic{--gd:#2b2100}
 .seg .opt.c.on{background:var(--bad-fill);border-color:var(--bad-fill);color:#fff}.seg.gr .opt.c.on .ic{color:#fff}
-@media (max-width:374px){.seg.att .opt{gap:2px 5px;font-size:15px}.seg.att .opt .ic{width:16px;height:16px}.seg.gr{gap:6px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content}.seg.gr .opt{padding:4px 5px}.seg.gr .opt{font-size:14.5px}}
+@media (max-width:374px){.seg.att .opt{gap:2px 5px;font-size:15px}.seg.att .opt .ic{width:16px;height:16px}.seg.gr{gap:6px;display:flex;flex-wrap:wrap}.seg.gr .opt{padding:4px 5px;flex:1 1 27%;min-width:min-content}.seg.gr .opt{font-size:14.5px}}
 /* a child's screen */
 .kidv{display:flex;flex-direction:column;gap:12px}
 .kid{display:flex;align-items:center;gap:10px}
@@ -1043,6 +1043,23 @@ body.kidon header.top{position:sticky}body.kidon .top .wrap{flex-wrap:nowrap;min
 body.kidon .toast{bottom:calc(128px + env(safe-area-inset-bottom))}body.kidon .failbar{bottom:calc(122px + env(safe-area-inset-bottom))}body.kidon:has(.failbar) .toast{bottom:calc(198px + env(safe-area-inset-bottom))}body.kidon:has(.failbar) #app{padding-bottom:210px!important}
 body.kidon.kb .kbot{position:static;margin:0 -12px}
 html:has(body.kidon){scroll-padding-top:74px;scroll-padding-bottom:138px}
+/* page 18: «Тайёр», and the way from book to book */
+.kbot .mainb.s,.les .mainb.s{background:var(--surface);color:var(--good);border:1.5px solid var(--ln2);box-shadow:inset 0 -3px 0 var(--sh2)}.kbot .mainb.s .ic{color:var(--ink)}
+body.kidon .kbot>span{justify-content:flex-start;font-size:15px;white-space:normal}body.kidon .kbot>span.er{font-size:16px}body.kidon .kbot>span:empty,.kbot>span:empty{display:none}
+.nob.ok{color:inherit}.nob.ok::after{display:none}.path{display:flex;flex-direction:column;gap:12px;min-width:0}.path .q{margin:0 0 -4px}.toast{width:max-content}.stp3{display:flex;gap:6px;margin:0;padding:0;list-style:none}.stp3 li{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--muted);border-top:5px solid var(--line);padding-top:7px;line-height:1.2}.stp3 .d{border-color:var(--ok-fill);color:var(--good)}.stp3 .n{border-color:var(--nv);color:var(--ink)}
+.fin{background:var(--gbg);border-radius:14px;padding:14px}.fin b{font-size:19px;font-weight:600;display:block;line-height:1.25}.fin span{font-size:15.5px;line-height:1.4;color:var(--gtx);display:block;margin-top:4px}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.two2 button{min-height:56px;border-radius:14px;border:1.5px solid var(--ln2);background:var(--surface);color:var(--ink);font:600 16px/1.2 var(--font-body);padding:6px 8px;cursor:pointer}.two2 .c{color:var(--crit)}
+.bkl{display:flex;flex-direction:column;gap:7px}.bkl button{min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;font:600 16.5px/1.25 var(--font-body);text-align:left;cursor:pointer}.bkl button.on{border:2.5px solid var(--nv);padding:5px 13px}.bkl small{font-weight:500;color:var(--muted);font-size:14.5px;flex:none;max-width:50%;text-align:right}.bkl .ic{width:16px;height:16px;color:var(--muted);transition:transform .15s}.bkl [aria-expanded="true"] .ic{transform:rotate(180deg)}
+.lnks{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;margin:-3px 0 -6px}.lnk{border:0;background:none;color:var(--muted);font:600 15.5px/1.25 var(--font-body);min-height:44px;padding:4px 10px;cursor:pointer;text-align:center}
+.sn8{font-size:15px;color:var(--good);background:var(--good-soft);border-radius:10px;padding:9px 11px;line-height:1.35;margin:0}
+.pgc{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}.pgc b{font-size:18px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pgc b u{text-decoration:none;font-family:var(--font-display);font-weight:700;white-space:nowrap}.pgc i{display:block;height:10px;border-radius:5px;background:var(--bg);margin-top:11px;overflow:hidden}.pgc i>i{margin:0;background:var(--ok-fill);border-radius:5px}
+.pgc .dseg{margin-top:12px}.tlh .pgc{border:0;padding:0;background:none}
+.lsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 4px -6px;min-height:28px}.lsec h2{font:600 15px/1.3 var(--font-body);color:var(--muted);margin:0}.lsec .attnbtn{margin:0}
+.lst{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:2px 12px}.lst .ritem{border-radius:0}.lst .rrow{padding:10px 2px}.lst .rn small,.sn .dtx{display:block;font-size:14.5px;line-height:1.3;color:var(--muted);font-weight:400}.lst .empty{padding:12px 2px;margin:0}
+.tk8{width:28px;height:28px;border-radius:50%;background:var(--ok-fill);color:#fff;display:grid;place-items:center;flex:none}.tk8 .ic,.rrow .tk8 .ic{width:16px;height:16px;color:#fff}
+.dpick .avw{position:relative;flex:none;display:block}.dpick .avw .tk8{position:absolute;right:-4px;bottom:-4px;width:21px;height:21px;border:2px solid var(--surface)}.dpick .avw .tk8 .ic{width:11px;height:11px}
+.toast.ta{background:#0a0f2e;color:#fff;border-radius:14px;padding:6px 6px 6px 15px;display:flex;align-items:center;gap:12px;font-size:15.5px;line-height:1.35;width:calc(100% - 24px);max-width:460px}.toast.ta[hidden]{display:none}.toast.ta>.ic{width:20px;height:20px;color:#7fe0b0;flex:none}.toast.ta span{flex:1;min-width:0;padding:7px 0}.toast.ta button{border:0;background:none;color:#f0c86a;font:600 15.5px/1 var(--font-body);min-height:44px;min-width:60px;padding:0 10px;cursor:pointer;flex:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast.ta{border:1px solid var(--ln2)}}:root[data-theme="dark"] .toast.ta{border:1px solid var(--ln2)}
 /* sheets */
 .shback{position:fixed;inset:0;z-index:60;background:rgba(13,20,48,.45)}
 .sheet{position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:calc(100dvh - 60px - env(safe-area-inset-top));background:var(--surface);color:var(--ink);border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(10,15,46,.25)}
@@ -1132,7 +1149,7 @@ body.tab .kid{flex-wrap:wrap}body.tab .kid .kn{flex:1 1 180px}body.tab .kid .seg
 body.tab .kid .kday{min-height:44px;margin:-8px 0 -12px;font-size:15.5px}
 @media (min-width:1001px){body.tab .lesg{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
 @media (min-width:1001px) and (max-width:1300px){body.tab .les{padding:14px 12px}body.tab .ln5{gap:5px}body.tab .seg.gr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content;gap:6px}}
-body.tab .kbot{position:sticky;bottom:12px;z-index:4;border:1px solid var(--line);border-radius:18px;padding:12px 14px;justify-content:space-between;box-shadow:0 10px 30px -18px rgba(13,20,48,.5)}body.tab .kbot .mainb{flex:0 1 280px}
+body.tab .kbot{position:sticky;bottom:12px;z-index:4;border:1px solid var(--line);border-radius:18px;padding:12px 14px;justify-content:space-between;box-shadow:0 10px 30px -18px rgba(13,20,48,.5)}body.tab .kbot .mainb{flex:0 1 280px;margin-left:auto}
 body.tab .calbox{max-width:560px}
 @media (max-width:1000px){.tw{grid-template-columns:minmax(0,1fr)}.tl2{position:static;height:46dvh;min-height:420px;border-right:0;border-bottom:1px solid var(--line)}body.tab .dscroll{max-height:none}}
 body.tab .totopw{padding-bottom:18px}
@@ -1191,6 +1208,7 @@ textarea[data-act="dayfield"]{border:1.5px solid var(--line);border-radius:12px;
 .chip.code *{font-size:14px!important}.ring text{font-size:16px!important}.ring{flex:none}.stats .ring,.stat .ring{width:74px!important;height:74px!important;min-width:74px}.stat .ring text,.stats .ring text{font-size:16.5px!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg.gr .opt.w:not(.on) .ic{color:#f2c230}:root:not([data-theme="light"]) .seg.gr .opt.g:not(.on) .ic{color:#4fd1a0;--gd:#0b1026}}.ringbox small{font-size:14px!important}
 body.tab #app>.seg2{width:auto}body.tab .lrs{right:-17px}.hero small,.hero span,.hero .chip,.ring text,.ring b,.donut text,.donut b,.jr small,.jour small{font-size:14px}
 @media (max-width:374px){.yn button{font-size:14px;gap:3px;padding:0 2px}}
+@media (max-width:374px){.hday{white-space:normal;min-width:0;text-align:right}}
 @media (max-width:300px){.brand,.hday{white-space:normal}.me{gap:4px;max-width:100%}.me .btn{padding:6px 8px;font-size:13px}.me .chip{min-width:0;white-space:normal}.tabs a{font-size:11px;padding:4px 3px;gap:3px;min-width:0}.tabs a svg{width:16px;height:16px}.pnav button{font-size:9px;gap:2px}.pnav .ic{width:20px;height:20px}.modal .row{flex-direction:column}.modal .row .btn{width:100%;padding:8px 6px}}
 @media (max-width:374px){.wkgrid,.wkgrid.row{gap:2px}.calbox{padding:10px 3px}.ls .wk{margin:0 -8px}.wkl,.wkhint{padding:0 8px}}
 @media (prefers-reduced-motion:reduce){.btn:active,.mainb:active{transform:none!important}.hday .ic,.kday .ic{transition:none}}
@@ -1369,7 +1387,7 @@ function applied(b){
 function reconcile(){ if(!FAILQ.length) return false; const n=FAILQ.length; FAILQ=FAILQ.filter(b=>!applied(b)); if(FAILQ.length===n) return false; if(!FAILQ.length){ saveFail=false; toast('Текширилди: серверда сақланган экан.'); } return true; }
 function formVals(f){ const o={}; if(f&&f.querySelectorAll) f.querySelectorAll('input[id],select[id],textarea[id]').forEach(x=>{ if(x.type!=='file'&&x.type!=='hidden') o[x.id]=x.value; }); o.__photo=ui.newPhoto||null; return o; }
 const opId=()=>'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true; render(); toast('Бу белгини бошқа устоз ҳозиргина ўзгартирган экан. Маълумот янгиланди, керак бўлса қайта босинг.'); return;}
+function apiErr(e){saveFail=true; if(e==='before') return; if(e==='stale'){lastRev=null; ui.syncing=true; render(); toast('Бу белгини бошқа устоз ҳозиргина ўзгартирган экан. Маълумот янгиланди, керак бўлса қайта босинг.'); return;}
   /* any other refusal: the screen goes back to what the server really has, so nothing looks saved that was not */
   if(S&&S.students&&e!=='wait'){ lastRev=null; ui.syncing=true; render(); }
   toast(e==='auth'?'Кириш муддати тугаган ёки мадраса вақтинча ёпилган. Қайта киринг. Кира олмасангиз, мадраса эгасига айтинг.':e==='big'?'Расм жуда катта. Кичикроқ расм танланг.':e==='pushMax'?'Бу фарзанд учун хабарнома 6 та телефонда ёқилган. Устоздан ортиқчасини ўчиришни сўранг.':e==='codeTaken'?'Бу код бошқа талабада бор ёки 4–6 рақамли эмас. Бошқа код танланг.':e==='otherMadrasa'?'Бу фарзанд бошқа мадрасада. Уни қўшиш учун чиқиб, унинг коди билан алоҳида киринг.':e==='wait'?'Кўп марта хато код киритилди. 15 дақиқадан кейин уриниб кўринг.':e==='server'?'Сервер ҳозир жавоб бермади. Сақланмади.':'Сақлаб бўлмади. Қайта уриниб кўринг.');}
@@ -1377,20 +1395,20 @@ function apiErr(e){saveFail=true; if(e==='stale'){lastRev=null; ui.syncing=true;
 let WHO=''; try{WHO=localStorage.getItem('kundalik-who')||'';}catch(e){}
 /* students whose parent has notifications turned on (teachers only) */
 let PUSHON=new Set(), PUSHN={};
-let wseq=0; const APPV=17; let lastRev=null, hiddenAt=0;
+let wseq=0; const APPV=18; let lastRev=null, hiddenAt=0;
 /* photos are kept on the phone and fetched only when one changes, so each check costs very little internet */
 let PH={}; try{PH=JSON.parse(localStorage.getItem('kundalik-ph')||'{}')||{};}catch(e){PH={};}
 function phSave(){try{localStorage.setItem('kundalik-ph',JSON.stringify(PH));}catch(e){}}
 /* a request that moves a book carries a one-time number (op): if the network drops, it is sent once more and the
    server applies it only once. Success messages are shown only after the server said yes (the "after" step). */
-function send(b,after,fail){const fm=FORMCTX; pendingWrites++; wseq++; render(); let own=false;
-  sendQ=sendQ.then(()=>call(b).catch(e=>b.op?call(b):Promise.reject(e))).then(r=>{
-    if(r&&r.error){ if(fail) fail(r.error);
+let ERRN=0; function send(b,after,fail,ok0){const fm=FORMCTX; pendingWrites++; wseq++; render(); let own=false;
+  sendQ=sendQ.then(()=>ok0&&!ok0()?{error:'before'}:call(b).catch(e=>b.op?call(b):Promise.reject(e))).then(r=>{
+    if(r&&r.error){ ERRN++; if(fail) fail(r.error);
       if(r.error==='server'&&RETRY.test(b.a)){ FAILQ.push(b); restoreGood(); }
       else if(fm&&r.error!=='stale'&&r.error!=='auth'){ REFILL=fm; if(fm.__photo) ui.newPhoto=fm.__photo; }
       apiErr(r.error); }
     else { saveFail=FAILQ.length>0; if(after) after(r||{}); own=ownOnly(b,r); }
-  }).catch(e=>{ const slow=e&&e.name==='AbortError', rt=RETRY.test(b.a); if(fail) fail('net');
+  }).catch(e=>{ ERRN++; const slow=e&&e.name==='AbortError', rt=RETRY.test(b.a); if(fail) fail('net');
     if(rt) FAILQ.push(b); else if(fm){ REFILL=fm; if(fm.__photo) ui.newPhoto=fm.__photo; }
     saveFail=true; restoreGood(); lastRev=null; ui.syncing=true; render(true);
     toast(slow?'Сервер жавоб бермади. Сақланган-сақланмаганини текширяпмиз…':rt?'Интернет йўқ — сақланмади. Пастдаги «Қайта юбориш»ни босинг.':'Интернет йўқ — сақланмади. Ёзганингиз жойида қолди, интернет қайтгач яна босинг.');
@@ -1399,7 +1417,7 @@ function send(b,after,fail){const fm=FORMCTX; pendingWrites++; wseq++; render();
    this phone's copy (its stamp before the write is the one this phone holds) and nothing else is waiting; the server's
    final day row (with the notice result) is put in place. In every other case the whole data is read as before. */
 function ownOnly(b,r){
-  if(!r||(b.a!=='mark'&&b.a!=='adv')||!Array.isArray(r.rv)||!r.rv[0]||!r.rv[1]||!lastRev||r.rv[0]!==lastRev) return false;
+  if(!r||(b.a!=='mark'&&b.a!=='adv'&&b.a!=='mark.done')||!Array.isArray(r.rv)||!r.rv[0]||!r.rv[1]||!lastRev||r.rv[0]!==lastRev) return false;
   if(pendingWrites!==1||FAILQ.length||!r.gid||!r.row||typeof r.row!=='object') return false;
   const id=dayId(r.gid,b.date), d=S.days[id]||{gid:r.gid,date:b.date,topic:'',hw:'',rows:{}};
   if(!d.rows) d.rows={};
@@ -1525,7 +1543,9 @@ function pushPanel(){
   return '<section class="panel"><h2>'+ic('bell')+'Хабарномалар</h2>'+body+'</section>';
 }
 
-function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false; const lv=$('#srlive'); if(lv){ lv.textContent=''; setTimeout(()=>{lv.textContent=msg;},60); }clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},Math.max(3800,String(msg).length*110))}
+function toast(msg,sid){const t=$('#toast'); t.textContent=msg; t.classList.toggle('ta',!!sid);
+  if(sid) t.innerHTML=ic('check')+'<span>'+esc(msg)+'</span><button type="button" data-act="'+(TAB?'tpick':'topen')+'" data-sid="'+esc(sid)+'">Очиш</button>';
+  t.hidden=false; const lv=$('#srlive'); if(lv){ lv.textContent=''; setTimeout(()=>{lv.textContent=msg;},60); }clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},Math.max(sid?6500:3800,String(msg).length*110))}
 function writeErr(e){
   const c=e&&e.code;
   toast(c==='invalid_argument'?'Сизда ўзгартириш ҳуқуқи йўқ: бу саҳифа сиз учун фақат кўришга очилган.':c==='quota_exceeded'?'Хотира тўлди. Эски ёзувларни ўчириш керак.':'Сақлаб бўлмади. Интернетни текшириб, қайта уриниб кўринг.');
@@ -1562,19 +1582,39 @@ function bookFields(pre){ const bs=books(), o=bs.map((b,i)=>'<option value="'+(i
     '<div class="field"><label for="'+pre+'-c">Ота-она коди (4–6 рақам)</label><input class="codein" type="text" id="'+pre+'-c" name="code" inputmode="numeric" maxlength="6" placeholder="бўш қолса, ўзи берилади"></div>' }
 function syncSura(){document.querySelectorAll('form[data-form="student"]').forEach(f=>{[['book','lesson','sura'],['book2','lesson2','sura2']].forEach(x=>{const b=f.querySelector('[name="'+x[0]+'"]'), l=f.querySelector('[name="'+x[1]+'"]'), su=f.querySelector('[name="'+x[2]+'"]'); if(!b||!l||!su) return; const q=Number(b.value)===QB; l.closest('.field').hidden=q; su.closest('.field').hidden=!q;});});}
 document.addEventListener('change',e=>{if(e.target&&(e.target.name==='book'||e.target.name==='book2')) syncSura();});
-function setProg(sid,slot,book,lesson){ const st=S.students[sid]; if(!st) return; book=Math.max(1,Math.min(NB,book)); const max=book===QB?114:(books()[book-1]||books()[0]).lessons;
-  lesson=Math.max(1,max?Math.min(max,lesson):lesson);
-  const c=Object.assign({},st,slot===2?{book2:book,lesson2:lesson}:{book:book,lesson:lesson}); if(book===QB&&((slot===2?st.lesson2:st.lesson)!==lesson||(slot===2?st.book2:st.book)!==QB)) delete c.qline;
-  putDoc('students',sid,c); }
 const EX={prep:['Имтиҳонга тайёрланяпти','warn'],pass:['Имтиҳонни топширди','blue'],fail:['Имтиҳондан ўта олмади','crit'],repass:['Қайта топширди','blue'],refail:['Қайта ўта олмади','crit']};
-function examChip(st){ const e=st&&st.exam; if(!e||!EX[e.s]) return ''; const b=books()[(e.b||1)-1]; return '<span class="chip '+EX[e.s][1]+'">'+ic('book')+EX[e.s][0]+(b?' · '+esc(b.name):'')+'</span>' }
-function examBlock(s,st){ const e=st.exam&&EX[st.exam.s]?st.exam.s:''; const bt=(v,t,c)=>'<button type="button" class="btn small'+(c?' '+c:'')+'" data-act="exam" data-sid="'+esc(s)+'" data-v="'+v+'">'+t+'</button>';
-  if(!e) return '<div>'+bt('prep','Имтиҳонга тайёрланяпти')+'</div>';
-  let h='<div class="chips">'+examChip(st)+'</div><div class="chips">';
-  if(e==='prep') h+=bt('pass','Топширди')+bt('fail','Ўта олмади','danger');
-  else if(e==='fail'||e==='refail'){ let n=0; exList(s).forEach(x=>{if(x[1]==='start') n=0; else if(x[1]==='fail'||x[1]==='refail') n++;}); if(n>1) h='<div class="chips">'+examChip(st)+'<span class="chip crit">'+n+' марта ўта олмади</span></div><div class="chips">'; h+=bt('repass','Қайта топширди')+bt('refail','Қайта ўта олмади','danger'); }
-  else h+=bt('prep','Янги имтиҳон','');
-  return h+bt('clear','Бекор қилиш','')+'</div>'; }
+/* every book has its own exam: exams[book] = {s step, p preparing since, n times failed, d day of the step}; exam = the last one touched, as older pages know it */
+const examOf=(st,bn)=>{ const e=st&&(st.exams?st.exams[bn]:st.exam&&(st.exam.b||1)===bn?st.exam:null); return e&&EX[e.s]?e:null; };
+const exGo=e=>!!e&&(e.s==='prep'||e.s==='fail'||e.s==='refail'), exWon=e=>!!e&&(e.s==='pass'||e.s==='repass');
+/* the exams to show for a child: all that are going on; if none is, the last one */
+function examsOf(st){ if(!st) return []; const a=st.exams?Object.keys(st.exams).map(Number).filter(b=>exGo(examOf(st,b))).map(b=>[b,examOf(st,b)]):[]; if(a.length) return a; const b=st.exam&&(st.exam.b||1), e=b&&(examOf(st,b)||(EX[st.exam.s]?st.exam:null)); return e?[[b,e]]:[]; }
+/* since when, how many times failed, when passed; for an exam from before this change they are found in the days */
+function exInfo(sid,bn,e){ let since=e.p||'', n=e.n||0, won=exWon(e)?e.d||'':''; if(!e.d) exList(sid).forEach(x=>{ const v=x[2]?x[2][bn]:x[1]; if(v==='start'){ since=x[0]; n=0; } else if(v==='fail'||v==='refail') n++; else if(v==='pass'||v==='repass') won=x[0]; });
+  return {since:since,n:n,won:won}; }
+const dName=d=>{ const x=parse(d); return x.getDate()+'-'+MON[x.getMonth()]; }, dFrom=d=>dName(d).replace(/ь$/,'')+'дан';
+function examChip(st){ return examsOf(st).map(x=>'<span class="chip '+EX[x[1].s][1]+'">'+ic('book')+EX[x[1].s][0]+' · '+esc(bname(x[0]))+'</span>').join(''); }
+/* one step of one book's exam; used by the card and by «Қўшимча» */
+function examStep(sid,bn,v){ const st=S.students[sid], ds=workDate(sid); if(!st) return; const c=Object.assign({},st), x=Object.assign({},st.exams||(st.exam?{[st.exam.b||1]:st.exam}:{})), o=x[bn], bad=v==='fail'||v==='refail';
+  if(v==='clear'){ delete x[bn]; if(st.exam&&(st.exam.b||1)===bn){ const k=Object.keys(x)[0]; if(k) c.exam={s:x[k].s,b:Number(k)}; else delete c.exam; } }
+  else { const inf=o?exInfo(sid,bn,o):{}, p=v==='prep'?ds:inf.since; x[bn]=Object.assign({s:v},p?{p:p}:{},v!=='prep'&&(inf.n||bad)?{n:(inf.n||0)+(bad?1:0)}:{},{d:ds}); c.exam={s:v,b:bn}; }
+  c.exams=x; if(st.stay&&st.stay[bn]){ c.stay=Object.assign({},st.stay); delete c.stay[bn]; } ui.nx=ui.rep=ui.pick=null; S.students[sid]=c;
+  const xv=v==='prep'?'start':v==='clear'?'cancel':v, day=()=>editDay(c.gid,ds,'',d=>{ const r=Object.assign({},d.rows[sid]); r.ex=xv; r.exb=Object.assign({},r.exb,{[bn]:xv}); d.rows[sid]=r; });
+  render(true); if(!net){ if(db) putDoc('students',sid,c); day(); return; }
+  sendSt(sid,Object.assign({a:'student.put',sid:sid,by:WHO,data:Object.assign({exam:v==='clear'?null:{s:v,b:bn,d:ds},examb:bn},st.stay&&st.stay[bn]?{stay:{b:bn}}:{})}),day); }
+/* «ҳозирча шу китобда қолади»: the question about the next book is not asked again until it is opened from «Қўшимча» */
+function setStay(sid,bn,on){ const st=S.students[sid]; if(!st) return; const c=Object.assign({},st,{stay:Object.assign({},st.stay)}); if(on) c.stay[bn]=true; else delete c.stay[bn]; ui.nx=ui.pick=null; S.students[sid]=c; render(true); if(net) sendSt(sid,{a:'student.put',sid:sid,by:WHO,data:{stay:{b:bn,on:!!on}}}); else if(db) putDoc('students',sid,c); }
+/* another book in the same place: a new one from lesson 1, one read before from where it was left. The only code that changes a book */
+function startBook(sid,slot,nb){ const st=S.students[sid]; if(!st) return; const ob=slot===2?st.book2:(st.book||1), bk=slot===2?'book2':'book', lf=slot===2?'lesson2':'lesson'; if(nb===ob) return; nb=Math.max(1,Math.min(NB,nb));
+  const c=Object.assign({},st,{bl:Object.assign({},st.bl),tot:Object.assign({},st.tot)}); if(ob&&ob!==QB) c.bl[ob]=totOf(st,ob)+1; const ls=nb===QB?1:(c.bl[nb]||1), data={}, max=maxOf(nb), again=exWon(examOf(st,nb))&&!(max&&ls>max);
+  c[bk]=nb; c[lf]=ls; delete c[slot===2?'fin2':'fin1']; delete c.tot[nb]; if(nb===QB) delete c.qline; if(ob&&ob!==nb) c.pb=Object.assign({},st.pb,{[nb]:ob}); if(again) c.stay=Object.assign({},st.stay,{[nb]:true});
+  data[bk]=nb; data[lf]=ls; data.bl=c.bl; if(ob) data.pb={n:nb,b:ob}; if(nb===QB) data.qline=null; if(again) data.stay={b:nb,on:true};
+  S.students[sid]=setPlace(c,rowsOf(sid)); ui.nx=ui.rep=ui.pick=ui.jf=ui.bsw=null; ui.oth=false; ui.dr={}; render(true); if(net) sendSt(sid,{a:'student.put',sid:sid,by:WHO,prog:true,data:data}); else if(db) putDoc('students',sid,S.students[sid]); }
+function examBlock(s,st){ let L=arBooks(st).map(x=>x[1]); if(!L.length) L=[st.book||1]; examsOf(st).forEach(x=>{ if(L.indexOf(x[0])<0&&exGo(x[1])) L.push(x[0]); });
+  return L.map(bn=>{ const e=examOf(st,bn), k=e?e.s:'', bt=(v,t,c)=>'<button type="button" class="btn small'+(c?' '+c:'')+'" data-act="exam" data-sid="'+esc(s)+'" data-b="'+bn+'" data-v="'+v+'">'+t+'</button>'; let h='<div class="chips"><b>'+esc(bname(bn))+'</b>';
+    if(e){ const n=exInfo(s,bn,e).n; h+='<span class="chip '+EX[k][1]+'">'+ic('book')+EX[k][0]+'</span>'+(n>1?'<span class="chip crit">'+n+' марта ўта олмади</span>':''); }
+    h+='</div><div class="chips">'+(!e?bt('prep','Имтиҳонга тайёрлаш'):k==='prep'?bt('pass','Топширди')+bt('fail','Ўта олмади','danger'):exGo(e)?bt('repass','Қайта топширди')+bt('refail','Қайта ўта олмади','danger'):bt('prep','Янги имтиҳон'))+(e?bt('clear','Бекор қилиш'):'');
+    if(st.stay&&st.stay[bn]&&slotOf(st,bn)) h+='<button type="button" class="btn small" data-act="stayoff" data-sid="'+esc(s)+'" data-b="'+bn+'">Янги китобга ўтиш</button>';
+    return h+'</div>'; }).join(''); }
 function booksBlock(st){ const rows=[[st.book,st.lesson],[st.book2,st.lesson2]].filter(x=>x[0]); const bs=books();
   return '<div class="bk"><b class="bkh">Китоблари</b>'+(rows.length?rows.map(x=>{const b=bs[x[0]-1]||bs[0], ls=x[0]===QB?x[1]||1:totOf(st,x[0]), pc=b.lessons?Math.min(100,Math.round(ls/b.lessons*100)):null; return '<div class="bkrow"><div class="bkt"><span>'+esc(b.name)+'</span><b>'+(x[0]===QB?sura(ls):b.lessons?ls+' / '+b.lessons+' дарс':ls+' дарс')+'</b></div>'+(x[0]===QB&&qpos(st)?'<div class="bkt" style="margin-top:4px"><span style="color:var(--muted)">Шу сурадан</span><b>'+qpos(st).line+' / '+qpos(st).total+' қатор</b></div><div class="tr" role="img" aria-label="'+qpos(st).total+' қатордан '+qpos(st).line+' таси"><i style="width:'+Math.round(qpos(st).line/qpos(st).total*100)+'%"></i></div>':'')+(b.lessons&&x[0]!==QB?'<div class="cells" role="img" aria-label="'+b.lessons+' дарсдан '+ls+' таси">'+Array.from({length:b.lessons},(_,k)=>'<i class="'+(k<ls?'done':k===ls?'cur':'')+'"></i>').join('')+'</div>':'')+'</div>';}).join(''):'<p class="empty">Китоб белгиланмаган.</p>')+(examChip(st)?'<div class="chips">'+examChip(st)+'</div>':'')+'</div>' }
 const DOW3=['Якш','Душ','Сеш','Чор','Пай','Жум','Шан'];
@@ -1582,8 +1622,10 @@ const EXD={start:['Бошланди','ex'],prep:['Тайёрланяпти','ex'
 /* counts are always numbers on the screen, whatever a stored row holds */
 const cnt=(r,k)=>r?(Number(r[k+'n'])||(r[k]==='y'?1:0)):0, mis=(r,k)=>r?(Number(r[k+'x'])||(r[k]==='n'?1:0)):0;
 function rowOf(sid,date){const st=S.students[sid], d=st&&dayOf(st.gid,date); return (d&&!d.teacher&&d.rows&&d.rows[sid])||null}
-function exList(sid){const st=S.students[sid], o=[]; if(!st) return o; for(const id in S.days){const d=S.days[id]; if(d.gid!==st.gid||d.teacher) continue; const r=d.rows&&d.rows[sid]; if(r&&r.ex) o.push([d.date,r.ex]);} return o.sort((a,b)=>a[0]<b[0]?-1:1)}
-function exOn(list,date){let last=null; for(const x of list){if(x[0]<=date) last=x; else break;} if(!last) return ''; if(last[0]===date) return EXD[last[1]]?last[1]:''; return (last[1]==='start'||last[1]==='fail'||last[1]==='refail')&&date<=TODAY?'prep':''}
+function exList(sid){const st=S.students[sid], o=[]; if(!st) return o; for(const id in S.days){const d=S.days[id]; if(d.gid!==st.gid||d.teacher) continue; const r=d.rows&&d.rows[sid]; if(r&&r.ex) o.push([d.date,r.ex,r.exb]);} return o.sort((a,b)=>a[0]<b[0]?-1:1)}
+/* is any book's exam being prepared on a day; the same rule as in the month's rating on the server (an older day does not say the book: «?») */
+function exRun(list,date){ const st={}, go=v=>v==='start'||v==='fail'||v==='refail'; for(const x of list){ if(x[0]>date) break; const now=x[2]||{'?':x[1]}; if(x[2]) delete st['?']; if(x[0]===date) return Object.keys(Object.assign({},st,now)).some(k=>now[k]?now[k]==='start':go(st[k])); Object.assign(st,now); } return Object.keys(st).some(k=>go(st[k])); }
+function exOn(list,date){ const x=list.find(y=>y[0]===date); if(x) return EXD[x[1]]?x[1]:''; return date<=TODAY&&exRun(list,date)?'prep':''; }
 /* ---------- lessons: the same counting rules as on the server ----------
    A day's mark keeps which lessons were taken: from af[book], ab[book] in a row, with the grade bg[book] (y яхши, h чала,
    n топширолмади); the Quran a list qp of [sura, first line, last line] with the grade qu. How far a child is follows from
@@ -1638,7 +1680,7 @@ function lesDef(sid,ds,bn){ const st=S.students[sid], tot=totOf(st,bn), max=maxO
 function qDef(sid,ds){ const st=S.students[sid], r=rowOf(sid,ds), d=(ui.dr||{})[dkey(sid,ds,QB)], q=qpos(st), rev=st.qdir==='rev'; if(!q) return {qp:[]};
   if(r&&r.qu){ const qp=qpOf(r,st); if(qp.length) return {g:r.qu,qp:qp}; } if(d) return {g:r&&r.qu,qp:d};
   const here=qNum(q.sura,q.line,rev), p=prevMark(sid,ds,0); if(p&&p.g!=='y'&&p.qp.length&&p.qp.some(x=>qNum(x[0],x[2],rev)>here)) return {g:r&&r.qu,qp:p.qp,again:1};
-  const at=qAt(here,rev), left=QL[at[0]-1]-at[1], k=p&&p.g==='y'&&p.qp.length===1?p.qp[0][2]-p.qp[0][1]+1:15;
+  const at=qAt(here,rev), left=QL[at[0]-1]-at[1], k=p&&p.g==='y'&&p.qp.length===1?p.qp[0][2]-p.qp[0][1]+1:15; if(left<1) return {g:r&&r.qu,qp:[[at[0],1,QL[at[0]-1]]]};
   return {g:r&&r.qu,qp:[[at[0],at[1]+1,at[1]+(left<=15?left:Math.min(left,Math.max(1,k)))]]}; }
 const setDr=(sid,ds,bn,v)=>{ ui.dr=ui.dr||{}; ui.dr[dkey(sid,ds,bn)]=v; };
 /* change the lesson part of a day on the screen at once; the server works out the same */
@@ -1649,19 +1691,28 @@ function lesEdit(sid,ds,bn,fn){ let st=S.students[sid]; if(!st) return; st=S.stu
     else { const cur={}; Object.keys(r.bg||(r.ar==='y'?abOf(r,st):{})).concat(arBooks(st).map(x=>x[1])).forEach(b=>{ const g=gOf(r,st,Number(b)); if(g) cur[b]={g:g.g,f:g.f||lesDef(sid,ds,Number(b)).f,n:g.n}; });
       const v=fn(cur[bn]||null); if(v) cur[bn]=v; else delete cur[bn]; ['ar','arn','arx','bg','af','ab'].forEach(f=>{ delete r[f]; }); delete rt[bn];
       const ks=Object.keys(cur); if(ks.length){ r.bg={}; r.af={}; r.ab={}; let n=0; ks.forEach(k=>{ r.bg[k]=cur[k].g; r.af[k]=cur[k].f; r.ab[k]=cur[k].n; n+=cur[k].n; }); const gs=ks.map(k=>cur[k].g); r.ar=gs.every(x=>x==='y')?'y':gs.every(x=>x==='n')?'n':'h'; if(r.ar==='y') r.arn=Math.min(99,n); if(r.ar==='n') r.arx=Math.min(99,n); if(v) rt[bn]=t; } }
-    if(Object.keys(rt).length) r.rt=rt; else delete r.rt; delete r.seen; d.rows[sid]=r; });
-  S.students[sid]=setPlace(Object.assign({},S.students[sid]),rowsOf(sid)); waitNote(sid,ds); refocus=rf; render(true); }
+    if(Object.keys(rt).length) r.rt=rt; else delete r.rt; if(!r.a&&(r.ar||r.qu)) r.a='p'; delete r.seen; d.rows[sid]=r; });   /* a graded child has come */
+  S.students[sid]=setPlace(Object.assign({},S.students[sid]),rowsOf(sid)); refocus=rf; render(true); }
 function setGrade(sid,ds,bn,v){ if(bn===QB){ const q=qDef(sid,ds); if(!q.qp.length) return; setDr(sid,ds,bn,q.qp); lesEdit(sid,ds,bn,c=>c&&c.g===v?null:{g:v,qp:q.qp}); }
-  else { const l=lesDef(sid,ds,bn); setDr(sid,ds,bn,{f:l.f,n:l.n}); lesEdit(sid,ds,bn,c=>c&&c.g===v?null:{g:v,f:l.f,n:l.n}); }
+  else { const l=lesDef(sid,ds,bn); setDr(sid,ds,bn,{f:l.f,n:l.n}); lesEdit(sid,ds,bn,c=>c&&c.g===v?null:{g:v,f:l.f,n:l.n}); const st=S.students[sid]; ui.jf=v==='y'&&(slotOf(st,bn)===2?st.fin2:st.fin1)===bn&&gOf(rowOf(sid,ds),st,bn)?dkey(sid,ds,bn):null; if(ui.jf){ ui.nx=ui.rep=null; render(true); const x=document.querySelector('.path[data-b="'+bn+'"]'); if(x) x.scrollIntoView({block:'nearest'}); } }
   try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){} }
 function setLes(sid,ds,bn,f,n){ const max=maxOf(bn)||999; f=Math.max(1,Math.min(max,f)); n=Math.max(1,Math.min(99,max-f+1,n)); setDr(sid,ds,bn,{f:f,n:n});
   if(gOf(rowOf(sid,ds),S.students[sid],bn)) lesEdit(sid,ds,bn,c=>({g:c.g,f:f,n:n})); else render(true); }
 function setQp(sid,ds,qp){ const rev=(S.students[sid]||{}).qdir==='rev'; qp=qp.slice().sort((a,b)=>rev?b[0]-a[0]:a[0]-b[0]); setDr(sid,ds,QB,qp); const r=rowOf(sid,ds);
   if(r&&r.qu) lesEdit(sid,ds,QB,c=>({g:c.g,qp:qp})); else render(true); }
-/* the parent's one notice waits for the teacher's note; it goes when he leaves the child (or by itself after 1.5 minutes) */
-const WAITN={}; function waitNote(sid,ds){ if(ds===TODAY) WAITN[sid]=ds; }
-function leaveKid(){ const a=document.activeElement; if(a&&typing()) a.blur();   /* what is being written is saved first, as when another button is tapped */
-  ui.nted=null; ui.calo=false; ui.sh=null; ui.dr={}; for(const sid in WAITN){ const ds=WAITN[sid]; delete WAITN[sid]; if(net&&ds===TODAY) sendQ=sendQ.then(()=>call({a:'mark.done',sid:sid,date:ds}).then(()=>scheduleRefresh()).catch(()=>{})); } }
+/* leaving the child: what is being written is saved first, as when another button is tapped. The day is finished only by «Тайёр» */
+function leaveKid(){ const a=document.activeElement; if(a&&typing()) a.blur(); ui.nted=null; ui.calo=false; ui.sh=null; ui.dr={}; ui.nx=ui.rep=ui.pick=ui.jf=ui.fe=null; ui.oth=false; }
+/* «Тайёр»: all marks are saved, the server is told that the child is finished, and only then the list comes back */
+let FINB=''; function finishKid(sid){ const st=S.students[sid], ds=workDate(sid); if(!st||FINB) return; const a=document.activeElement; if(a&&typing()) a.blur();
+  const off=()=>net&&(dbError||navigator.onLine===false), nd=()=>Object.keys(NDR).some(k=>k.indexOf(sid+'|'+ds+'|')===0);
+  if(!isMarked(rowOf(sid,ds))){ toast('Аввал «Келди» ёки «Келмади»ни белгиланг'); return; }
+  if(off()||FAILQ.length||nd()){ ui.fe=off()?'Интернет йўқ. Интернет қайтгач, «Тайёр»ни яна босинг.':FAILQ.length?'Сақланмади. Аввал «Қайта юбориш»ни босинг.':'Изоҳ сақланмади. «Тайёр»ни яна босинг.'; render(true); return; }
+  const leave=(will)=>{ if(ui.topen===sid){ if(TAB){ leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; ui.del=null; refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]'; render(true); if(window.matchMedia('(max-width:1000px)').matches) window.scrollTo(0,0); } else { toList(true); dropLayer(); } }
+    toast(st.name+' тайёр'+(will?'. Ота-онасига хабар юборилади':''),sid); };
+  if(!net){ editDay(st.gid,ds,'',d=>{ d.rows[sid]=Object.assign({},d.rows[sid],{dn:Date.now()}); }); leave(false); return; }
+  const n=ERRN; ui.fe=null; FINB=sid;
+  send({a:'mark.done',fin:1,sid:sid,date:ds,by:WHO,op:opId()},r=>{ FINB=''; const id=dayId(st.gid,ds), d=S.days[id]; if(d&&d.rows&&r.row) d.rows[sid]=r.row; leave(r.will===true); },
+    e=>{ FINB=''; ui.fe=e==='net'?'Интернет йўқ. Интернет қайтгач, «Тайёр»ни яна босинг.':'Сақланмади. «Тайёр»ни яна босинг.'; },()=>ERRN===n); }
 function calDetail(sid,ds){ const r=rowOf(sid,ds)||{}, ex=exOn(exList(sid),ds); let h='<div class="cdet"><b>'+esc(nice(ds))+'</b>';
   if(ex) h+='<div class="chips"><span class="chip acc">'+ic('book')+'Имтиҳон: '+EXD[ex][0].toLowerCase()+'</span></div>';
   if(!(r.a||r.ar||r.qu)) return h+(ex?'':'<span class="sub">Бу куни белги қўйилмаган.</span>')+'</div>';
@@ -1700,7 +1751,7 @@ function entriesOf(sid,from){
   const st=S.students[sid]; if(!st) return [];
   const out=[], xl=exList(sid);
   for(const id in S.days){const d=S.days[id]; if(d.gid!==st.gid||d.teacher) continue; if(from&&d.date<from) continue; const r=d.rows&&d.rows[sid]; if(!r||!(r.a||r.ar||r.qu)) continue;
-    const ex=exOn(xl,d.date), free=ex==='start'||ex==='prep';
+    const free=d.date<=TODAY&&exRun(xl,d.date);
     SUBJ.forEach((sb,i)=>{const l0=r[sb[0]]||(r.a==='a'?'n':''), c=cnt(r,sb[0]), n=sb[0]==='qu'?Math.max(1,Math.ceil(c/15)):Math.max(1,c); out.push({id:id,sid:sid,date:d.date,subj:sb[0],teacher:sb[1],ord:i,topic:d.topic,hw:d.hw,r:{a:r.a,l:free&&l0!=='y'?'':l0,seen:r.seen,n:n}});});}
   return out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:a.ord-b.ord);
 }
@@ -1727,25 +1778,28 @@ function groupStats(gid,from){return stats([].concat.apply([],studentsOf(gid).ma
    screen only once the later taps are also through, so the lesson number never jumps back and forth while a teacher
    is still tapping */
 const PSID={};
-function sendSt(sid,body){ PSID[sid]=(PSID[sid]||0)+1;
-  return send(body,r=>{ if(!r.student) return; const v=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},v); if(PSID[sid]===1){ S.students[sid]=v; render(); } })
+function sendSt(sid,body,ok){ PSID[sid]=(PSID[sid]||0)+1;
+  return send(body,r=>{ if(r.student){ const v=Object.assign({},r.student,{photo:(S.students[sid]||{}).photo}); srv.students[sid]=Object.assign({},v); if(PSID[sid]===1){ S.students[sid]=v; render(); } } if(ok) ok(); })
     .then(()=>{ PSID[sid]=Math.max(0,(PSID[sid]||1)-1); }); }
 function editDay(gid,date,t,fn){
   const id=dayId(gid,date,t);
   const d=clone(S.days[id]||{gid:gid,date:date,topic:'',hw:'',rows:{}});
   if(!d.rows) d.rows={};
   const prev=S.days[id]||{rows:{}};
-  fn(d); S.days[id]=d; pend[id]=d; render();
+  fn(d);
+  /* «Тайёр»: as on the server, a day marked for the first time is not finished yet, one with no marks left is not either */
+  if(auth&&auth.role==='ustoz') for(const s in d.rows){ const x=d.rows[s], y=(prev.rows||{})[s]||{}; if(!S.students[s]||jn(x)===jn(y)) continue; if(!isMarked(x)) delete x.dn; else if(x.dn===undefined) x.dn=y.a!=='a'&&readyDay(S.students[s],y)?1:0; }
+  S.days[id]=d; pend[id]=d; render();
   if(net){
     delete pend[id];
     ['topic','hw'].forEach(f=>{if((d[f]||'')!==(prev[f]||'')) send({a:'day.put',gid:gid,date:date,f:f,v:d[f]||''});});
     for(const sid in d.rows){const x=d.rows[sid], y=(prev.rows||{})[sid]||{}, patch={}; let ch=false;
       const was={}, df=f=>jn(x[f])!==jn(y[f]), put=f=>{ patch[f]=x[f]===undefined?null:x[f]; was[f]=y[f]===undefined?null:y[f]; ch=true; };
-      ['a','ex','izar','izqu'].forEach(f=>{ if(df(f)) put(f); });
+      ['a','ex','exb','izar','izqu'].forEach(f=>{ if(df(f)) put(f); });
       /* a lesson goes whole: the grade, from which lesson and how many; the Quran: the grade and its suras */
       if(['bg','af','ab'].some(df)) ['bg','af','ab'].forEach(put);
       if(['qu','qp'].some(df)) ['qu','qp'].forEach(put);
-      if(ch) sendSt(sid,{a:'mark',v:2,sid:sid,date:date,patch:patch,prev:was,by:WHO,op:opId()});
+      if(ch) sendSt(sid,Object.assign({a:'mark',v:2,dn:1,sid:sid,date:date,patch:patch,prev:was,by:WHO,op:opId()},patch.a==='p'&&(patch.bg||patch.qu)?{soft:['a']}:{}));   // soft: «Келди» came by itself with the grade
       else if(x.seen&&!y.seen) send({a:'seen',sid:sid,date:date});}
     return;
   }
@@ -1759,7 +1813,7 @@ function editDay(gid,date,t,fn){
 function putDoc(coll,id,body,after){
   S[coll][id]=body; render(true);
   if(net){
-    if(coll==='students'){const old=srv.students[id], isNew=!old, all={name:body.name,gid:body.gid,parent:body.parent||'',book:body.book||null,lesson:body.lesson||null,book2:body.book2||null,lesson2:body.lesson2||null,exam:body.exam||null,qline:body.qline||null,qdir:body.qdir||null,bl:body.bl||null,noad:body.noad||null}; if(body.code) all.code=body.code;
+    if(coll==='students'){const old=srv.students[id], isNew=!old, all={name:body.name,gid:body.gid,parent:body.parent||'',book:body.book||null,lesson:body.lesson||null,book2:body.book2||null,lesson2:body.lesson2||null,qline:body.qline||null,qdir:body.qdir||null,bl:body.bl||null,noad:body.noad||null}; if(body.code) all.code=body.code;
       const d={}; let prog=false; for(const f in all){ const ov=isNew?undefined:(old[f]===undefined||old[f]===''?null:old[f]); if(isNew||JSON.stringify(all[f])!==JSON.stringify(ov)){ d[f]=all[f]; if(/^(book|lesson|book2|lesson2|qline|qdir)$/.test(f)) prog=true; } }
       if((body.photo||'')!==((old||{}).photo||'')) d.photo=body.photo||null;
       if(!isNew&&!Object.keys(d).length){ if(after) after({}); return; }
@@ -1837,6 +1891,13 @@ function ring(p,txt,color,label){
     '<circle cx="42" cy="42" r="'+r+'" fill="none" stroke="url(#g-'+color+')" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 42 42)"/>'+
     '<text x="42" y="48" text-anchor="middle">'+esc(txt)+'</text></svg>';
 }
+const isMarked=r=>!!(r&&(r.a||r.ar||r.qu));
+/* finished for the day: «Тайёр» was pressed, or absent. A day from before «Тайёр» existed: every subject has a mark */
+const readyDay=(st,r)=>isMarked(r)&&(r.a==='a'||(r.dn!==undefined&&r.dn!==null?r.dn>0:subjOf(st).every(k=>r[k])));
+const SJN={ar:'араб тили',qu:'Қуръон'}, up1=t=>t.charAt(0).toUpperCase()+t.slice(1);
+/* a day in words, for a row of the list */
+function dayText(st,r){ if(!isMarked(r)) return 'Ҳали белгиланмаган'; if(r.a==='a') return 'Келмади'; const rd=readyDay(st,r), sj=subjOf(st), g=sj.filter(k=>r[k]), a=r.a==='l'?'кечикди':r.a?'келди':'';
+  if(!g.length) return up1(a)+(rd?', дарс белгисиз':''); return up1([rd&&r.a!=='l'?'':a].concat((rd?sj:g).map(k=>SJN[k]+' '+(r[k]?LES[r[k]][0].toLowerCase():'белгисиз'))).filter(Boolean).join(', ')); }
 const tone=p=>p>=80?'good':p>=55?'warn':'crit';
 const pill=p=>'<span class="chip '+tone(p)+'">'+p+'%</span>';
 function stat(graphic,k,v,s){return '<div class="stat">'+graphic+'<div><div class="k">'+k+'</div><div class="v">'+esc(v)+'</div><div class="s">'+esc(s)+'</div></div></div>'}
@@ -1846,9 +1907,9 @@ function grSeg(sid,bn,cur,ds,ask,sub){ ask=ask||'Қандай топширди?'
 /* an absent day is not marked "not handed in" by itself (reports count it so anyway). When "absent" is changed to
    "came", a "not handed in" that was filled in by itself earlier is taken away; one a teacher tapped has a count */
 /* under a day: whether the parent got the message */
-function pushLine(s,rw){ if(rw.nt){ const ok=rw.nt.s>0; return '<div class="dl sub">'+(ok?ic('bell')+'Ота-онага хабар кетди, '+esc(hhmm(rw.nt.t)):'<i class="nob">'+ic('bell')+'</i>Хабар кетмади: '+(rw.nt.f?'ота-она телефони қабул қилмади':'ота-она хабарномани ёқмаган'))+'</div>'; }
+function pushLine(s,rw){ if(rw.nt){ const ok=rw.nt.s>0; return '<div class="dl sub">'+(ok?'<i class="nob ok">'+ic('bell')+'</i>Ота-онага хабар кетди, '+esc(hhmm(rw.nt.t)):'<i class="nob">'+ic('bell')+'</i>Хабар кетмади: '+(rw.nt.f?'ота-она телефони қабул қилмади':'ота-она хабарномани ёқмаган'))+'</div>'; }
   if(rw.a&&!PUSHON.has(s)) return '<div class="dl sub"><i class="nob">'+ic('bell')+'</i>Ота-она хабарномани ёқмаган — хабар бормайди</div>';
-  if(rw.a&&rw.a!=='a') return '<div class="dl sub">'+ic('bell')+'Хабар «Кейинги бола»ни босганда ёки ўзи 1,5 дақиқадан кейин кетади (давомат ва ҳар фан белгиланган бўлса)</div>';
+  if(rw.a&&rw.a!=='a') return '<div class="dl sub"><i class="nob ok">'+ic('bell')+'</i>Хабар «Тайёр»ни босганда кетади</div>';
   return ''; }
 function hhmm(iso){ const d=new Date(iso); return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 
@@ -1884,8 +1945,8 @@ const PHR=[['Қайта ўқисин','Қайта ўқисин.'],['Талафф
 const NDR={}; function noteFlush(){ if(dbError||navigator.onLine===false) return; for(const k in NDR){ const v=NDR[k], q=k.split('|'), a=document.activeElement; if(a&&a.id==='nt-'+q[2]) continue; delete NDR[k]; saveNote(q[0],q[1],q[2],v.trim().replace(/\s+/g,' ').slice(0,200)); } }
 function noteBlock(s,ds,k,r){ const f='iz'+k, dk=s+'|'+ds+'|'+k, dr=NDR[dk], v=dr!==undefined?dr:r[f]||'', ed=dr!==undefined||ui.nted===dk, at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-k="'+k+'"';
   return (ed?'<label class="srh" for="nt-'+k+'">Изоҳ</label><textarea class="ntx" id="nt-'+k+'" rows="3" maxlength="200" enterkeyhint="done" data-act="izoh"'+at+' placeholder="Фақат шу боланинг ота-онаси ва устозлар кўради">'+esc(v)+'</textarea>'
-    :'<button type="button" class="nt'+(v?'':' e')+'" data-act="nted"'+at+'>'+ic('note')+'<span>'+(v?esc(v):'Изоҳ ёзиш')+'</span></button>')+
-    (ed||(!v&&r[k])?'<div class="phr">'+PHR.map((p,i)=>'<button type="button" data-act="phr"'+at+' data-v="'+i+'" aria-label="Изоҳга қўшиш: '+p[1]+'">'+p[0]+'</button>').join('')+'</div>':''); }
+    :'<button type="button" class="nt'+(v?'':' e')+'" data-act="nted"'+at+'>'+ic('note')+'<span>'+(v?esc(v):'Изоҳ қўшиш')+'</span></button>')+
+    (ed?'<div class="phr">'+PHR.map((p,i)=>'<button type="button" data-act="phr"'+at+' data-v="'+i+'" aria-label="Изоҳга қўшиш: '+p[1]+'">'+p[0]+'</button>').join('')+'</div>':''); }
 /* at the first opening after the change the teacher confirms where the child is, once */
 function askTot(s,st,bn){ if(!st.tot||!st.tot[bn]||!st.tot[bn].ok){ const q=bn===QB?qpos(st):null; return '<div class="askt" role="group"><b>'+(q?'Ҳозир '+sura(q.sura)+', '+q.line+'-қатор, тўғрими?':'Жами '+totOf(st,bn)+' дарс, тўғрими?')+'</b><div><button type="button" class="btn small" data-act="totok" data-sid="'+esc(s)+'" data-b="'+bn+'">Ҳа, тўғри</button><button type="button" class="btn small" data-act="toted" data-sid="'+esc(s)+'" data-b="'+bn+'">'+ic('pen')+'Тузатиш</button></div></div>'; } return ''; }
 /* lessons handed in without the mark of this day: today's grade moves the total, but the rows of numbers stay where they were */
@@ -1901,37 +1962,59 @@ const lesQ=l=>(l.n===1?l.f+'-дарсни':l.n===2?l.f+', '+(l.f+1)+'-дарсн
 function tapLes(sid,ds,bn,n){ const l=lesDef(sid,ds,bn), a=l.f, z=l.f+l.n-1, base=totBase(sid,ds,bn), same=(n<=base)===(a<=base)&&(n<=base)===(z<=base);
   if(n===a&&l.n>1) setLes(sid,ds,bn,a+1,l.n-1); else if(n===z&&l.n>1) setLes(sid,ds,bn,a,l.n-1); else if(n===a&&l.n===1) return;
   else if(same&&n===a-1) setLes(sid,ds,bn,n,l.n+1); else if(same&&n===z+1) setLes(sid,ds,bn,a,l.n+1); else setLes(sid,ds,bn,n,1); }
-function lesCard(s,ds,bn,r,last){ const st=S.students[s], l=lesDef(s,ds,bn), max=maxOf(bn), tot=totOf(st,bn), at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-b="'+bn+'"', fin=(slotOf(st,bn)===2?st.fin2:st.fin1)===bn, R=lesRows(s,ds,bn,l), z=l.f+l.n-1,
+/* where the child is on the way from book to book: '' marking lessons, 'fin' the book is over, 'exam', 'next' which book now */
+function pathOf(s,st,bn){ const e=examOf(st,bn), fin=(slotOf(st,bn)===2?st.fin2:st.fin1)===bn; if(exGo(e)) return 'exam'; if(st.stay&&st.stay[bn]) return ''; if(exWon(e)) return 'next'; return fin?(ui.nx===s+'|'+bn?'next':'fin'):''; }
+/* the card shows the numbers and the grade: always while lessons are marked; on the way — when just finished or repeating a lesson */
+function lesOpen(s,ds,bn){ const p=pathOf(s,S.students[s],bn); return !p||ui.jf===dkey(s,ds,bn)||(p!=='next'&&ui.rep===s+'|'+bn); }
+const pathMain=(s,st,bn)=>{ const p=pathOf(s,st,bn); return p==='fin'||(p==='next'&&!!ui.pick&&ui.pick.k===s+'|'+bn); };
+function pathView(s,ds,bn,main){ const st=S.students[s], p=pathOf(s,st,bn); if(!p) return ''; const e=examOf(st,bn), at=' data-sid="'+esc(s)+'" data-b="'+bn+'"', k=s+'|'+bn, max=maxOf(bn), lnk=(act,t,v)=>'<button type="button" class="lnk" data-act="'+act+'"'+at+(v?' data-v="'+v+'"':'')+'>'+t+'</button>', bt=(v,t,c)=>'<button type="button"'+(c?' class="c"':'')+' data-act="exam"'+at+' data-v="'+v+'">'+t+'</button>', rep=lesOpen(s,ds,bn)?'':lnk('rep','Дарс такрорлади'),
+    stp='<ol class="stp3" aria-label="Китобдан китобга">'+[['Китоб','d'],['Имтиҳон',p==='next'?(exWon(e)?'d':''):'n'],['Янги китоб',p==='next'?'n':'']].map(x=>'<li class="'+x[1]+'"'+(x[1]==='n'?' aria-current="step"':'')+'>'+x[0]+'</li>').join('')+'</ol>', mb='mainb'+(main?'':' s'); let h='';
+  if(p==='fin') h='<div class="fin"><b>'+esc(bname(bn))+' тугади</b><span>'+max+' дарснинг ҳаммаси топширилди.</span></div><button type="button" class="'+mb+'" data-act="exam"'+at+' data-v="prep">Имтиҳонга тайёрлаш</button><div class="lnks">'+lnk('nx','Имтиҳонсиз кейинги китобга')+rep+'</div>';
+  else if(p==='exam'){ const i=exInfo(s,bn,e), bad=e.s!=='prep', since=i.since?(i.since===TODAY?'Бугундан бери':dFrom(i.since)+' бери'):'';
+    h='<div class="fin"><b>'+(bad?'Имтиҳондан ўта олмади':'Имтиҳонга тайёрланяпти')+'</b>'+(bad?'<span>'+(i.n>1?i.n+' марта ўта олмади. ':'')+'Қайта тайёрланяпти'+(since?', '+since.toLowerCase():'')+'.</span>':since?'<span>'+since+'.</span>':'')+'</div><div class="q">Имтиҳонни '+(bad?'қайта ':'')+'топширдими?</div><div class="two2">'+(bad?bt('repass','Қайта топширди')+bt('refail','Қайта ўта олмади',1):bt('pass','Топширди')+bt('fail','Ўта олмади',1))+'</div><div class="lnks">'+rep+lnk('exam','Бекор қилиш','clear')+'</div>'; }
+  else { const hold=[st.book||1,st.book2], all=books().map((b,i)=>i+1).filter(b=>hold.indexOf(b)<0), nx=all.filter(b=>b>bn&&b!==QB).slice(0,3), ot=all.filter(b=>nx.indexOf(b)<0), pk=ui.pick&&ui.pick.k===k?ui.pick.b:0, open=ui.oth||ot.indexOf(pk)>=0,
+      row=b=>{ const l=(st.bl||{})[b]||0, m=maxOf(b); return '<button type="button" data-act="npick"'+at+' data-v="'+b+'" class="'+(pk===b?'on':'')+'" aria-pressed="'+(pk===b)+'"><span>'+esc(bname(b))+'</span>'+(b!==QB&&l>1?'<small>'+(m&&l>m?'аввал тугатган':l+'-дарсдан давом')+'</small>':m?'<small>'+m+' дарс</small>':'')+'</button>'; };
+    h='<div class="q" id="nq-'+bn+'">Энди қайси китобни бошлайди?</div><div class="bkl" role="group" aria-labelledby="nq-'+bn+'">'+nx.map(row).join('')+(ot.length?'<button type="button" data-act="noth"'+at+' aria-expanded="'+!!open+'"><span>Бошқа китоблар</span>'+ic('down')+'</button>'+(open?ot.map(row).join(''):''):'')+'</div>'+
+      (pk?'<button type="button" class="'+mb+'" data-act="ngo"'+at+' data-v="'+pk+'">'+esc(bname(pk))+'ни бошлаш</button>':'')+'<div class="lnks">'+(ui.nx===k?lnk('nx','Орқага','x'):'')+lnk('stay','Ҳозирча шу китобда қолади')+'</div>'; }
+  return '<div class="path" data-b="'+bn+'">'+stp+h+'</div>'; }
+/* on top of a new book: which one came before, for the first lessons. «Топширилган» only after a passed exam */
+function pbLine(s,st,bn){ const o=(st.pb||{})[bn]; if(!o||o===QB||totOf(st,bn)>4) return ''; const e=examOf(st,o), l=(st.bl||{})[o]||0, m=maxOf(o); if(exWon(e)){ const w=exInfo(s,o,e).won; return '<p class="sn8">'+esc(bname(o))+' топширилган'+(w?', '+dName(w):'')+'</p>'; } return m&&l>m?'<p class="sn8">'+esc(bname(o))+' тугатилган, имтиҳонсиз</p>':''; }
+function lesCard(s,ds,bn,r,note,main){ const st=S.students[s], l=lesDef(s,ds,bn), max=maxOf(bn), tot=totOf(st,bn), at=' data-sid="'+esc(s)+'" data-date="'+ds+'" data-b="'+bn+'"', R=lesRows(s,ds,bn,l), z=l.f+l.n-1, p=pathOf(s,st,bn), open=lesOpen(s,ds,bn), just=ui.jf===dkey(s,ds,bn), way=pathView(s,ds,bn,main), sum=tot+(max?' / '+max:''),
     tile=n=>{ const on=n>=l.f&&n<=z, dn=n<=R.base; return '<button type="button" class="lt'+(on?' on':dn?' dn':'')+'" data-act="lnum"'+at+' data-n="'+n+'" aria-pressed="'+on+'" aria-label="'+n+'-дарс'+(dn?', топширилган':'')+'">'+(dn?ic('check'):'')+'<b>'+n+'</b></button>'; },
     re=l.f<=R.base&&(!l.g||ds===TODAY)?rng(l.f,Math.min(z,R.base))+'-дарс қайта топшириляпти':'';
-  return '<section class="les"><div class="lh">'+ic('book')+'<div class="t"><b>'+esc(bname(bn))+'</b><small>Араб тили</small></div><button type="button" class="tot" data-act="toted"'+at+' aria-label="Жами '+tot+' дарс, тузатиш"><span>Жами</span><u>'+tot+(max?' / '+max:'')+ic('pen')+'</u></button></div>'+askTot(s,st,bn)+
-    (fin?'<div class="finrow"><b>Китоб тугади 🎉</b>'+(st.exam?'':'<button type="button" class="btn small" data-act="exam" data-sid="'+esc(s)+'" data-v="prep">Имтиҳонга тайёрлаш</button>')+'</div>':'')+
-    '<div class="lnr"><div class="q" id="lt-'+bn+'">Топширган</div>'+(R.done.length?'<div class="ln5" role="group" aria-labelledby="lt-'+bn+'">'+R.done.map(tile).join('')+'</div>':'<p class="ln0">Ҳали дарс топширмаган</p>')+'</div>'+
+  return '<section class="les"><div class="lh">'+ic('book')+'<div class="t"><b>'+esc(bname(bn))+'</b><small>Араб тили</small></div>'+(open?'<button type="button" class="tot" data-act="toted"'+at+' aria-label="Жами '+tot+' дарс, тузатиш"><span>Жами</span><u>'+sum+ic('pen')+'</u></button>':'<div class="tot"><span>Жами</span><u>'+sum+'</u></div>')+'</div>'+
+    (p?(just?'':way):askTot(s,st,bn)+pbLine(s,st,bn))+
+    (open?'<div class="lnr"><div class="q" id="lt-'+bn+'">Топширган</div>'+(R.done.length?'<div class="ln5" role="group" aria-labelledby="lt-'+bn+'">'+R.done.map(tile).join('')+'</div>':'<p class="ln0">Ҳали дарс топширмаган</p>')+'</div>'+
     (R.next.length?'<div class="lnr"><div class="q" id="ln-'+bn+'">'+(ds===TODAY?'Бугун қайси дарс?':'Шу куни қайси дарс?')+'</div><div class="ln5" role="group" aria-labelledby="ln-'+bn+'">'+R.next.map(tile).join('')+'</div></div>':'')+
     '<button type="button" class="oth" data-act="shl"'+at+'>Бошқа дарс'+ic('r')+'</button>'+
     (l.again?'<p class="hint">Ўтган сафар шу дарс чала қолган ёки топширилмаган.</p>':'')+grSeg(s,bn,l.g,ds,lesQ(l),re)+
-    (l.g==='h'?'<p class="hint">Чала бўлса, шу дарс кейинги сафар яна сўралади, жами ҳисоб силжимайди.</p>':'')+(last?noteBlock(s,ds,'ar',r):'')+'</section>'; }
-function quCard(s,ds,r){ const st=S.students[s], d=qDef(s,ds), qp=d.qp, q=qpos(st), one=qp.length===1?qp[0]:null, at=' data-sid="'+esc(s)+'" data-date="'+ds+'"';
+    (l.g==='h'?'<p class="hint">Чала бўлса, шу дарс кейинги сафар яна сўралади, жами ҳисоб силжимайди.</p>':''):'')+(just?way:'')+(note?noteBlock(s,ds,'ar',r):'')+'</section>'; }
+/* the Quran: lines done in the sura that is being marked, and what is said when a sura or the whole Quran is over */
+function qDone(st,su){ const q=qpos(st), rev=st.qdir==='rev', here=qNum(q.sura,q.line,rev), a=qNum(su,0,rev); return Math.max(0,Math.min(QL[su-1],here-a)); }
+function qEnd(st,d){ const q=qpos(st), rev=st.qdir==='rev'; if(!q) return ''; if(qNum(q.sura,q.line,rev)>=QTOT) return 'Қуръон ёд олиш тугади'; const x=d.qp[d.qp.length-1]; if(d.g!=='y'||!x||x[2]!==QL[x[0]-1]||q.line||q.sura!==x[0]+(rev?-1:1)) return ''; return x[0]+'-сура тугади. Кейинги сафар '+q.sura+'-сурадан бошланади'; }
+function quCard(s,ds,r){ const st=S.students[s], d=qDef(s,ds), qe=qEnd(st,d), qp=d.qp, q=qpos(st), one=qp.length===1?qp[0]:null, at=' data-sid="'+esc(s)+'" data-date="'+ds+'"';
   const inp=(i,lab)=>'<input class="v" type="text" inputmode="numeric" maxlength="3" enterkeyhint="done" id="ql-'+i+'" data-act="qln"'+at+' data-i="'+i+'" value="'+one[i]+'" aria-label="'+lab+'">';
-  return '<section class="les"><div class="lh">'+ic('quran')+'<div class="t"><b>Қуръон</b><small>'+(one?'Ёд олиш':'Қайси сураларни топширяпти?')+'</small></div>'+(one?'<button type="button" class="tot" data-act="toted" data-sid="'+esc(s)+'" data-b="'+QB+'" aria-label="'+q.sura+'-сурадан '+q.line+' қатор, тузатиш"><span>'+(one[0]===q.sura?'Шу сурадан':q.sura+'-сурадан')+'</span><u>'+q.line+' / '+q.total+ic('pen')+'</u></button>':'<div class="tot"><span>'+(ds===TODAY?'Бугун':'Шу куни')+'</span><u>'+qp.length+' та сура</u></div>')+'</div>'+askTot(s,st,QB)+
+  return '<section class="les"><div class="lh">'+ic('quran')+'<div class="t"><b>Қуръон</b><small>'+(one?'Ёд олиш':'Қайси сураларни топширяпти?')+'</small></div>'+(one?'<button type="button" class="tot" data-act="toted" data-sid="'+esc(s)+'" data-b="'+QB+'" aria-label="'+one[0]+'-сурадан '+qDone(st,one[0])+' қатор, тузатиш"><span>'+one[0]+'-сурадан</span><u>'+qDone(st,one[0])+' / '+QL[one[0]-1]+ic('pen')+'</u></button>':'<div class="tot"><span>'+(ds===TODAY?'Бугун':'Шу куни')+'</span><u>'+qp.length+' та сура</u></div>')+'</div>'+askTot(s,st,QB)+
     (one?'<button type="button" class="sel" data-act="shq"'+at+'><b>'+one[0]+'-сура</b><span class="arn" lang="ar" dir="rtl">'+SURAS[one[0]-1]+'</span>'+ic('down')+'</button><div class="ft">'+inp(1,'Қайси қатордан')+'<span>қатордан</span>'+inp(2,'Қайси қаторгача')+'<span>қаторгача</span></div>'
       :'<div class="srs">'+qp.map(x=>'<div class="sr"><b>'+x[0]+'</b><span class="arn" lang="ar" dir="rtl">'+SURAS[x[0]-1]+'</span>'+(isFull(x)?'<small>тўлиқ, '+QL[x[0]-1]+' қатор</small>':'<small class="pt">'+rng(x[1],x[2])+' қатор</small>')+'<button type="button" data-act="qdel"'+at+' data-v="'+x[0]+'" aria-label="'+x[0]+'-сурани олиб ташлаш">'+ic('x')+'</button></div>').join('')+'</div><button type="button" class="addr" data-act="shq"'+at+'>＋ Сура қўшиш ёки ўзгартириш</button>')+
     (d.again?'<p class="hint">Ўтган сафар шу қаторлар чала қолган ёки топширилмаган.</p>':'')+grSeg(s,QB,d.g,ds)+
-    (d.g==='h'?'<p class="hint">Чала бўлса, шу қаторлар кейинги дарсда яна сўралади, жами ҳисоб силжимайди.</p>':'')+noteBlock(s,ds,'qu',r)+'</section>'; }
+    (d.g==='h'?'<p class="hint">Чала бўлса, шу қаторлар кейинги дарсда яна сўралади, жами ҳисоб силжимайди.</p>':'')+(qe?'<p class="sn8" role="status">'+qe+'.</p>':'')+noteBlock(s,ds,'qu',r)+'</section>'; }
 /* the order of children stays as it was when the list was opened: a new lesson number does not move a child in the middle of marking */
 let ORD=null; function ordIds(fresh){ const all=[].concat.apply([],groupIds().map(studentsOf)), k=all.slice().sort().join(); if(fresh||!ORD||ORD.k!==k) ORD={k:k,l:all}; return ORD.l; }
 const dayShort=ds=>{ const d=parse(ds); return (ds===TODAY?'Бугун':DOW[d.getDay()])+', '+d.getDate()+'-'+MON[d.getMonth()].slice(0,3); };
-function kidView(s){ const st=S.students[s], ds=workDate(s), r=rowOf(s,ds)||{}, L=TAB?tabIds():ordIds(), i=L.indexOf(s), sj=subjOf(st), ab=arBooks(st);
+function kidView(s){ const st=S.students[s], ds=workDate(s), r=rowOf(s,ds)||{}, sj=subjOf(st), ab=arBooks(st), exT=bn=>{ const p=pathOf(s,st,bn), e=examOf(st,bn); return p==='exam'?', имтиҳонга тайёрланяпти':p==='next'&&exWon(e)?', имтиҳонни топширди':''; }, bks=ab.map(x=>bname(x[1])+exT(x[1])), far=examsOf(st).filter(x=>exGo(x[1])&&!ab.some(y=>y[1]===x[0])), mi=r.a==='a'?-1:ab.findIndex(x=>pathMain(s,st,x[1])), op=ab.map((x,j)=>lesOpen(s,ds,x[1])?j:-1).filter(j=>j>=0), nj=op.length?op[op.length-1]:r.izar||NDR[s+'|'+ds+'|ar']!==undefined?ab.length-1:-1; if(sj.indexOf('qu')>=0&&!ab.some(x=>exT(x[1]))) bks.push('Қуръон');
   const nm='<b>'+esc(st.name)+'</b>', top=TAB?'<div class="kid">'+avatar(st.name,'',st)+'<div class="kn">'+nm+'<button type="button" class="kday" data-act="calo" data-sid="'+esc(s)+'" aria-expanded="'+!!ui.calo+'">'+DOW[parse(ds).getDay()]+', '+parse(ds).getDate()+'-'+MON[parse(ds).getMonth()]+ic('down')+'</button></div>'+attSeg(s,r.a,ds)+'</div>'
-    :'<div class="kid">'+avatar(st.name,'',st)+'<div class="kn">'+nm+'<small>'+(i+1)+'-бола, жами '+L.length+' та</small></div></div>';
+    :'<div class="kid">'+avatar(st.name,'',st)+'<div class="kn">'+nm+'<small>'+esc(bks.join(', '))+'</small></div></div>';
   let h='<div class="kidv">'+(WHO&&!ui.whoEdit?'':whoPanel())+top+(ui.calo?'<div class="calbox">'+calBlock(s,3,'t')+'</div>':'')+
-    (ds!==TODAY?'<div class="pastd"><b>Белгиланаётган кун: '+esc(nice(ds))+'</b><button type="button" class="btn small" data-act="calnow">Бугун</button></div>':'')+(TAB?'':attSeg(s,r.a,ds))+(st.exam?'<div class="chips">'+examChip(st)+'</div>':'');
+    (ds!==TODAY?'<div class="pastd"><b>Белгиланаётган кун: '+esc(nice(ds))+'</b><button type="button" class="btn small" data-act="calnow">Бугун</button></div>':'')+(TAB?'':attSeg(s,r.a,ds))+(far.length?'<div class="chips">'+far.map(x=>'<span class="chip '+EX[x[1].s][1]+'">'+ic('book')+EX[x[1].s][0]+' · '+esc(bname(x[0]))+'</span>').join('')+'</div>':'');
   h+=r.a==='a'?'<section class="les"><p class="empty">Келмаган кунга дарс белгиланмайди. Кейинги дарсда шу жойидан давом этади.</p></section>'
-    :'<div class="lesg">'+(sj.indexOf('ar')>=0?ab.map((x,j)=>lesCard(s,ds,x[1],r,j===ab.length-1)).join(''):'')+(sj.indexOf('qu')>=0?quCard(s,ds,r):'')+'</div>';
+    :'<div class="lesg">'+(sj.indexOf('ar')>=0?ab.map((x,j)=>lesCard(s,ds,x[1],r,j===nj,j===mi)).join(''):'')+(sj.indexOf('qu')>=0?quCard(s,ds,r):'')+'</div>';
   h+='<div class="kinf">'+(r.by||r.at?'<div class="dl sub">Белгилади: '+esc(r.by||'номаълум')+(r.at?', '+esc(hhmm(r.at)):'')+'</div>':'')+(ds===TODAY||r.nt?pushLine(s,r):'')+(r.ex?'<button type="button" class="btn small" data-act="cex" data-sid="'+esc(s)+'" data-date="'+ds+'">'+ic('x')+'Имтиҳон белгисини ўчириш</button>':'')+'</div>'+
     '<button type="button" class="morebtn" data-act="tmore" data-sid="'+esc(s)+'" aria-expanded="'+(ui.more===s)+'">'+ic(ui.more===s?'down':'r')+'Қўшимча: китоб, имтиҳон, код, расм</button>'+(ui.more===s?'<section class="les dextra">'+(TAB?groupDayFields(st.gid):'')+tParts(s).extra(0)+'</section>':'');
-  const sv='<span class="'+(pendingWrites?'sv':saveFail?'er':'ok')+'" role="status">'+(pendingWrites?'Сақланмоқда…':saveFail?'Сақланмади!':ic('check')+'Сақланди')+'</span>', nx='<button type="button" class="mainb" data-act="knav" data-v="next">Кейинги бола'+ic('r')+'</button>';
-  return h+'<div class="kbot">'+(TAB?sv+nx:'<button type="button" class="prvb" data-act="knav" data-v="-1" aria-label="Олдинги бола"'+(i<=0?' disabled':'')+'>Олдинги</button>'+(i>=L.length-1?'<button type="button" class="mainb" data-act="klist">Рўйхатга қайтиш</button>':nx)+sv)+'</div></div>'; }
+  /* one line says what is saved, one button finishes the child; it is dark only when no card has a dark button of its own */
+  const what=sj.filter(k=>r[k]).map(k=>SJN[k]).join(' ва ')||({p:'келди',l:'кечикди',a:'келмади'})[r.a]||'', busy=pendingWrites>0||FINB===s, er=!busy&&(ui.fe||(saveFail?'Сақланмади!':'')),
+    sv='<span class="'+(busy?'sv':er?'er':'ok')+'" role="status">'+(busy?'Сақланмоқда…':er?esc(er):what?ic('check')+'Сақланди: '+(r.a==='a'?'келмади':what):'')+'</span>';
+  return h+'<div class="kbot">'+sv+'<button type="button" class="mainb'+(mi>=0?' s':'')+'" data-act="fin" data-sid="'+esc(s)+'"'+(FINB===s?' aria-busy="true"':'')+'>Тайёр'+ic('check')+'</button></div></div>'; }
 /* ---------- sheets over the screen: lesson number, suras, correcting the total ---------- */
 function sheetView(){ const x=ui.sh; if(!x||!S.students[x.sid]) return ''; const st=S.students[x.sid]; let t='',p='',b='',f='';
   if(x.t==='les'){ const tot=totOf(st,x.bn), max=maxOf(x.bn), top=max||Math.max(tot+30,x.b+12), c=(st.tot||{})[x.bn]||{}, last=prevHalf(x.sid,x.bn);
@@ -1954,15 +2037,13 @@ function prevHalf(sid,bn){ const st=S.students[sid], o={}; Object.values(S.days)
 /* the search does not mind alif forms and marks */
 const arNorm=x=>String(x).replace(/[\u064B-\u0652\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 const surHit=(su,q)=>{ q=arNorm(String(q||'').trim()); return !q||(/^\d+$/.test(q)?String(su).indexOf(q)===0:arNorm(SURAS[su-1]).indexOf(q)>=0); };
-function saveNote(sid,ds,k,v){ const st=S.students[sid], f='iz'+k; if(!st||((rowOf(sid,ds)||{})[f]||'')===v) return; editDay(st.gid,ds,'',d=>{ const r=Object.assign({},d.rows[sid]); if(v) r[f]=v; else delete r[f]; d.rows[sid]=r; }); waitNote(sid,ds); }
+function saveNote(sid,ds,k,v){ const st=S.students[sid], f='iz'+k; if(!st||((rowOf(sid,ds)||{})[f]||'')===v) return; editDay(st.gid,ds,'',d=>{ const r=Object.assign({},d.rows[sid]); if(v) r[f]=v; else delete r[f]; d.rows[sid]=r; }); }
 /* a tap on a ready phrase leaves the note open, so the phone's keyboard does not jump */
 document.addEventListener('mousedown',e=>{ if(e.target.closest&&e.target.closest('.phr button')) e.preventDefault(); });
 document.addEventListener('input',e=>{ const t=e.target; if(!t.dataset||!t.dataset.shq) return; if(ui.sh) ui.sh.q=t.value; document.querySelectorAll('.srow').forEach(r=>{ r.hidden=!surHit(Number(r.dataset.n),t.value); }); });
 document.addEventListener('keydown',e=>{ if(!ui.sh) return; if(e.key==='Escape'){ e.preventDefault(); closeSheet(); return; }
   if(e.key==='Enter'&&e.target.tagName==='INPUT'){ e.preventDefault(); e.target.blur(); return; }
   if(e.key==='Tab'){ const f=[...document.querySelectorAll('.sheet button:not([disabled]),.sheet input,.sheet select')].filter(x=>x.offsetParent); if(!f.length) return; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i<0||i===f.length-1)){ e.preventDefault(); f[0].focus(); } } });
-/* the teacher leaves the app: the waiting notice goes at once, unless a note is being written */
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden||ui.nted||!net) return; for(const sid in WAITN){ const ds=WAITN[sid]; delete WAITN[sid]; if(ds===TODAY) sendQ=sendQ.then(()=>call({a:'mark.done',sid:sid,date:ds}).catch(()=>{})); } });
 function openSheet(x){ if(!ui.sh) pushLayer(); ui.sh=x; ui.shs=null; render(true); const el=x.t==='les'?document.querySelector('.lgrid .cur'):x.t==='sur'?document.querySelector('.srow[data-n="'+((x.qp[0]||[])[0]||1)+'"]'):document.querySelector('#tt-n,#tt-l'), sb=document.querySelector('.shb');
   if(el&&sb&&x.t!=='tot'&&el.offsetTop-sb.offsetTop+el.offsetHeight>sb.clientHeight-8) sb.scrollTop=Math.max(0,el.offsetTop-sb.offsetTop-150); if(x.t==='tot'&&el){ el.focus(); el.select(); } else { const g=document.querySelector('.sheet .grab'); if(g) g.focus({preventScroll:true}); } }
 function closeSheet(){ if(!ui.sh) return; ui.sh=null; dropLayer(); render(true); }
@@ -2009,7 +2090,7 @@ function layoutSwitch(on){
   const key=x=>x.id?'#'+x.id:[x.name,x.dataset.act,x.dataset.f,x.dataset.sid].join('|');
   const kept={}; document.querySelectorAll('#app input,#app textarea').forEach(x=>{ if(x.type==='file'||x.type==='hidden'||x.type==='checkbox'||x.type==='radio'||x.type==='date') return; if(x.value!==x.defaultValue) kept[key(x)]=x.value; });
   if(on){ if(ui.gid) ui.tgf=ui.gid; } else if(ui.tgf&&ui.tgf!=='all') ui.gid=ui.tgf;
-  if(!on&&ui.topen){ leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; }                  /* the wide screen always has a child open, the phone starts from the list */
+  if(!on&&ui.topen){ leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; }                  /* the phone starts from the list */
   TAB=on; render(true);
   document.querySelectorAll('#app input,#app textarea').forEach(x=>{ const k=key(x); if(k in kept&&x.value!==kept[k]) x.value=kept[k]; });
 }
@@ -2038,31 +2119,28 @@ function layout(pg,W,cls){ const Ls=layOf(pg), ed=!!ui.ledit; let h='<div class=
   return h+'</div>' }
 /* the children the tablet goes through: the chosen group (or all) in the order of the list */
 function tabIds(){ const tg=groupIds(), g=tg.indexOf(ui.tgf)>=0?ui.tgf:null; return ordIds().filter(x=>S.students[x]&&(!g||S.students[x].gid===g)); }
-const markedDay=(s,r)=>!!(r.a&&(r.a==='a'||subjOf(S.students[s]).every(k=>r[k])));
+/* the top of the list, the same on the phone and the tablet: how many are ready, and which group */
+function readyTop(ids){ const n=ids.filter(s=>readyDay(S.students[s],rowOf(s,ui.date))).length, tg=groupIds(), gf=tg.indexOf(ui.tgf)>=0?ui.tgf:'all';
+  return '<div class="pgc"><b><span>'+(ui.date===TODAY?'Бугун тайёр':dName(ui.date)+': тайёр')+'</span><u>'+n+' / '+ids.length+'</u></b><i role="img" aria-label="'+ids.length+' боладан '+n+' таси тайёр"><i style="width:'+pct(n,ids.length)+'%"></i></i>'+
+    (tg.length>1?'<div class="dseg" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>{const on=gf===x; return '<button type="button" data-act="tgf" data-v="'+x+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'</button>';}).join('')+'</div>':'')+'</div>'; }
 /* tablet: the list on the left, the marking of the chosen child on the right */
 function viewTeacherTab(){
   const tg=groupIds(); if(!tg.length) return emptyState();
-  const gf=tg.indexOf(ui.tgf)>=0?ui.tgf:'all', gl=gf==='all'?tg:[gf], ids=tabIds(), R=s=>rowOf(s,ui.date)||{};
-  if(ids.indexOf(ui.topen)<0) ui.topen=ids[0]||null;
-  const sel=ui.topen, wd=parse(ui.date), done=ids.filter(s=>R(s).a).length, un=ids.length-done, lf=ui.tlf==='un'?'un':'all';
-  let L='<div class="tl2"><div class="tlh"><h1>Талабалар</h1><small>'+(ui.date===TODAY?'Бугун':wd.getDate()+'-'+MON[wd.getMonth()]+':')+' '+done+' / '+ids.length+' белгиланди</small></div>'+
-    '<div class="ddate"><button type="button" data-act="day" data-v="-1" aria-label="Олдинги кун">'+ic('l')+'</button><label class="dpickd"><span>'+wd.getDate()+'-'+MON[wd.getMonth()]+', '+DOW[wd.getDay()].toLowerCase()+'</span><input type="date" data-act="date" max="'+TODAY+'" value="'+ui.date+'" aria-label="Санани танлаш"></label><button type="button" data-act="day" data-v="1" aria-label="Кейинги кун"'+(ui.date>=TODAY?' disabled':'')+'>'+ic('r')+'</button>'+(ui.date!==TODAY?'<button type="button" class="dtoday" data-act="today">Бугун</button>':'')+'</div>'+
-    (tg.length>1?'<div class="dseg" role="group" aria-label="Гуруҳ">'+['all'].concat(tg).map(x=>{const on=gf===x; return '<button type="button" data-act="tgf" data-v="'+x+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+(x==='all'?'Ҳаммаси':esc(gShort(S.groups[x])))+'</button>';}).join('')+'</div>':'')+
-    '<button type="button" class="tlun" data-act="tlf" data-v="'+(lf==='un'?'all':'un')+'" aria-pressed="'+(lf==='un')+'">'+(lf==='un'?ic('check'):'')+'Белгиланмаганлар: '+un+'</button><div class="dscroll">';
-  gl.forEach(g=>{ let gi=ids.filter(s=>S.students[s].gid===g); if(lf==='un') gi=gi.filter(s=>!R(s).a);
-    if(gl.length>1) L+='<div class="dgrp">'+esc(S.groups[g].name)+'</div>';
-    if(!gi.length) L+='<p class="empty" style="padding:4px 8px 8px">'+(lf==='un'?'Ҳаммаси белгиланган.':'Талаба йўқ.')+'</p>';
-    gi.forEach(s=>{const st=S.students[s], r=R(s), on=s===sel;
-      L+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'">'+avatar(st.name,'sm',st)+'<span class="sn"><b>'+esc(st.name)+'</b><small class="lprog">'+progHtml(st)+'</small><span class="sd">'+daySigns(st,r)+'</span></span></button><span class="qq">'+[['p','check','келди'],['l','clock','кечикди'],['a','x','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+ic(x[1])+'</button>').join('')+'</span></div>';});});
+  const ids=tabIds(), R=s=>rowOf(s,ui.date)||{};
+  if(ids.indexOf(ui.topen)<0) ui.topen=null;
+  const sel=ui.topen, wd=parse(ui.date), rd=ids.filter(s=>readyDay(S.students[s],R(s))), un=ids.filter(s=>rd.indexOf(s)<0);
+  let L='<div class="tl2"><div class="tlh"><h1 class="srh">Талабалар</h1>'+readyTop(ids)+'</div>'+
+    '<div class="ddate"><button type="button" data-act="day" data-v="-1" aria-label="Олдинги кун">'+ic('l')+'</button><label class="dpickd"><span>'+wd.getDate()+'-'+MON[wd.getMonth()]+', '+DOW[wd.getDay()].toLowerCase()+'</span><input type="date" data-act="date" max="'+TODAY+'" value="'+ui.date+'" aria-label="Санани танлаш"></label><button type="button" data-act="day" data-v="1" aria-label="Кейинги кун"'+(ui.date>=TODAY?' disabled':'')+'>'+ic('r')+'</button>'+(ui.date!==TODAY?'<button type="button" class="dtoday" data-act="today">Бугун</button>':'')+'</div><div class="dscroll">';
+  [['Қолганлар',un,'Ҳаммаси тайёр.'],['Тайёр',rd,'Ҳали ҳеч ким тайёр эмас.']].forEach((x,i)=>{ L+='<div class="dgrp">'+x[0]+' ('+x[1].length+')</div>'+(x[1].length?'':'<p class="empty" style="padding:4px 8px 8px">'+(ids.length?x[2]:'Талаба йўқ.')+'</p>');
+    x[1].forEach(s=>{const st=S.students[s], r=R(s), on=s===sel;
+      L+='<div class="drow'+(on?' sel':'')+'"><button type="button" class="dpick" data-act="tpick" data-sid="'+esc(s)+'" aria-pressed="'+on+'"><span class="avw">'+avatar(st.name,'sm',st)+(i?'<span class="tk8">'+ic('check')+'</span>':'')+'</span><span class="sn"><b>'+esc(st.name)+'</b>'+(isMarked(r)?'<small class="dtx">'+esc(dayText(st,r))+'</small>':'<small class="lprog">'+progHtml(st)+'</small>')+'</span></button><span class="qq">'+[['p','check','келди'],['l','clock','кечикди'],['a','x','келмади']].map(x=>'<button type="button" class="qb '+x[0]+(r.a===x[0]?' on':'')+'" data-act="mark" data-sid="'+esc(s)+'" data-date="'+ui.date+'" data-f="a" data-v="'+x[0]+'" aria-label="'+esc(st.name)+' '+x[2]+'" aria-pressed="'+(r.a===x[0])+'">'+ic(x[1])+'</button>').join('')+'</span></div>';});});
   L+='</div><button type="button" class="addr" data-act="taddst" aria-expanded="'+!!ui.taddst+'">＋ Янги талаба қўшиш</button></div>';
   let D;
   if(ui.taddst) D='<div class="ddet">'+addStudentForm(tg)+'</div>';
-  else if(!sel) D='<div class="ddet"><section class="les"><p class="empty">Чапдаги рўйхатдан талабани танланг.</p></section></div>';
+  else if(!sel) D='<div class="ddet">'+(WHO&&!ui.whoEdit?'':whoPanel())+'<section class="les"><p class="empty">Рўйхатдан болани танланг.</p></section></div>';
   else { ui.gid=S.students[sel].gid; D='<div class="ddet">'+kidView(sel)+'</div>'; }
   return saveReminder()+'<div class="tw">'+L+D+'</div>';
 }
-/* the lesson signs of a day in a list row */
-const daySigns=(st,r)=>r.a==='a'||!(r.ar||r.qu)?'':subjOf(st).map(k=>'<i class="gd '+(r[k]||'z')+'" role="img" aria-label="'+(k==='ar'?'Араб тили':'Қуръон')+': '+(r[k]?LES[r[k]][0].toLowerCase():'белги йўқ')+'"></i>').join('');
 function viewReport(){
   const tg=groupIds(); if(!tg.length) return emptyState();
   const rp=['w','m','a'].indexOf(ui.rp)>=0?ui.rp:'m', rg=tg.indexOf(ui.rg)>=0?ui.rg:'all', gl=rg==='all'?tg:[rg];
@@ -2106,16 +2184,16 @@ function viewReport(){
   bs.forEach((b,i)=>{const no=i+1, sl=ids.map(s=>S.students[s]).filter(x=>(x.book||1)===no||x.book2===no); if(!sl.length) return;
     let av=null; if(no!==QB&&b.lessons) av=Math.round(sl.reduce((a,x)=>a+Math.min(1,totOf(x,no)/b.lessons),0)/sl.length*100);
     bk+='<div class="rbk"><b>'+esc(b.name)+'</b><span class="mut">'+sl.length+' талаба</span><div class="rbt"><i style="width:'+(av===null?100:av)+'%;'+(no===QB?'background:var(--grad-gold)':av===null?'background:var(--track)':'')+'"></i></div><span class="rpp">'+(no===QB?'сура бўйича':av===null?'—':av+'%')+'</span></div>';});
-  const exS=ids.filter(s=>{const e=S.students[s].exam; return e&&EX[e.s];}), c3={prep:0,pass:0,fail:0};
-  exS.forEach(s=>{const k=S.students[s].exam.s; if(k==='prep') c3.prep++; else if(k==='pass'||k==='repass') c3.pass++; else c3.fail++;});
-  const exInfo=s=>{const k=S.students[s].exam.s, xl=exList(s); let st0=null,nf=0,last=null; xl.forEach(x=>{if(x[1]==='start'){st0=x[0];nf=0;} else if(x[1]==='fail'||x[1]==='refail') nf++; last=x;});
-    if(k==='prep') return ['wa','тайёрланяпти'+(st0?' · '+Math.max(1,Math.round((parse(TODAY)-parse(st0))/864e5)+1)+' кун':'')];
-    if(k==='pass'||k==='repass') return ['bl','ўтди'+(last?' · '+parse(last[0]).getDate()+'-'+MON[parse(last[0]).getMonth()]:'')];
-    return ['cr',(nf>1?nf+' марта ':'')+'ўта олмади']; };
+  const exS=[].concat.apply([],ids.map(s=>examsOf(S.students[s]).map(x=>[s,x[0],x[1]]))), c3={prep:0,pass:0,fail:0};
+  exS.forEach(x=>{const k=x[2].s; if(k==='prep') c3.prep++; else if(k==='pass'||k==='repass') c3.pass++; else c3.fail++;});
+  const exSay=x=>{const k=x[2].s, i=exInfo(x[0],x[1],x[2]);
+    if(k==='prep') return ['wa','тайёрланяпти'+(i.since?' · '+Math.max(1,Math.round((parse(TODAY)-parse(i.since))/864e5)+1)+' кун':'')];
+    if(exWon(x[2])) return ['bl','ўтди'+(i.won?' · '+dName(i.won):'')];
+    return ['cr',(i.n>1?i.n+' марта ':'')+'ўта олмади']; };
   const ord={prep:0,fail:1,refail:1,pass:2,repass:2};
   W.books='<div class="dcard"><div class="dch"><h2>Китоблар бўйича</h2><span class="rcnt mut">ўртача қаерга етишди</span></div>'+(bk||'<p class="empty">Китоб белгиланмаган.</p>')+'</div>';
   W.exams='<div class="dcard"><div class="dch"><h2>Имтиҳонлар</h2></div><div class="rex3"><div class="wa"><b>'+c3.prep+'</b><small>тайёрланяпти</small></div><div class="bl"><b>'+c3.pass+'</b><small>топширди</small></div><div class="cr"><b>'+c3.fail+'</b><small>ўта олмади</small></div></div>'+
-    (exS.length?exS.sort((a,b)=>ord[S.students[a].exam.s]-ord[S.students[b].exam.s]).slice(0,8).map(s=>{const st=S.students[s], x=exInfo(s); return '<div class="rexl">'+avatar(st.name,'sm',st)+'<span>'+esc(st.name)+'</span><em class="'+x[0]+'">'+x[1]+'</em></div>';}).join(''):'<p class="empty">Ҳозир ҳеч ким имтиҳонга тайёрланмаяпти.</p>')+'</div>';
+    (exS.length?exS.sort((a,b)=>ord[a[2].s]-ord[b[2].s]).slice(0,8).map(e=>{const st=S.students[e[0]], x=exSay(e); return '<div class="rexl">'+avatar(st.name,'sm',st)+'<span>'+esc(st.name)+(exS.filter(y=>y[0]===e[0]).length>1?', '+esc(bname(e[1])):'')+'</span><em class="'+x[0]+'">'+x[1]+'</em></div>';}).join(''):'<p class="empty">Ҳозир ҳеч ким имтиҳонга тайёрланмаяпти.</p>')+'</div>';
   const T=[['mad','key','Мадраса кодлари','устоз коди, мадраса коди'],['codes','users','Ота-она кодлари','кўриш ва ўзгартириш'],['group','users','Гуруҳ қўшиш','янги гуруҳ очиш'],['books','book','Китоблар',books().length+' та китоб, дарс сони'],['file','check','Файлга сақлаш','барча маълумот захираси']];
   W.tiles='<div class="rtiles rnoprint">'+T.map(t=>'<button type="button" class="rtile'+(ui.rtile===t[0]?' on':'')+'" data-act="rtile" data-v="'+t[0]+'" aria-expanded="'+(ui.rtile===t[0])+'"><i>'+ic(t[1])+'</i><span><b>'+t[2]+'</b><small>'+t[3]+'</small></span></button>').join('')+'</div>';
   if(ui.rtile==='codes') W.tiles+='<div class="rnoprint">'+gl.map(g=>'<section class="panel"><h2>'+ic('key')+esc(S.groups[g].name)+'<small>ота-она кодини жадвалда ўзгартиринг</small></h2>'+groupTable(g,true)+'</section>').join('')+'</div>';
@@ -2144,21 +2222,15 @@ function viewTeacher(){
   if(ui.topen&&S.students[ui.topen]) return kidView(ui.topen);
   const order=ordIds(true);
   const d=dayOf(ui.gid,ui.date)||{rows:{}}; const ids=studentsOf(ui.gid);
-  let came=0,late=0,abs=0,done=0,done2=0,marked=0;
-  ids.forEach(s=>{const r=(d.rows||{})[s]||{}; if(r.a==='p') came++; if(r.a==='l') late++; if(r.a==='a') abs++; if(r.a!=='a'&&r.ar==='y') done++; if(r.a!=='a'&&r.qu==='y') done2++; if(r.a&&(r.a==='a'||subjOf(S.students[s]).every(x=>r[x]))) marked++;});
-  const p=pct(marked,ids.length);
-  let h='';
-  const wd0=parse(ui.date), dlab=wd0.getDate()+'-'+MON[wd0.getMonth()]+', '+DOW[wd0.getDay()].toLowerCase();
-  tg.forEach((gx,gi)=>{ const d=dayOf(gx,ui.date)||{rows:{}}, ids=order.filter(x=>S.students[x].gid===gx);
-  h+='<section class="panel"><h2>'+ic('users')+esc(S.groups[gx].name)+' ('+ids.length+')<small>'+esc(dlab)+' · белгилаш учун исмни босинг</small>'+(gi===0?'<button type="button" class="attnbtn" data-act="goattn">'+ic('bell')+'Эътибор талаб</button>':'')+'</h2>'+(ids.length?'':'<p class="empty">Бу гуруҳда ҳали талаба йўқ. Пастдаги «Янги талаба қўшиш» орқали қўшинг.</p>')+'<div class="rlist">';
-  ids.forEach(s=>{const st=S.students[s], r=(d.rows||{})[s]||{}, sj=subjOf(st);
-    const sum=(r.a||r.ar||r.qu)?((r.a?'<span class="chip '+ATT[r.a][1]+'">'+ic(r.a==='p'?'check':r.a==='l'?'clock':'x')+ATT[r.a][0]+'</span>':'')+(r.a==='a'?'':SUBJ.filter(sb=>sj.indexOf(sb[0])>=0).map(sb=>'<span class="sg">'+gdot(r[sb[0]])+sb[1]+'<span class="srh">: '+(r[sb[0]]?LES[r[sb[0]]][0].toLowerCase():'белги йўқ')+'</span></span>').join(''))):'<span class="sg">Ҳали белгиланмаган</span>';
-    h+='<div class="ritem"><button type="button" class="rrow" data-act="topen" data-sid="'+esc(s)+'">'+avatar(st.name,'',st)+'<span class="rn"><b>'+esc(st.name)+'</b><span class="tsum">'+sum+(st.exam&&st.exam.s==='prep'?'<span class="chip acc">Имтиҳон</span>':'')+'</span></span>'+ic('r')+'</button></div>';});
-  h+='</div></section>';
-  });
+  let came=0,late=0,abs=0,done=0,done2=0;
+  ids.forEach(s=>{const r=(d.rows||{})[s]||{}; if(r.a==='p') came++; if(r.a==='l') late++; if(r.a==='a') abs++; if(r.a!=='a'&&r.ar==='y') done++; if(r.a!=='a'&&r.qu==='y') done2++;});
+  const R=s=>rowOf(s,ui.date)||{}, sh=order.filter(x=>S.students[x]&&(tg.indexOf(ui.tgf)<0||S.students[x].gid===ui.tgf)), rd=sh.filter(s=>readyDay(S.students[s],R(s))), un=sh.filter(s=>rd.indexOf(s)<0);
+  let h='<h1 class="srh">Белгилаш</h1>'+readyTop(sh);
+  [['Қолганлар',un,'Ҳаммаси тайёр.'],['Тайёр',rd,'']].forEach((x,i)=>{ if(i&&!x[1].length) return;
+    h+='<div class="lsec"><h2>'+x[0]+' ('+x[1].length+')</h2>'+(i?'':'<button type="button" class="attnbtn" data-act="goattn">'+ic('bell')+'Эътибор талаб</button>')+'</div><div class="lst"><div class="rlist">'+(x[1].length?'':'<p class="empty">'+(sh.length?x[2]:'Бу гуруҳда ҳали талаба йўқ. «Созлаш»да қўшинг.')+'</p>');
+    x[1].forEach(s=>{const st=S.students[s]; h+='<div class="ritem"><button type="button" class="rrow" data-act="topen" data-sid="'+esc(s)+'">'+avatar(st.name,'',st)+'<span class="rn"><b>'+esc(st.name)+'</b><small>'+esc(dayText(st,R(s)))+(examsOf(st).some(e=>exGo(e[1]))?', имтиҳонга тайёрланяпти':'')+'</small></span>'+(i?'<span class="tk8">'+ic('check')+'</span>':ic('r'))+'</button></div>';});
+    h+='</div></div>'; });
   if(!ui.noAdd) h+=addStudentForm(tg);
-  h+='<section class="hero"><div><h1>Бугунги дарсни <em>белгиланг</em></h1><p>Талабанинг исмини босинг ва белгиланг: келдими, араб тили ва Қуръон дарсини топширдими. Ота-она буни дарҳол кўради.</p></div>'+
-    '<div class="side"><div class="ringbox">'+ring(p,marked+'/'+ids.length,'gold','Белгиланган талабалар')+'<div><b>Кунлик журнал</b><small>'+esc(nice(ui.date))+'</small></div></div></div></section>';
   h+=whoPanel()+saveReminder();
   h+='<section class="panel"><div class="controls">'+
     '<div class="field grow"><label for="tg">Гуруҳ</label><select id="tg" data-act="group">'+tg.map(x=>'<option value="'+x+'"'+(x===ui.gid?' selected':'')+'>'+esc(S.groups[x].name)+' ('+studentsOf(x).length+')</option>').join('')+'</select></div>'+
@@ -2739,12 +2811,12 @@ document.addEventListener('click',e=>{
   /* no internet: nothing is marked on the screen that could not be stored */
   if(act==='retryfail'){ if(dbError||navigator.onLine===false){toast('Интернет ҳали йўқ. Уланиш қайтгач яна босинг.');return;} const q=FAILQ.filter(x=>x.a==='day.put'||!applied(x)); FAILQ=[]; saveFail=false; if(!q.length){toast('Текширилди: серверда сақланган экан.');render(true);return;} toast('Қайта юборилмоқда…'); q.forEach(x=>send(x)); return; }
   if(net&&(dbError||navigator.onLine===false)&&act==='del-yes'){ui.del=null;render(true);}
-  if(net&&(dbError||navigator.onLine===false)&&/^(mark|gr|lnum|qdel|shok|phr|totok|totsave|cex|exam|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast(/^(mark|gr)$/.test(act)?'Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.':'Интернет йўқ — ҳозир сақланмайди.');return;}
-  if(ui.syncing&&/^(mark|gr|lnum|qdel|shok|phr|totok|totsave)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
-  if(!WHO&&auth&&auth.role==='ustoz'&&/^(mark|gr|phr|nted|totok|toted)$/.test(act)){ toast('Аввал тепада исмингизни ёзинг — ҳар белгида ким қўйгани сақланади.'); window.scrollTo(0,0); const w=document.getElementById('who-n'); if(w) w.focus(); return; }
+  if(net&&(dbError||navigator.onLine===false)&&/^(mark|gr|lnum|qdel|shok|phr|totok|totsave|cex|exam|stay|stayoff|ngo|sname|del-yes|sbook2-add|sbook2-del|seen|bsw-yes|pushclr|sphoto-del)$/.test(act)){toast(/^(mark|gr)$/.test(act)?'Интернет йўқ — ҳозир сақланмайди. Белги қўйилмади.':'Интернет йўқ — ҳозир сақланмайди.');return;}
+  if(ui.syncing&&/^(mark|gr|lnum|qdel|shok|phr|totok|totsave|exam|stay|stayoff|ngo|fin)$/.test(act)){ toast('Бир сония — маълумот янгиланмоқда…'); return; }
+  if(!WHO&&auth&&auth.role==='ustoz'&&/^(mark|gr|phr|nted|totok|toted|exam|stay|stayoff|ngo|fin)$/.test(act)){ toast('Аввал тепада исмингизни ёзинг — ҳар белгида ким қўйгани сақланади.'); window.scrollTo(0,0); const w=document.getElementById('who-n'); if(w) w.focus(); return; }
   const ds=b.dataset.date, bk=Number(b.dataset.b)||0;
   if(act==='mark'){ const v=b.dataset.v, mst=S.students[sid]; if(!mst) return; const rf=refocus='[data-act="mark"][data-sid="'+esc(sid)+'"][data-v="'+v+'"]', wdm=ds||workDate(sid);
-    editDay(mst.gid,wdm,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.a===v) delete r.a; else r.a=v; delete r.seen; d.rows[sid]=r;}); waitNote(sid,wdm); refocus=rf; render(true); }
+    editDay(mst.gid,wdm,'',d=>{const r=Object.assign({},d.rows[sid]); if(r.a===v) delete r.a; else r.a=v; delete r.seen; d.rows[sid]=r;}); refocus=rf; render(true); }
   else if(act==='gr'){ if(bk===QB&&!qDef(sid,ds).qp.length){toast('Аввал сурани танланг.');return;} refocus='[data-act="gr"][data-b="'+bk+'"][data-v="'+b.dataset.v+'"]'; setGrade(sid,ds,bk,b.dataset.v); }
   else if(act==='lnum'){ const n=Number(b.dataset.n); refocus='[data-act="lnum"][data-b="'+bk+'"][data-n="'+n+'"]'; tapLes(sid,ds,bk,n); }
   else if(act==='shl'){ const l=lesDef(sid,ds,bk); openSheet({t:'les',sid:sid,ds:ds,bn:bk,a:l.f,b:l.f+l.n-1}); }
@@ -2766,9 +2838,14 @@ document.addEventListener('click',e=>{
   else if(act==='nted'){ ui.nted=sid+'|'+ds+'|'+b.dataset.k; refocus='#nt-'+b.dataset.k; render(true); const x=document.getElementById('nt-'+b.dataset.k); if(x) try{ x.setSelectionRange(x.value.length,x.value.length); }catch(e){} }
   else if(act==='phr'){ const k=b.dataset.k, f='iz'+k, el=document.getElementById('nt-'+k), was=(el?el.value:(rowOf(sid,ds)||{})[f]||'').trim(), p=PHR[Number(b.dataset.v)][1]; if(was.indexOf(p)>=0) return; const v=(was?was+(/[.!?]$/.test(was)?' ':'. '):'')+p; if(v.length>200){ toast('Изоҳ 200 ҳарфдан ошмасин.'); return; }
     if(el){ el.value=v; } saveNote(sid,ds,k,v); ui.nted=sid+'|'+ds+'|'+k; refocus='#nt-'+k; render(true); }
-  else if(act==='knav'){ const L=TAB?tabIds():ordIds(), i=L.indexOf(ui.topen), n=i+(b.dataset.v==='-1'?-1:1); if(n<0) return;
-    leaveKid(); ui.cal=null; ui.more=null; ui.del=null; if(n>=L.length){ toast('Рўйхат тугади.'); if(!TAB){ ui.topen=null; dropLayer(); } render(true); window.scrollTo(0,0); return; }
-    ui.topen=L[n]; refocus='[data-act="knav"][data-v="'+b.dataset.v+'"]'; render(true); window.scrollTo(0,0); if(TAB){ const r=document.querySelector('.drow.sel'), sc=document.querySelector('.dscroll'); if(r&&sc&&(r.offsetTop<sc.scrollTop+sc.offsetTop||r.offsetTop+r.offsetHeight>sc.scrollTop+sc.offsetTop+sc.clientHeight)) sc.scrollTop=r.offsetTop-sc.offsetTop-80; } }
+  else if(act==='fin') finishKid(sid);
+  else if(act==='rep'){ ui.rep=sid+'|'+bk; refocus='[data-act="gr"][data-b="'+bk+'"][data-v="y"]'; render(true); }
+  else if(act==='nx'){ ui.nx=b.dataset.v==='x'?null:sid+'|'+bk; ui.jf=ui.rep=ui.pick=null; refocus=ui.nx?'[data-act="npick"]':'[data-act="nx"]'; render(true); }
+  else if(act==='npick'){ const v=Number(b.dataset.v); ui.pick={k:sid+'|'+bk,b:v}; refocus='[data-act="npick"][data-v="'+v+'"]'; render(true); const g=document.querySelector('[data-act="ngo"]'); if(g) g.scrollIntoView({block:'nearest'}); }
+  else if(act==='noth'){ ui.oth=!ui.oth; if(!ui.oth&&ui.pick) ui.pick=null; refocus='[data-act="noth"]'; render(true); }
+  else if(act==='ngo'){ const st=S.students[sid]; if(st) startBook(sid,slotOf(st,bk),Number(b.dataset.v)); }
+  else if(act==='stay') setStay(sid,bk,true);
+  else if(act==='stayoff'){ const st=S.students[sid]; setStay(sid,bk,false); if(st&&!examOf(st,bk)) ui.nx=sid+'|'+bk; ui.more=null; render(true); window.scrollTo(0,0); }
   else if(act==='klist'){ toList(); dropLayer(); }
   else if(act==='calo'){ ui.calo=!ui.calo; refocus='[data-act="calo"]'; render(true); if(ui.calo&&!TAB) window.scrollTo(0,0); }
   else if(act==='calnow'){ ui.cal=null; ui.date=TODAY; ui.nted=null; render(true); }
@@ -2786,11 +2863,11 @@ document.addEventListener('click',e=>{
   else if(act==='reset-no'){ui.reset=false;render(true);}
   else if(act==='reset-yes'){ui.reset=false;seed();}
   else if(act==='bsw-no'){ui.bsw=null;render(true);}
-  else if(act==='bsw-yes'){ const w=ui.bsw; ui.bsw=null; const st=w&&S.students[w.sid]; if(st){ const ob=w.slot===2?st.book2:(st.book||1), ol=w.slot===2?(st.lesson2||1):(st.lesson||1), bl=Object.assign({},st.bl||{}); if(ob&&ob!==QB) bl[ob]=ol; S.students[w.sid]=Object.assign({},st,{bl:bl}); setProg(w.sid,w.slot,w.book,w.book===QB?1:(bl[w.book]||1)); } }
+  else if(act==='bsw-yes'){ const w=ui.bsw; ui.bsw=null; if(w) startBook(w.sid,w.slot,w.book); }
   else if(act==='sbook2-add'){const st=S.students[sid]; if(st) putDoc('students',sid,Object.assign({},st,{book2:Math.min(NB,(st.book||1)+1),lesson2:1}));}
   else if(act==='sbook2-del'){const st=S.students[sid]; if(st){const c=Object.assign({},st); delete c.book2; delete c.lesson2; putDoc('students',sid,c);}}
   else if(act==='cday'){const k=sid+'|'+b.dataset.m+'|'+b.dataset.date; ui.cal=ui.cal===k&&b.dataset.m!=='t'?null:k; if(b.dataset.m==='t'){ ui.calo=false; ui.nted=null; } refocus='[data-act="cday"][data-sid="'+esc(sid)+'"][data-m="'+b.dataset.m+'"][data-date="'+b.dataset.date+'"]'; render(true);}
-  else if(act==='cex'){const st=S.students[sid], ds=b.dataset.date; if(st) editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); delete r.ex; d.rows[sid]=r;});}
+  else if(act==='cex'){const st=S.students[sid], ds=b.dataset.date; if(st) editDay(st.gid,ds,'',d=>{const r=Object.assign({},d.rows[sid]); delete r.ex; delete r.exb; d.rows[sid]=r;});}
   else if(act==='goattn'){const x=document.getElementById('attn'); if(x) x.scrollIntoView({behavior:'smooth',block:'start'}); else { if(!TAB&&auth&&auth.role==='ustoz'){ ui.ptab='report'; render(true); } else location.hash='#hisobot'; setTimeout(()=>{const y=document.getElementById('attn'); if(y) y.scrollIntoView({block:'start'});},250); } }
   else if(act==='totop'){window.scrollTo({top:0,behavior:'smooth'});}
   else if(act==='tmore'){ui.more=ui.more===sid?null:sid;refocus='[data-act="tmore"][data-sid="'+esc(sid)+'"]';render(true);}
@@ -2801,11 +2878,10 @@ document.addEventListener('click',e=>{
     else if(act==='lsz'){const k=SIZES.indexOf(Ls[i].s); Ls[i].s=SIZES[(k+1)%SIZES.length];}
     else Ls[i].h=!Ls[i].h;
     LAY[pg]=Ls; laySave(); refocus='[data-act="'+act+'"][data-p="'+pg+'"][data-w="'+w+'"]'+(act==='lmv'?'[data-v="'+b.dataset.v+'"]':''); render(true);}
-  else if(act==='tpick'){if(ui.topen!==sid){leaveKid();ui.cal=null;} ui.topen=sid;ui.more=null;ui.taddst=false;ui.del=null;refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]';render(true);
+  else if(act==='tpick'){$('#toast').hidden=true; if(ui.topen!==sid){leaveKid();ui.cal=null;} ui.topen=sid;ui.more=null;ui.taddst=false;ui.del=null;refocus='[data-act="tpick"][data-sid="'+esc(sid)+'"]';render(true);
     /* upright tablet: the card is under the list, so the screen moves to it */
     if(TAB&&window.matchMedia('(max-width:1000px)').matches) setTimeout(()=>{const c=$('#app').querySelector('.ddet'); if(c) c.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});},60);}
-  else if(act==='tgf'){leaveKid();ORD=null;ui.tgf=b.dataset.v;render(true);}
-  else if(act==='tlf'){ui.tlf=b.dataset.v;render(true);}
+  else if(act==='tgf'){leaveKid();ORD=null;ui.tgf=b.dataset.v;if(!TAB&&S.groups[ui.tgf]) ui.gid=ui.tgf;refocus='[data-act="tgf"][data-v="'+b.dataset.v+'"]';render(true);}
   else if(act==='taddst'){ui.taddst=!ui.taddst;render(true);}
   else if(act==='rp'){ui.rp=b.dataset.v;render(true);}
   else if(act==='rg'){ui.rg=b.dataset.v;render(true);}
@@ -2821,8 +2897,8 @@ document.addEventListener('click',e=>{
   else if(act==='menter'){call({a:'madrasa.enter',mid:b.dataset.mid}).then(r=>{ if(!r||r.error){apiErr(r&&r.error);return;} if(!egaTok) setEgaTok(tok); if(location.hash!=='#ega'){ try{ history.replaceState(history.state,'','#ega'); curHash='#ega'; }catch(e){} } setTok(r.token); auth={role:'ustoz',sids:[]}; saveAuth(); ui.role='ustoz'; RT={}; S={groups:{},students:{},days:{},settings:{}}; lastRev=null; lastSig=''; loading=true; location.hash='ustoz'; render(true); refresh(); }).catch(()=>toast('Интернет йўқ.'));}
   else if(act==='rtile'){ if(ui.rtile===b.dataset.v) dropLayer(); else if(!ui.rtile) pushLayer(); ui.rtile=ui.rtile===b.dataset.v?null:b.dataset.v;render(true);}
   else if(act==='rprint'){reportPrint();}
-  else if(act==='topen'){ if(!TAB){ if(ui.topen===sid) dropLayer(); else if(!ui.topen) pushLayer(); } ui.topen=ui.topen===sid?null:sid; ui.lsy=window.scrollY; render(true); window.scrollTo(0,0);}
-  else if(act==='exam'){const st=S.students[sid], v=b.dataset.v; if(st){const c=Object.assign({},st); if(v==='clear') delete c.exam; else c.exam={s:v,b:v==='prep'?(st.book||1):((st.exam&&st.exam.b)||st.book||1)}; putDoc('students',sid,c); const xv=v==='prep'?'start':v==='clear'?'cancel':v; editDay(st.gid,workDate(sid),'',d=>{const r=Object.assign({},d.rows[sid]); r.ex=xv; d.rows[sid]=r;});}}
+  else if(act==='topen'){ $('#toast').hidden=true; if(!TAB){ if(ui.topen===sid) dropLayer(); else if(!ui.topen) pushLayer(); } ui.topen=ui.topen===sid?null:sid; ui.lsy=window.scrollY; render(true); window.scrollTo(0,0);}
+  else if(act==='exam') examStep(sid,bk,b.dataset.v);
   else if(act==='ropen'){ if(ui.open===sid) dropLayer(); else if(!ui.open) pushLayer(); ui.open=ui.open===sid?null:sid;refocus='[data-act="ropen"][data-sid="'+esc(sid)+'"]';render(true);}
   else if(act==='rf'){ui.rf=b.dataset.v;refocus='[data-act="rf"][data-v="'+ui.rf+'"]';render(true);}
   else if(act==='lrole'&&b.dataset.v==='oila') oiGo('start');
@@ -2972,8 +3048,9 @@ let LAYER=(history.state&&history.state.layer)||0, popSkip=0;
 let popWait=0; function pushLayer(){ if(popSkip>0){ popWait++; return; } try{ LAYER++; history.pushState({layer:LAYER},'',location.href); }catch(e){} }
 function dropLayer(){ if(popWait>0){ popWait--; return; } try{ if(history.state&&history.state.layer){ popSkip++; history.back(); } }catch(e){} }
 /* phone: from a child to the list, at the place of that child; the browser puts back its own scroll after a step back, so the place is set once more */
-let BKT=0; function toList(){ const was=ui.topen; if(!was) return; leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; ui.del=null; refocus='[data-act="topen"][data-sid="'+esc(was)+'"]'; render(true);
-  const y0=ui.lsy||0, put=first=>{ if(ui.topen||TAB) return; const x=document.querySelector('[data-act="topen"][data-sid="'+esc(was)+'"]'); if(first) window.scrollTo(0,y0); if(!x) return; const q=x.getBoundingClientRect(); if(q.top<70||q.bottom>window.innerHeight-90) x.scrollIntoView({block:'center'}); };
+let BKT=0; function toList(fin){ const was=ui.topen; if(!was) return; leaveKid(); ui.topen=null; ui.cal=null; ui.more=null; ui.del=null; refocus='[data-act="topen"][data-sid="'+esc(was)+'"]'; render(true);
+  const y0=ui.lsy||0, put=first=>{ if(ui.topen||TAB) return; const x=document.querySelector('[data-act="topen"][data-sid="'+esc(was)+'"]'); if(first) window.scrollTo(0,y0); if(!x||fin) return;   // after «Тайёр» the list stays where it was: the child itself is now below
+    const q=x.getBoundingClientRect(); if(q.top<70||q.bottom>window.innerHeight-90) x.scrollIntoView({block:'center'}); };
   put(true); const y=window.scrollY; clearTimeout(BKT); BKT=setTimeout(()=>{ if(!ui.topen&&!TAB&&Math.abs(window.scrollY-y)>4&&Date.now()-LSCR>150) window.scrollTo(0,y); put(false); },90); }
 let LSCR=0; ['touchmove','wheel'].forEach(n=>document.addEventListener(n,()=>{ LSCR=Date.now(); },{passive:true}));
 function closeOut(){ ui.out=false; render(true); const b=document.querySelector('.tside .tsout,[data-act="logout"]'); if(b) b.focus(); }
